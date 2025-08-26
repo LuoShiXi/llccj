@@ -11,8 +11,8 @@
   "dependencies": {
     "@react-router/node": "^7.5.3",
     "@react-router/serve": "^7.5.3",
-    "@webav/av-canvas": "file:../webav/packages/av-canvas/webav-av-canvas-1.1.13.tgz",
-    "@webav/av-cliper": "file:../webav/packages/av-cliper/webav-av-cliper-1.1.13.tgz",
+    "@webav/av-canvas": "^1.1.13",
+    "@webav/av-cliper": "^1.1.13",
     "@webav/av-recorder": "^1.1.13",
     "isbot": "^5.1.27",
     "react": "^19.1.0",
