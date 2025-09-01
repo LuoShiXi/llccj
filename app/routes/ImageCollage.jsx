@@ -1,7 +1,11 @@
-"use client"
-
 import { useRef, useState, useEffect, useCallback } from "react"
 import { toPng } from "html-to-image"
+
+export function meta({}) {
+  return [
+    { title: "L's Design" },
+  ];
+}
 
 const ratioSizes = {
   "16:9": { width: 1600, height: 900 },
@@ -81,18 +85,18 @@ export default function ImageCollage({ maxWidth = 1000 }) {
     const checkCanvasSize = () => {
       const containerElement = scrollContainerRef.current
       if (!containerElement || !stageRef.current) return
-      
+
       const containerWidth = containerElement.clientWidth
       const containerHeight = containerElement.clientHeight
       const canvasWidth = stageDimensions.width
       const canvasHeight = stageDimensions.height
-      
+
       setCanvasWithinContainer(canvasWidth <= containerWidth && canvasHeight <= containerHeight)
     }
-    
+
     checkCanvasSize()
     window.addEventListener('resize', checkCanvasSize)
-    
+
     return () => {
       window.removeEventListener('resize', checkCanvasSize)
     }
@@ -156,7 +160,7 @@ export default function ImageCollage({ maxWidth = 1000 }) {
   useEffect(() => {
     const handleDeviceDetection = () => {
       const isMobile = window.innerWidth <= 768
-      
+
       // 移动端使用较小的固定尺寸
       if (isMobile) {
         const newCanvasWidth = 600
@@ -305,13 +309,13 @@ export default function ImageCollage({ maxWidth = 1000 }) {
     const baseSize = ratioSizes[ratioKey]
     const scale = baseSize.width / CANVAS_WIDTH
     const finalScale = scale * highResolutionScale // 应用高分辨率缩放
-    
+
     // Create a clone of the stage element to work with
     const stageClone = stageRef.current.cloneNode(true);
-    
+
     // 确保克隆的舞台元素没有背景色，以保证透明背景
     stageClone.style.backgroundColor = 'transparent';
-    
+
     // Remove or disable any font-related styles that might cause issues
     const styleElement = document.createElement('style');
     styleElement.textContent = `
@@ -322,10 +326,10 @@ export default function ImageCollage({ maxWidth = 1000 }) {
       }
     `;
     stageClone.appendChild(styleElement);
-    
+
     // Temporarily append to body to ensure styles are applied
     document.body.appendChild(stageClone);
-    
+
     try {
       const dataUrl = await toPng(stageClone, {
         width: Math.round(CANVAS_WIDTH * finalScale),
@@ -347,7 +351,7 @@ export default function ImageCollage({ maxWidth = 1000 }) {
         includeQueryParams: true,
       })
       return dataUrl;
-    } catch (error) {
+    } catch(error) {
       console.error('Error generating image data URL:', error);
       return null;
     } finally {
@@ -381,7 +385,7 @@ export default function ImageCollage({ maxWidth = 1000 }) {
     const newItems = []
     const newAspectRatios = { ...imageAspectRatios }
 
-    for (let i = 0; i < files.length; i++) {
+    for(let i = 0; i < files.length; i++) {
       const file = files[i]
       const aspectRatio = await new Promise((resolve) => {
         const img = new Image()
@@ -508,176 +512,179 @@ export default function ImageCollage({ maxWidth = 1000 }) {
   }
 
   return (
-      <div className="w-full max-w-7xl mx-auto p-4 md:p-6">
-        <div className="flex flex-wrap gap-4 items-center mb-6">
-          <label className="px-4 py-2 border rounded-md cursor-pointer bg-gray-100 hover:bg-gray-200">
-            添加图片
-            <input
-              type="file"
-              accept="image/*"
-              multiple
-              onChange={(e) => {
-                onAddFiles(e.target.files)
-                setSelectedThumbnailId(null)
-              }}
-              className="hidden"
-            />
-          </label>
-          <select
-            value={ratioKey}
+    <div className="w-full max-w-7xl mx-auto p-4 md:p-6">
+      <div className="flex flex-wrap gap-4 items-center mb-6">
+        <label className="px-4 py-2 border rounded-md cursor-pointer bg-gray-100 hover:bg-gray-200">
+          添加图片
+          <input
+            type="file"
+            accept="image/*"
+            multiple
             onChange={(e) => {
-              const newRatioKey = e.target.value
-              const newAspectRatio = changeRatio(newRatioKey)
-              const oldAspectRatio = aspectRatio
-
-              const adjustedItems = adjustItemsForNewRatio(items, oldAspectRatio, newAspectRatio, CANVAS_WIDTH)
-              setItems(adjustedItems)
-              setRatioKey(newRatioKey)
-              setAspectRatio(newAspectRatio)
-              setStageDimensions({
-                width: CANVAS_WIDTH,
-                height: CANVAS_WIDTH / newAspectRatio,
-              })
+              onAddFiles(e.target.files)
               setSelectedThumbnailId(null)
             }}
-            className="border px-3 py-2 rounded-md"
-          >
-            {Object.keys(ratioValues).map((key) => (
-              <option key={key} value={key}>
-                {key}
-              </option>
-            ))}
-          </select>
-          <button
-            onClick={() => {
-              openPreviewModal()
-              setSelectedThumbnailId(null)
-            }}
-            className="px-4 py-2 bg-blue-500 text-white rounded-md hover:bg-blue-600"
-          >
-            预览 & 下载 PNG
-          </button>
-          <span className="text-gray-500 text-sm">提示：在下方缩略图中选择图片进行编辑</span>
-        </div>
+            className="hidden"
+          />
+        </label>
+        <select
+          value={ratioKey}
+          onChange={(e) => {
+            const newRatioKey = e.target.value
+            const newAspectRatio = changeRatio(newRatioKey)
+            const oldAspectRatio = aspectRatio
 
-        <div className="flex flex-col lg:flex-row gap-8">
-          <div className="lg:flex-1 w-full">
-            {/* 添加横向滚动的图片缩略图预览 */}
-            {items.length > 0 && (
-              <>
-                <div className="w-full overflow-x-auto mb-4 pb-2 scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-transparent">
-                  <div className="flex space-x-2 min-w-max p-2">
-                    {items.map((item) => (
-                      <div
-                        key={item.id}
-                        className={`relative cursor-pointer rounded-md overflow-hidden ${selectedThumbnailId === item.id ? 'ring-2 ring-blue-500 ring-offset-1 shadow-lg' : 'ring-0'}`}
-                        onClick={() => handleThumbnailSelect(item.id)}
-                        style={{
-                          width: '80px',
-                          height: '80px',
-                          flexShrink: 0
-                        }}
-                      >
-                        <img
-                          src={item.src}
-                          alt="缩略图"
-                          className="w-full h-full object-cover"
-                        />
-                        {selectedThumbnailId === item.id && (
-                          <div className="absolute top-1 right-1 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs cursor-pointer"
-                            onClick={(e) => {
-                              e.stopPropagation()
-                              removeSelectedImage(e, item.id)
-                            }}
-                          >
-                            ×
-                          </div>
-                        )}
-                      </div>
-                    ))}
+            const adjustedItems = adjustItemsForNewRatio(items, oldAspectRatio, newAspectRatio, CANVAS_WIDTH)
+            setItems(adjustedItems)
+            setRatioKey(newRatioKey)
+            setAspectRatio(newAspectRatio)
+            setStageDimensions({
+              width: CANVAS_WIDTH,
+              height: CANVAS_WIDTH / newAspectRatio,
+            })
+            setSelectedThumbnailId(null)
+          }}
+          className="border px-3 py-2 rounded-md"
+        >
+          {Object.keys(ratioValues).map((key) => (
+            <option key={key} value={key}>
+              {key}
+            </option>
+          ))}
+        </select>
+        <button
+          onClick={() => {
+            openPreviewModal()
+            setSelectedThumbnailId(null)
+          }}
+          className="px-4 py-2 bg-blue-500 text-white rounded-md hover:bg-blue-600"
+        >
+          预览 & 下载 PNG
+        </button>
+        <span className="text-gray-500 text-sm">提示：在下方缩略图中选择图片进行编辑</span>
+      </div>
+
+      <div className="flex flex-col lg:flex-row gap-8">
+        <div className="lg:flex-1 w-full">
+          {/* 添加横向滚动的图片缩略图预览 */}
+          {items.length > 0 && (
+            <>
+              <div
+                className="w-full overflow-x-auto mb-4 pb-2 scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-transparent">
+                <div className="flex space-x-2 min-w-max p-2">
+                  {items.map((item) => (
+                    <div
+                      key={item.id}
+                      className={`relative cursor-pointer rounded-md overflow-hidden ${selectedThumbnailId === item.id ? 'ring-2 ring-blue-500 ring-offset-1 shadow-lg' : 'ring-0'}`}
+                      onClick={() => handleThumbnailSelect(item.id)}
+                      style={{
+                        width: '80px',
+                        height: '80px',
+                        flexShrink: 0
+                      }}
+                    >
+                      <img
+                        src={item.src}
+                        alt="缩略图"
+                        className="w-full h-full object-cover"
+                      />
+                      {selectedThumbnailId === item.id && (
+                        <div
+                          className="absolute top-1 right-1 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs cursor-pointer"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            removeSelectedImage(e, item.id)
+                          }}
+                        >
+                          ×
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* 缩略图下方的放缩控制 */}
+              {selectedThumbnailId && (
+                <div className="mb-4 p-3 border rounded-lg bg-white shadow-sm">
+                  <div className="flex justify-between items-center space-x-2">
+                    <span className="text-xs text-gray-500">缩放：{Math.round((selectedItem?.scale || 1) * 100)}%</span>
+                    <input
+                      type="range"
+                      min="0.33"
+                      max="3"
+                      step="0.1"
+                      value={selectedItem?.scale || 1}
+                      onChange={(e) => handleScaleChange(e, selectedThumbnailId)}
+                      className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer"
+                    />
                   </div>
                 </div>
-                
-                {/* 缩略图下方的放缩控制 */}
-                {selectedThumbnailId && (
-                  <div className="mb-4 p-3 border rounded-lg bg-white shadow-sm">
-                    <div className="flex justify-between items-center space-x-2">
-                      <span className="text-xs text-gray-500">缩放：{Math.round((selectedItem?.scale || 1) * 100)}%</span>
-                      <input
-                        type="range"
-                        min="0.33"
-                        max="3"
-                        step="0.1"
-                        value={selectedItem?.scale || 1}
-                        onChange={(e) => handleScaleChange(e, selectedThumbnailId)}
-                        className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer"
-                      />
-                    </div>
-                  </div>
-                )}
-              </>
-            )}
+              )}
+            </>
+          )}
 
+          <div
+            ref={scrollContainerRef}
+            className="w-full border border-gray-200 rounded-lg shadow-sm bg-gray-50 scroll-container"
+            style={{
+              // height: window.innerWidth <= 768 ? "auto" : "600px",
+              scrollbarWidth: canvasWithinContainer ? "none" : "thin",
+              scrollbarColor: "#cbd5e1 #f1f5f9",
+              WebkitOverflowScrolling: "touch",
+              overscrollBehavior: isDraggingImage || selectedThumbnailId ? "contain" : "auto",
+              position: "relative",
+              contain: "layout style paint",
+              touchAction: isDraggingImage || selectedThumbnailId ? "none" : "pan-x pan-y",
+              overflow: canvasWithinContainer ? "hidden" : (isDraggingImage || selectedThumbnailId ? "hidden" : "auto"),
+            }}
+          >
             <div
-              ref={scrollContainerRef}
-              className="w-full border border-gray-200 rounded-lg shadow-sm bg-gray-50 scroll-container"
+              ref={stageRef}
+              onMouseMove={onMouseMove}
+              onMouseUp={endDrag}
+              onMouseLeave={endDrag}
+              onTouchEnd={endDrag}
+              className="relative user-select-none bg-white"
               style={{
-                // height: window.innerWidth <= 768 ? "auto" : "600px",
-                scrollbarWidth: canvasWithinContainer ? "none" : "thin",
-                scrollbarColor: "#cbd5e1 #f1f5f9",
-                WebkitOverflowScrolling: "touch",
-                overscrollBehavior: isDraggingImage || selectedThumbnailId ? "contain" : "auto",
+                width: `${stageDimensions.width}px`,
+                height: `${stageDimensions.height}px`,
+                minWidth: `${stageDimensions.width}px`,
+                minHeight: `${stageDimensions.height}px`,
                 position: "relative",
-                contain: "layout style paint",
-                touchAction: isDraggingImage || selectedThumbnailId ? "none" : "pan-x pan-y",
-                overflow: canvasWithinContainer ? "hidden" : (isDraggingImage || selectedThumbnailId ? "hidden" : "auto"),
+                flexShrink: 0,
+                touchAction: "pan-x pan-y",
+                margin: "0 auto",
+                transition: "height 0.3s ease",
               }}
             >
-              <div
-                ref={stageRef}
-                onMouseMove={onMouseMove}
-                onMouseUp={endDrag}
-                onMouseLeave={endDrag}
-                onTouchEnd={endDrag}
-                className="relative user-select-none bg-white"
-                style={{
-                  width: `${stageDimensions.width}px`,
-                  height: `${stageDimensions.height}px`,
-                  minWidth: `${stageDimensions.width}px`,
-                  minHeight: `${stageDimensions.height}px`,
-                  position: "relative",
-                  flexShrink: 0,
-                  touchAction: "pan-x pan-y",
-                  margin: "0 auto",
-                  transition: "height 0.3s ease",
-                }}
-              >
-                {/* 实时预览小窗口 - 画布右上角 */}
-                {previewWindowVisible && (
-                  <div 
-                    className="absolute top-2 right-2 z-20 bg-white border border-gray-300 rounded-md shadow-lg p-1"
-                    style={{
-                      width: '150px',
-                      height: '100px',
-                      borderRadius: '4px',
-                      overflow: 'hidden'
-                    }}
-                  >
-                    <div className="text-xs text-center font-medium bg-gray-100 p-1">实时预览</div>
-                    <div className="relative w-full h-20 bg-gray-50" style={{aspectRatio: stageDimensions.width/stageDimensions.height}}>
-                      {/* 预览画布 */}
-                      <div className="absolute inset-0 border border-gray-300"></div>
-                      {/* 预览图片位置标记 */}
-                      <div 
-                        className="absolute w-2 h-2 bg-red-500 rounded-full transform -translate-x-1/2 -translate-y-1/2"
-                        style={{
-                          left: `${(previewPosition.x + 0.5) * 100}%`,
-                          top: `${(previewPosition.y + 0.5) * 100}%`
-                        }}
-                      />
-                    </div>
+              {/* 实时预览小窗口 - 画布右上角 */}
+              {previewWindowVisible && (
+                <div
+                  className="absolute top-2 right-2 z-20 bg-white border border-gray-300 rounded-md shadow-lg p-1"
+                  style={{
+                    width: '150px',
+                    height: '100px',
+                    borderRadius: '4px',
+                    overflow: 'hidden'
+                  }}
+                >
+                  <div className="text-xs text-center font-medium bg-gray-100 p-1">实时预览</div>
+                  <div className="relative w-full h-20 bg-gray-50"
+                       style={{ aspectRatio: stageDimensions.width / stageDimensions.height }}>
+                    {/* 预览画布 */}
+                    <div className="absolute inset-0 border border-gray-300"></div>
+                    {/* 预览图片位置标记 */}
+                    <div
+                      className="absolute w-2 h-2 bg-red-500 rounded-full transform -translate-x-1/2 -translate-y-1/2"
+                      style={{
+                        left: `${(previewPosition.x + 0.5) * 100}%`,
+                        top: `${(previewPosition.y + 0.5) * 100}%`
+                      }}
+                    />
                   </div>
-                )}
+                </div>
+              )}
               {items.map((it) => {
                 const { width, height } = getImageDisplaySize(it.id)
                 const isSelected = selectedThumbnailId === it.id
@@ -691,13 +698,13 @@ export default function ImageCollage({ maxWidth = 1000 }) {
                       }
                     }}
                     className="absolute cursor-grab"
-                      style={{
-                        transform: `translate(calc(${it.x + stageDimensions.width / 2}px - 50%), calc(${it.y + stageDimensions.height / 2}px - 50%)) scale(${it.scale})`,
-                        zIndex: isSelected ? 10 : 1,
-                        touchAction: dragRef.current.dragging && dragRef.current.id === it.id ? "none" : "auto",
-                        transformOrigin: "center",
-                        pointerEvents: dragRef.current.dragging && dragRef.current.id !== it.id ? "none" : (selectedThumbnailId && selectedThumbnailId !== it.id ? "none" : "auto"),
-                      }}
+                    style={{
+                      transform: `translate(calc(${it.x + stageDimensions.width / 2}px - 50%), calc(${it.y + stageDimensions.height / 2}px - 50%)) scale(${it.scale})`,
+                      zIndex: isSelected ? 10 : 1,
+                      touchAction: dragRef.current.dragging && dragRef.current.id === it.id ? "none" : "auto",
+                      transformOrigin: "center",
+                      pointerEvents: dragRef.current.dragging && dragRef.current.id !== it.id ? "none" : (selectedThumbnailId && selectedThumbnailId !== it.id ? "none" : "auto"),
+                    }}
                   >
                     <img
                       src={it.src || "/placeholder.svg"}
@@ -763,7 +770,8 @@ export default function ImageCollage({ maxWidth = 1000 }) {
               <button onClick={closePreviewModal}>×</button>
             </div>
             <div className="p-4">
-              <img src={previewImageUrl} alt="Preview" className="max-w-full max-h-[60vh] object-contain" style={{ aspectRatio: aspectRatio }} />
+              <img src={previewImageUrl} alt="Preview" className="max-w-full max-h-[60vh] object-contain"
+                   style={{ aspectRatio: aspectRatio }}/>
             </div>
             <div className="p-3 border-t flex justify-end gap-2">
               <button onClick={closePreviewModal}>关闭</button>
