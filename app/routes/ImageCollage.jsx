@@ -62,11 +62,6 @@ export default function ImageCollage({ maxWidth = 1000 }) {
   const [isDraggingImage, setIsDraggingImage] = useState(false)
   const dragRef = useRef({ id: null, dx: 0, dy: 0, dragging: false })
 
-  // 添加实时预览窗口状态
-  const [previewWindowVisible, setPreviewWindowVisible] = useState(false)
-  const [previewPosition, setPreviewPosition] = useState({ x: 0, y: 0 })
-  const [imageMargins, setImageMargins] = useState({ top: 0, right: 0, bottom: 0, left: 0 })
-
   // 预览相关状态
   const [showPreviewModal, setShowPreviewModal] = useState(false)
   const [previewImageUrl, setPreviewImageUrl] = useState('')
@@ -82,18 +77,6 @@ export default function ImageCollage({ maxWidth = 1000 }) {
 
   // 监听画布尺寸变化，判断是否需要显示滚动条并确保画布居中
   useEffect(() => {
-    const checkCanvasSize = () => {
-      const containerElement = scrollContainerRef.current
-      if (!containerElement || !stageRef.current) return
-
-      const containerWidth = containerElement.clientWidth
-      const containerHeight = containerElement.clientHeight
-      const canvasWidth = stageDimensions.width
-      const canvasHeight = stageDimensions.height
-
-      setCanvasWithinContainer(canvasWidth <= containerWidth && canvasHeight <= containerHeight)
-    }
-
     // 确保画布居中
     const centerCanvas = () => {
       const containerElement = scrollContainerRef.current
@@ -108,6 +91,18 @@ export default function ImageCollage({ maxWidth = 1000 }) {
         left: Math.max(0, scrollLeft),
         behavior: 'smooth'
       })
+    }
+
+    const checkCanvasSize = () => {
+      const containerElement = scrollContainerRef.current
+      if (!containerElement || !stageRef.current) return
+
+      const containerWidth = containerElement.clientWidth
+      const containerHeight = containerElement.clientHeight
+      const canvasWidth = stageDimensions.width
+      const canvasHeight = stageDimensions.height
+
+      setCanvasWithinContainer(canvasWidth <= containerWidth && canvasHeight <= containerHeight)
     }
 
     checkCanvasSize()
@@ -154,16 +149,7 @@ export default function ImageCollage({ maxWidth = 1000 }) {
       }
 
       // 更新边距信息
-      setImageMargins(margins)
-
-      // 计算预览窗口位置（画布右上角）
-      setPreviewPosition({
-        x: newX / stageDimensions.width, // 归一化坐标（0-1范围）
-        y: newY / stageDimensions.height // 归一化坐标（0-1范围）
-      })
-
-      // 显示预览窗口
-      setPreviewWindowVisible(true)
+      // 注意：虽然我们移除了预览窗口，但保留边距计算以确保其他功能正常
     }
 
     setItems((prev) =>
@@ -491,8 +477,6 @@ export default function ImageCollage({ maxWidth = 1000 }) {
     // 确保完全重置拖动状态
     dragRef.current = { id: null, dx: 0, dy: 0, dragging: false }
     setIsDraggingImage(false)
-    // 隐藏预览窗口
-    setPreviewWindowVisible(false)
   }
 
   // 从缩略图中选择图片进行操作
@@ -667,6 +651,8 @@ export default function ImageCollage({ maxWidth = 1000 }) {
             </>
           )}
 
+
+
           <div
             ref={scrollContainerRef}
             className="w-full border border-gray-200 rounded-lg shadow-sm bg-gray-50 scroll-container"
@@ -701,33 +687,6 @@ export default function ImageCollage({ maxWidth = 1000 }) {
                 transition: "height 0.3s ease",
               }}
             >
-              {/* 实时预览小窗口 - 画布右上角 */}
-              {previewWindowVisible && (
-                <div
-                  className="absolute top-2 right-2 z-20 bg-white border border-gray-300 rounded-md shadow-lg p-1"
-                  style={{
-                    width: '150px',
-                    height: '100px',
-                    borderRadius: '4px',
-                    overflow: 'hidden'
-                  }}
-                >
-                  <div className="text-xs text-center font-medium bg-gray-100 p-1">实时预览</div>
-                  <div className="relative w-full h-20 bg-gray-50"
-                       style={{ aspectRatio: stageDimensions.width / stageDimensions.height }}>
-                    {/* 预览画布 */}
-                    <div className="absolute inset-0 border border-gray-300"></div>
-                    {/* 预览图片位置标记 */}
-                    <div
-                      className="absolute w-2 h-2 bg-red-500 rounded-full transform -translate-x-1/2 -translate-y-1/2"
-                      style={{
-                        left: `${(previewPosition.x + 0.5) * 100}%`,
-                        top: `${(previewPosition.y + 0.5) * 100}%`
-                      }}
-                    />
-                  </div>
-                </div>
-              )}
               {items.map((it) => {
                 const { width, height } = getImageDisplaySize(it.id)
                 const isSelected = selectedThumbnailId === it.id
@@ -756,35 +715,7 @@ export default function ImageCollage({ maxWidth = 1000 }) {
                       style={{ width: width, height: height, objectFit: "contain" }}
                     />
 
-                    {/* 拖动时显示边距信息 */}
-                    {isDraggingImage && dragRef.current.id === it.id && (
-                      <>
-                        {/* 上边距 */}
-                        <div className="absolute bottom-full left-0 right-0 mb-1 flex justify-center">
-                          <div className="bg-black text-white text-xs px-2 py-0.5 rounded whitespace-nowrap">
-                            上边距: {Math.round(imageMargins.top)}px
-                          </div>
-                        </div>
-                        {/* 左边距 */}
-                        <div className="absolute left-0 top-1/2 -translate-y-1/2 -translate-x-full mr-1">
-                          <div className="bg-black text-white text-xs px-2 py-0.5 rounded whitespace-nowrap">
-                            左边距: {Math.round(imageMargins.left)}px
-                          </div>
-                        </div>
-                        {/* 右边距 */}
-                        <div className="absolute right-0 top-1/2 -translate-y-1/2 translate-x-full ml-1">
-                          <div className="bg-black text-white text-xs px-2 py-0.5 rounded whitespace-nowrap">
-                            右边距: {Math.round(imageMargins.right)}px
-                          </div>
-                        </div>
-                        {/* 下边距 */}
-                        <div className="absolute top-full left-0 right-0 mt-1 flex justify-center">
-                          <div className="bg-black text-white text-xs px-2 py-0.5 rounded whitespace-nowrap">
-                            下边距: {Math.round(imageMargins.bottom)}px
-                          </div>
-                        </div>
-                      </>
-                    )}
+
                   </div>
                 )
               })}
