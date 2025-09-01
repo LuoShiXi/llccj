@@ -4,7 +4,7 @@ import { toPng } from "html-to-image"
 export function meta({}) {
   return [
     { title: "L's Design" },
-  ];
+  ]
 }
 
 const ratioSizes = {
