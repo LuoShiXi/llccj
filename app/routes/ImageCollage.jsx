@@ -80,7 +80,7 @@ export default function ImageCollage({ maxWidth = 1000 }) {
   // 判断画布是否在容器范围内，用于控制滚动条显示
   const [canvasWithinContainer, setCanvasWithinContainer] = useState(false)
 
-  // 监听画布尺寸变化，判断是否需要显示滚动条
+  // 监听画布尺寸变化，判断是否需要显示滚动条并确保画布居中
   useEffect(() => {
     const checkCanvasSize = () => {
       const containerElement = scrollContainerRef.current
@@ -94,11 +94,32 @@ export default function ImageCollage({ maxWidth = 1000 }) {
       setCanvasWithinContainer(canvasWidth <= containerWidth && canvasHeight <= containerHeight)
     }
 
+    // 确保画布居中
+    const centerCanvas = () => {
+      const containerElement = scrollContainerRef.current
+      const stageElement = stageRef.current
+      if (!containerElement || !stageElement) return
+
+      // 计算水平居中所需的滚动位置
+      const scrollLeft = (stageElement.offsetWidth - containerElement.clientWidth) / 2
+      
+      // 应用滚动位置，确保画布居中
+      containerElement.scrollTo({
+        left: Math.max(0, scrollLeft),
+        behavior: 'smooth'
+      })
+    }
+
     checkCanvasSize()
+    // 添加一个小延迟确保DOM已更新
+    setTimeout(centerCanvas, 100)
+
     window.addEventListener('resize', checkCanvasSize)
+    window.addEventListener('resize', centerCanvas)
 
     return () => {
       window.removeEventListener('resize', checkCanvasSize)
+      window.removeEventListener('resize', centerCanvas)
     }
   }, [stageDimensions.width, stageDimensions.height])
 
@@ -300,6 +321,28 @@ export default function ImageCollage({ maxWidth = 1000 }) {
       }
     }
   }, [selectedThumbnailId, onMove])
+
+  // 确保画布居中显示的函数
+  const ensureCanvasCentered = () => {
+    const containerElement = scrollContainerRef.current
+    const stageElement = stageRef.current
+    if (!containerElement || !stageElement) return
+
+    // 计算水平居中所需的滚动位置
+    const scrollLeft = (stageElement.offsetWidth - containerElement.clientWidth) / 2
+    
+    // 应用滚动位置，确保画布居中
+    containerElement.scrollTo({
+      left: Math.max(0, scrollLeft),
+      behavior: 'smooth'
+    })
+  }
+
+  // 当画布尺寸或项目变化时，确保画布居中
+  useEffect(() => {
+    // 添加一个小延迟确保DOM已更新
+    setTimeout(ensureCanvasCentered, 100)
+  }, [stageDimensions.width, stageDimensions.height, items])
 
   // 图片生成逻辑，优化清晰度和透明背景透明度处理
   const generateImageDataUrl = async () => {
@@ -512,7 +555,7 @@ export default function ImageCollage({ maxWidth = 1000 }) {
   }
 
   return (
-    <div className="w-full max-w-7xl mx-auto p-4 md:p-6">
+    <div className="min-h-screen w-full max-w-7xl mx-auto p-4 md:p-6">
       <div className="flex flex-wrap gap-4 items-center mb-6">
         <label className="px-4 py-2 border rounded-md cursor-pointer bg-gray-100 hover:bg-gray-200">
           添加图片
