@@ -6,5 +6,5 @@ import { index, route, type RouteConfig } from "@react-router/dev/routes"
 export default [
   index("routes/home.tsx"),
   route('/lvideo', "./routes/lvideo.jsx"),
-  route('/img_collage', "./routes/ImgCollage.jsx"),
+  // route('/img_collage', "./routes/ImgCollage.jsx"),
 ] satisfies RouteConfig

@@ -1,13 +1,12 @@
-import type { Route } from "./+types/home";
-
-export function meta({}: Route.MetaArgs) {
-  return [
-    {title: "L's Design"},
-  ];
-}
+import type {Route} from "./+types/home";
+// @ts-ignore
+import ImageCollage from "~/components/ImageCollage.jsx";
 
 export default function Home() {
-  return <>
-    <h1>我是HOME</h1>
-  </>;
+  return <main className="min-h-screen bg-gray-50 py-8">
+    <div className="container mx-auto">
+      <h1 className="text-xl font-medium text-center mb-4">图片拼贴工具</h1>
+      <ImageCollage/>
+    </div>
+  </main>;
 }
