@@ -66,6 +66,22 @@ export default function ImageCollage({ maxWidth = 1000 }) {
   const [showPreviewModal, setShowPreviewModal] = useState(false)
   const [previewImageUrl, setPreviewImageUrl] = useState('')
 
+  // 裁剪相关状态
+  const [isCropping, setIsCropping] = useState(false)
+  const [cropData, setCropData] = useState({})
+  const cropRef = useRef(null)
+  const cropHandleRefs = useRef({
+    topLeft: null,
+    topRight: null,
+    bottomLeft: null,
+    bottomRight: null,
+    top: null,
+    bottom: null,
+    left: null,
+    right: null,
+    center: null
+  })
+
   // 画布宽度 - PC端根据剩余空间动态调整，移动端使用较小的固定宽高
   const [CANVAS_WIDTH, setCANVAS_WIDTH] = useState(() => {
     const isMobile = typeof window !== "undefined" && window.innerWidth <= 768
@@ -482,6 +498,11 @@ export default function ImageCollage({ maxWidth = 1000 }) {
   // 从缩略图中选择图片进行操作
   const handleThumbnailSelect = (id) => {
     setSelectedThumbnailId(id === selectedThumbnailId ? null : id)
+    // 取消裁剪模式当选择不同图片时
+    if (id !== selectedThumbnailId) {
+      setIsCropping(false)
+      setCropData({})
+    }
   }
 
   // 删除选中的图片
@@ -495,6 +516,8 @@ export default function ImageCollage({ maxWidth = 1000 }) {
     })
     if (selectedThumbnailId === id) {
       setSelectedThumbnailId(null)
+      setIsCropping(false)
+      setCropData({})
     }
   }
 
@@ -538,6 +561,189 @@ export default function ImageCollage({ maxWidth = 1000 }) {
     setItems((prev) => prev.map((it) => (it.id === id ? { ...it, scale: value } : it)))
   }
 
+  // 进入裁剪模式
+  const startCropping = () => {
+    if (!selectedThumbnailId) return
+    
+    // 设置初始裁剪区域
+    const { width, height } = getImageDisplaySize(selectedThumbnailId)
+    setCropData({
+      x: 0,
+      y: 0,
+      width: width,
+      height: height
+    })
+    setIsCropping(true)
+  }
+
+  // 退出裁剪模式
+  const cancelCropping = () => {
+    setIsCropping(false)
+    setCropData({})
+  }
+
+  // 应用裁剪
+  const applyCropping = async () => {
+    if (!selectedThumbnailId || !cropData.width || !cropData.height) {
+      cancelCropping()
+      return
+    }
+
+    try {
+      const item = items.find(it => it.id === selectedThumbnailId)
+      if (!item) return
+
+      // 创建canvas进行裁剪
+      const canvas = document.createElement('canvas')
+      const ctx = canvas.getContext('2d')
+      const image = new Image()
+      
+      await new Promise((resolve, reject) => {
+        image.onload = resolve
+        image.onerror = reject
+        image.src = item.src
+      })
+
+      // 计算实际裁剪坐标
+      const originalWidth = image.width
+      const originalHeight = image.height
+      const displayWidth = getImageDisplaySize(selectedThumbnailId).width
+      const displayHeight = getImageDisplaySize(selectedThumbnailId).height
+      
+      const scaleX = originalWidth / displayWidth
+      const scaleY = originalHeight / displayHeight
+      
+      // 由于修改了裁剪框的位置计算方式，现在直接使用cropData中的坐标
+      const cropX = cropData.x * scaleX
+      const cropY = cropData.y * scaleY
+      const cropWidth = cropData.width * scaleX
+      const cropHeight = cropData.height * scaleY
+
+      // 设置canvas尺寸
+      canvas.width = cropWidth
+      canvas.height = cropHeight
+
+      // 在canvas上绘制裁剪后的图像
+      ctx.drawImage(image, cropX, cropY, cropWidth, cropHeight, 0, 0, cropWidth, cropHeight)
+
+      // 获取裁剪后的图像数据URL
+      const croppedDataUrl = canvas.toDataURL('image/png')
+
+      // 更新图片数据
+      setItems(prev => prev.map(it => {
+        if (it.id === selectedThumbnailId) {
+          return { ...it, src: croppedDataUrl }
+        }
+        return it
+      }))
+
+      // 更新宽高比
+      setImageAspectRatios(prev => ({
+        ...prev,
+        [selectedThumbnailId]: cropWidth / cropHeight
+      }))
+
+      // 退出裁剪模式
+      cancelCropping()
+    } catch (error) {
+      console.error('Error applying crop:', error)
+      alert('裁剪失败，请重试')
+    }
+  }
+
+  // 处理裁剪框拖动
+  const handleCropMouseDown = (e, handleType) => {
+    e.stopPropagation()
+    e.preventDefault()
+    
+    const startX = e.clientX
+    const startY = e.clientY
+    const { x, y, width, height } = cropData
+
+    const handleMouseMove = (e) => {
+      const dx = e.clientX - startX
+      const dy = e.clientY - startY
+      let newX = x
+      let newY = y
+      let newWidth = width
+      let newHeight = height
+
+      // 最小尺寸限制
+      const minSize = 20
+
+      // 基于拖拽类型更新裁剪框尺寸和位置
+      switch (handleType) {
+        case 'topLeft':
+          // 只调整左上角，保持右下角不变
+          newX = x + dx
+          newY = y + dy
+          newWidth = Math.max(minSize, width - dx)
+          newHeight = Math.max(minSize, height - dy)
+          break
+        case 'topRight':
+          // 只调整右上角，保持左下角不变
+          newWidth = Math.max(minSize, width + dx)
+          newY = y + dy
+          newHeight = Math.max(minSize, height - dy)
+          break
+        case 'bottomLeft':
+          // 只调整左下角，保持右上角不变
+          newX = x + dx
+          newWidth = Math.max(minSize, width - dx)
+          newHeight = Math.max(minSize, height + dy)
+          break
+        case 'bottomRight':
+          // 只调整右下角，保持左上角不变
+          newWidth = Math.max(minSize, width + dx)
+          newHeight = Math.max(minSize, height + dy)
+          break
+        case 'top':
+          // 只调整上边，保持左右边和下边不变
+          newY = y + dy
+          newHeight = Math.max(minSize, height - dy)
+          break
+        case 'bottom':
+          // 只调整下边，保持左右边和上边不变
+          newHeight = Math.max(minSize, height + dy)
+          break
+        case 'left':
+          // 只调整左边，保持上下边和右边不变
+          newX = x + dx
+          newWidth = Math.max(minSize, width - dx)
+          break
+        case 'right':
+          // 只调整右边，保持上下边和左边不变
+          newWidth = Math.max(minSize, width + dx)
+          break
+        case 'center':
+          // 移动整个裁剪框，保持大小不变
+          newX = x + dx
+          newY = y + dy
+          break
+      }
+
+      // 确保裁剪框不小于最小尺寸
+      newWidth = Math.max(minSize, newWidth)
+      newHeight = Math.max(minSize, newHeight)
+
+      // 更新裁剪数据
+      setCropData({
+        x: newX,
+        y: newY,
+        width: newWidth,
+        height: newHeight
+      })
+    }
+
+    const handleMouseUp = () => {
+      document.removeEventListener('mousemove', handleMouseMove)
+      document.removeEventListener('mouseup', handleMouseUp)
+    }
+
+    document.addEventListener('mousemove', handleMouseMove)
+    document.addEventListener('mouseup', handleMouseUp)
+  }
+
   return (
     <div className="min-h-screen w-full max-w-7xl mx-auto p-4 md:p-6">
       <div className="flex flex-wrap gap-4 items-center mb-6">
@@ -570,6 +776,8 @@ export default function ImageCollage({ maxWidth = 1000 }) {
               height: CANVAS_WIDTH / newAspectRatio,
             })
             setSelectedThumbnailId(null)
+            setIsCropping(false)
+            setCropData({})
           }}
           className="border px-3 py-2 rounded-md"
         >
@@ -583,6 +791,8 @@ export default function ImageCollage({ maxWidth = 1000 }) {
           onClick={() => {
             openPreviewModal()
             setSelectedThumbnailId(null)
+            setIsCropping(false)
+            setCropData({})
           }}
           className="px-4 py-2 bg-blue-500 text-white rounded-md hover:bg-blue-600"
         >
@@ -631,10 +841,10 @@ export default function ImageCollage({ maxWidth = 1000 }) {
                 </div>
               </div>
 
-              {/* 缩略图下方的放缩控制 */}
+              {/* 缩略图下方的控制 */}
               {selectedThumbnailId && (
                 <div className="mb-4 p-3 border rounded-lg bg-white shadow-sm">
-                  <div className="flex justify-between items-center space-x-2">
+                  <div className="flex justify-between items-center space-x-2 mb-3">
                     <span className="text-xs text-gray-500">缩放：{Math.round((selectedItem?.scale || 1) * 100)}%</span>
                     <input
                       type="range"
@@ -645,6 +855,33 @@ export default function ImageCollage({ maxWidth = 1000 }) {
                       onChange={(e) => handleScaleChange(e, selectedThumbnailId)}
                       className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer"
                     />
+                  </div>
+                  
+                  {/* 裁剪按钮 */}
+                  <div className="flex justify-end gap-2">
+                    {!isCropping ? (
+                      <button
+                        onClick={startCropping}
+                        className="px-3 py-1 bg-green-500 text-white text-sm rounded-md hover:bg-green-600"
+                      >
+                        裁剪图片
+                      </button>
+                    ) : (
+                      <>
+                        <button
+                          onClick={cancelCropping}
+                          className="px-3 py-1 bg-gray-400 text-white text-sm rounded-md hover:bg-gray-500"
+                        >
+                          取消
+                        </button>
+                        <button
+                          onClick={applyCropping}
+                          className="px-3 py-1 bg-green-500 text-white text-sm rounded-md hover:bg-green-600"
+                        >
+                          应用裁剪
+                        </button>
+                      </>
+                    )}
                   </div>
                 </div>
               )}
@@ -695,7 +932,7 @@ export default function ImageCollage({ maxWidth = 1000 }) {
                     key={it.id}
                     data-image-id={it.id}
                     onMouseDown={(e) => {
-                      if (selectedThumbnailId === it.id) {
+                      if (selectedThumbnailId === it.id && !isCropping) {
                         onMouseDown(e, it.id)
                       }
                     }}
@@ -715,6 +952,68 @@ export default function ImageCollage({ maxWidth = 1000 }) {
                       style={{ width: width, height: height, objectFit: "contain" }}
                     />
 
+                    {/* 裁剪框 */}
+                    {isSelected && isCropping && cropData.width && cropData.height && (
+                      <div
+                        ref={cropRef}
+                        className="absolute border-1 border-dashed border-green-500" // 将边框从2px改为1px
+                        style={{
+                          left: `${cropData.x}px`,
+                          top: `${cropData.y}px`,
+                          width: `${cropData.width}px`,
+                          height: `${cropData.height}px`,
+                          pointerEvents: "auto",
+                          background: "rgba(0, 255, 0, 0.1)",
+                          zIndex: 20,
+                        }}
+                      >
+                        {/* 裁剪控制把手 - 缩小尺寸并优化样式 */}
+                        <div 
+                          className="absolute top-0 left-0 w-3 h-3 bg-green-500 cursor-nwse-resize rounded-full" // 改为w-3 h-3(12px)并添加圆角
+                          style={{ marginTop: '-4px', marginLeft: '-4px' }}
+                          onMouseDown={(e) => handleCropMouseDown(e, 'topLeft')}
+                        />
+                        <div 
+                          className="absolute top-0 right-0 w-3 h-3 bg-green-500 cursor-nesw-resize rounded-full" // 改为w-3 h-3(12px)并添加圆角
+                          style={{ marginTop: '-4px', marginRight: '-4px' }}
+                          onMouseDown={(e) => handleCropMouseDown(e, 'topRight')}
+                        />
+                        <div 
+                          className="absolute bottom-0 left-0 w-3 h-3 bg-green-500 cursor-nesw-resize rounded-full" // 改为w-3 h-3(12px)并添加圆角
+                          style={{ marginBottom: '-4px', marginLeft: '-4px' }}
+                          onMouseDown={(e) => handleCropMouseDown(e, 'bottomLeft')}
+                        />
+                        <div 
+                          className="absolute bottom-0 right-0 w-3 h-3 bg-green-500 cursor-nwse-resize rounded-full" // 改为w-3 h-3(12px)并添加圆角
+                          style={{ marginBottom: '-4px', marginRight: '-4px' }}
+                          onMouseDown={(e) => handleCropMouseDown(e, 'bottomRight')}
+                        />
+                        <div 
+                          className="absolute top-0 left-1/2 w-3 h-3 bg-green-500 cursor-ns-resize rounded-full" // 改为w-3 h-3(12px)并添加圆角
+                          style={{ marginTop: '-4px', marginLeft: '-8px' }}
+                          onMouseDown={(e) => handleCropMouseDown(e, 'top')}
+                        />
+                        <div 
+                          className="absolute bottom-0 left-1/2 w-3 h-3 bg-green-500 cursor-ns-resize rounded-full" // 改为w-3 h-3(12px)并添加圆角
+                          style={{ marginBottom: '-4px', marginLeft: '-8px' }}
+                          onMouseDown={(e) => handleCropMouseDown(e, 'bottom')}
+                        />
+                        <div 
+                          className="absolute left-0 top-1/2 w-3 h-3 bg-green-500 cursor-ew-resize rounded-full" // 改为w-3 h-3(12px)并添加圆角
+                          style={{ marginTop: '-8px', marginLeft: '-4px' }}
+                          onMouseDown={(e) => handleCropMouseDown(e, 'left')}
+                        />
+                        <div 
+                          className="absolute right-0 top-1/2 w-3 h-3 bg-green-500 cursor-ew-resize rounded-full" // 改为w-3 h-3(12px)并添加圆角
+                          style={{ marginTop: '-8px', marginRight: '-4px' }}
+                          onMouseDown={(e) => handleCropMouseDown(e, 'right')}
+                        />
+                        <div 
+                          className="absolute inset-0 cursor-move"
+                          onMouseDown={(e) => handleCropMouseDown(e, 'center')}
+                        />
+                      </div>
+                    )}
 
                   </div>
                 )
