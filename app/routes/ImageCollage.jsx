@@ -51,14 +51,23 @@ export default function ImageCollage({ maxWidth = 1000 }) {
   })
 
   const [imageAspectRatios, setImageAspectRatios] = useState({})
-  const [items, setItems] = useState([])
+  const [items, setItems] = useState([]) // 所有图片列表
+  const [visibleItems, setVisibleItems] = useState([]) // 在画布上可见的图片ID数组
   const itemsRef = useRef(items)
+  const visibleItemsRef = useRef(visibleItems)
+  
   useEffect(() => {
     itemsRef.current = items
   }, [items])
+  
+  useEffect(() => {
+    visibleItemsRef.current = visibleItems
+  }, [visibleItems])
 
-  // 选中的图片ID
-  const [selectedThumbnailId, setSelectedThumbnailId] = useState(null)
+  // 选中的图片ID数组，支持多选
+  const [selectedThumbnailIds, setSelectedThumbnailIds] = useState([])
+  // 当前活动图片ID（画布上点击的图片）
+  const [activeImageId, setActiveImageId] = useState(null)
   const [isDraggingImage, setIsDraggingImage] = useState(false)
   const dragRef = useRef({ id: null, dx: 0, dy: 0, dragging: false })
 
@@ -88,6 +97,8 @@ export default function ImageCollage({ maxWidth = 1000 }) {
     return isMobile ? 600 : 1000 // 移动端缩小到600px
   })
   const IMAGE_MAX_PERCENT = 25
+  // 统一的间距值（像素）- 用于图片之间的间距
+  const ITEM_SPACING = 20
   // 判断画布是否在容器范围内，用于控制滚动条显示
   const [canvasWithinContainer, setCanvasWithinContainer] = useState(false)
 
@@ -134,7 +145,215 @@ export default function ImageCollage({ maxWidth = 1000 }) {
     }
   }, [stageDimensions.width, stageDimensions.height])
 
-  // 使用useCallback优化onMove函数，避免频繁创建新函数
+  // 计算下一个图片的位置 - 严格按照上右下左的顺序，并确保与现有图片保持固定间距
+  const calculateNextPosition = useCallback((itemsList, newItemId) => {
+    const visibleItemsList = itemsList.filter(item => visibleItemsRef.current.includes(item.id));
+    
+    // 如果没有可见图片，放在中心位置
+    if (visibleItemsList.length === 0) {
+      return { x: 0, y: 0 };
+    }
+    
+    // 确定布局方向顺序 - 第一个图片在中心，从第二个开始按照上右下左循环
+    const directions = ['top', 'right', 'bottom', 'left'];
+    const directionIndex = (visibleItemsList.length - 1) % directions.length; // 从1开始计数，确保严格按顺序
+    const direction = directions[directionIndex];
+    
+    // 找到参考图片（通常是最后添加的）
+    const referenceItem = visibleItemsList[visibleItemsList.length - 1];
+    const { width: refWidth, height: refHeight } = getImageDisplaySize(referenceItem.id);
+    const refScaledWidth = refWidth * referenceItem.scale;
+    const refScaledHeight = refHeight * referenceItem.scale;
+    
+    // 计算新位置，确保与参考图片保持固定间距
+    let x = referenceItem.x;
+    let y = referenceItem.y;
+    
+    // 确保足够的间距 - 每个方向都确保间距一致
+    const spacingMultiplier = 1.2; // 增加一点额外空间确保视觉上的间距
+    switch (direction) {
+      case 'top':
+        // 正上方 - 确保间距足够
+        y = referenceItem.y - (refScaledHeight / 2 + ITEM_SPACING * spacingMultiplier);
+        break;
+      case 'right':
+        // 正右方 - 确保间距足够
+        x = referenceItem.x + (refScaledWidth / 2 + ITEM_SPACING * spacingMultiplier);
+        break;
+      case 'bottom':
+        // 正下方 - 确保间距足够
+        y = referenceItem.y + (refScaledHeight / 2 + ITEM_SPACING * spacingMultiplier);
+        break;
+      case 'left':
+        // 正左方 - 确保间距足够
+        x = referenceItem.x - (refScaledWidth / 2 + ITEM_SPACING * spacingMultiplier);
+        break;
+    }
+    
+    // 确保新位置不会与其他可见图片重叠
+    let finalX = x;
+    let finalY = y;
+    let hasCollision = false;
+    const MAX_ATTEMPTS = 10;
+    let attempt = 0;
+    
+    do {
+      hasCollision = false;
+      
+      // 检查与所有可见图片的碰撞
+      for (const item of visibleItemsList) {
+        if (item.id === newItemId) continue;
+        
+        const { width: itemWidth, height: itemHeight } = getImageDisplaySize(item.id);
+        const itemScaledWidth = itemWidth * item.scale;
+        const itemScaledHeight = itemHeight * item.scale;
+        
+        // 计算两个图片之间的距离
+        const dx = Math.abs(finalX - item.x);
+        const dy = Math.abs(finalY - item.y);
+        const requiredDx = (refScaledWidth / 2 + itemScaledWidth / 2 + ITEM_SPACING);
+        const requiredDy = (refScaledHeight / 2 + itemScaledHeight / 2 + ITEM_SPACING);
+        
+        // 如果距离小于所需间距，进行调整
+        if (dx < requiredDx && dy < requiredDy) {
+          hasCollision = true;
+          
+          // 根据方向进行调整
+          switch (direction) {
+            case 'top':
+              finalY -= (requiredDy - dy);
+              break;
+            case 'right':
+              finalX += (requiredDx - dx);
+              break;
+            case 'bottom':
+              finalY += (requiredDy - dy);
+              break;
+            case 'left':
+              finalX -= (requiredDx - dx);
+              break;
+          }
+          
+          break; // 一次只处理一个碰撞
+        }
+      }
+      
+      attempt++;
+    } while (hasCollision && attempt < MAX_ATTEMPTS);
+    
+    return { x: finalX, y: finalY };
+  }, [ITEM_SPACING]);
+
+  // 检测两个矩形是否重叠 - 精准计算确保上下左右间距一致
+  const checkCollision = useCallback((rect1, rect2) => {
+    // rect格式: {x, y, width, height} (中心坐标)
+    const halfWidth1 = rect1.width / 2
+    const halfHeight1 = rect1.height / 2
+    const halfWidth2 = rect2.width / 2
+    const halfHeight2 = rect2.height / 2
+    
+    // 计算两个矩形边缘之间的距离（考虑所需间距）
+    const distanceX = Math.abs(rect1.x - rect2.x)
+    const distanceY = Math.abs(rect1.y - rect2.y)
+    
+    // 计算所需的最小间距（包括两个矩形的一半宽度/高度和间距）
+    const requiredXDistance = halfWidth1 + halfWidth2 + ITEM_SPACING
+    const requiredYDistance = halfHeight1 + halfHeight2 + ITEM_SPACING
+    
+    // 检查是否小于所需间距（发生碰撞）
+    const collisionX = distanceX < requiredXDistance
+    const collisionY = distanceY < requiredYDistance
+    
+    if (!collisionX || !collisionY) {
+      return { isColliding: false }
+    }
+    
+    // 计算在X和Y方向上需要调整的距离
+    const overlapX = requiredXDistance - distanceX
+    const overlapY = requiredYDistance - distanceY
+    
+    // 确定哪个方向需要调整的距离更小
+    if (overlapX <= overlapY) {
+      // 水平方向调整
+      const direction = rect1.x > rect2.x ? 1 : -1
+      return {
+        isColliding: true,
+        direction: direction > 0 ? 'right' : 'left',
+        delta: overlapX * direction // 精确的调整距离
+      }
+    } else {
+      // 垂直方向调整
+      const direction = rect1.y > rect2.y ? 1 : -1
+      return {
+        isColliding: true,
+        direction: direction > 0 ? 'bottom' : 'top',
+        delta: overlapY * direction // 精确的调整距离
+      }
+    }
+  }, [ITEM_SPACING])
+  
+  // 找到拖动方向上最近的图片 - 改进间距检测
+  const findNearestImageInDirection = useCallback((currentItem, direction) => {
+    const visibleItemsList = itemsRef.current.filter(item => 
+      visibleItemsRef.current.includes(item.id) && item.id !== currentItem.id
+    );
+    
+    if (visibleItemsList.length === 0) return null;
+    
+    let nearestItem = null;
+    let minDistance = Infinity;
+    
+    const { width: currentWidth, height: currentHeight } = getImageDisplaySize(currentItem.id);
+    const currentScaledWidth = currentWidth * currentItem.scale;
+    const currentScaledHeight = currentHeight * currentItem.scale;
+    
+    for (const item of visibleItemsList) {
+      const { width: itemWidth, height: itemHeight } = getImageDisplaySize(item.id);
+      const itemScaledWidth = itemWidth * item.scale;
+      const itemScaledHeight = itemHeight * item.scale;
+      
+      let distance = 0;
+      let valid = false;
+      
+      // 根据方向计算距离 - 精确测量间距
+      switch (direction) {
+        case 'up':
+          if (item.y < currentItem.y) {
+            // 计算中心到中心的距离，减去两个图片半高
+            distance = currentItem.y - item.y - (currentScaledHeight / 2 + itemScaledHeight / 2);
+            valid = true;
+          }
+          break;
+        case 'down':
+          if (item.y > currentItem.y) {
+            distance = item.y - currentItem.y - (currentScaledHeight / 2 + itemScaledHeight / 2);
+            valid = true;
+          }
+          break;
+        case 'left':
+          if (item.x < currentItem.x) {
+            distance = currentItem.x - item.x - (currentScaledWidth / 2 + itemScaledWidth / 2);
+            valid = true;
+          }
+          break;
+        case 'right':
+          if (item.x > currentItem.x) {
+            distance = item.x - currentItem.x - (currentScaledWidth / 2 + itemScaledWidth / 2);
+            valid = true;
+          }
+          break;
+      }
+      
+      if (valid && distance < minDistance) {
+        minDistance = distance;
+        nearestItem = item;
+      }
+    }
+    
+    return { item: nearestItem, distance: minDistance };
+  }, [])
+
+  // 使用useCallback优化onMove函数，避免频繁创建新函数 - 改进间距保持逻辑
   const onMove = useCallback((clientX, clientY) => {
     if (!dragRef.current.dragging || !dragRef.current.id) return
     const rect = stageRef.current.getBoundingClientRect()
@@ -145,8 +364,8 @@ export default function ImageCollage({ maxWidth = 1000 }) {
     const centerY = rect.height / 2
 
     // 计算新的位置
-    const newX = cx - dx - centerX
-    const newY = cy - dy - centerY
+    let newX = cx - dx - centerX
+    let newY = cy - dy - centerY
 
     // 找到当前拖动的图片项
     const currentItem = itemsRef.current.find(item => item.id === id)
@@ -156,16 +375,160 @@ export default function ImageCollage({ maxWidth = 1000 }) {
       const scaledWidth = imageWidth * currentItem.scale
       const scaledHeight = imageHeight * currentItem.scale
 
-      // 计算图片距离四边的间距
-      const margins = {
-        top: Math.abs(newY + scaledHeight / 2),
-        left: Math.abs(newX + scaledWidth / 2),
-        right: stageDimensions.width - Math.abs(newX - scaledWidth / 2),
-        bottom: stageDimensions.height - Math.abs(newY - scaledHeight / 2)
+      // 计算图片的半宽和半高（用于边界检查）
+      const halfWidth = scaledWidth / 2
+      const halfHeight = scaledHeight / 2
+      
+      // 边界检查 - 确保图片完全在画布内
+      newX = Math.max(newX, -centerX + halfWidth)
+      newX = Math.min(newX, centerX - halfWidth)
+      newY = Math.max(newY, -centerY + halfHeight)
+      newY = Math.min(newY, centerY - halfHeight)
+
+      // 创建当前拖拽图片的矩形边界（中心坐标）
+      let currentRect = {
+        x: newX,
+        y: newY,
+        width: scaledWidth,
+        height: scaledHeight
       }
 
-      // 更新边距信息
-      // 注意：虽然我们移除了预览窗口，但保留边距计算以确保其他功能正常
+      // 确定拖动方向 - 更精确的方向检测
+      let dragDirection = 'none';
+      const originalItem = itemsRef.current.find(item => item.id === id);
+      if (originalItem) {
+        const dx = newX - originalItem.x;
+        const dy = newY - originalItem.y;
+        // 只有当移动距离超过一定阈值时才确定方向，避免微小移动导致方向频繁变化
+        if (Math.abs(dx) > 10 || Math.abs(dy) > 10) {
+          if (Math.abs(dx) > Math.abs(dy)) {
+            dragDirection = dx > 0 ? 'right' : 'left';
+          } else {
+            dragDirection = dy > 0 ? 'down' : 'up';
+          }
+        }
+      }
+
+      // 检查与其他可见图片的碰撞，优先根据拖动方向找到最近的图片
+      let adjustedX = newX
+      let adjustedY = newY
+      let collisionResolved = false
+      
+      // 最多尝试几次调整以避免无限循环
+      const MAX_ADJUSTMENTS = 8  // 增加调整次数以确保间距正确
+      let adjustmentCount = 0
+      
+      while (!collisionResolved && adjustmentCount < MAX_ADJUSTMENTS) {
+        collisionResolved = true
+        adjustmentCount++
+        
+        // 优先查找拖动方向上的最近图片
+        const nearestInDirection = dragDirection !== 'none' ? 
+          findNearestImageInDirection(currentItem, dragDirection) : null;
+        
+        // 如果找到了方向上的最近图片且距离小于阈值，优先处理
+        if (nearestInDirection && nearestInDirection.item) {
+          const nearestItem = nearestInDirection.item;
+          const { width: nearestWidth, height: nearestHeight } = getImageDisplaySize(nearestItem.id);
+          const nearestScaledWidth = nearestWidth * nearestItem.scale;
+          const nearestScaledHeight = nearestHeight * nearestItem.scale;
+          
+          // 计算需要的间距 - 确保足够的间距
+          const spacingMultiplier = 1.1; // 增加一点额外空间
+          const requiredDistance = (scaledWidth / 2 + nearestScaledWidth / 2 + ITEM_SPACING * spacingMultiplier);
+          
+          // 计算当前距离
+          let currentDistance = 0;
+          switch (dragDirection) {
+            case 'up':
+            case 'down':
+              currentDistance = Math.abs(currentRect.y - nearestItem.y) - (scaledHeight / 2 + nearestScaledHeight / 2);
+              break;
+            case 'left':
+            case 'right':
+              currentDistance = Math.abs(currentRect.x - nearestItem.x) - (scaledWidth / 2 + nearestScaledWidth / 2);
+              break;
+          }
+          
+          // 如果距离小于所需间距，进行调整
+          if (currentDistance < ITEM_SPACING * 0.8) { // 使用80%的间距作为触发阈值，更加灵敏
+            // 根据方向调整位置
+            switch (dragDirection) {
+              case 'up':
+                adjustedY = nearestItem.y + requiredDistance;
+                break;
+              case 'down':
+                adjustedY = nearestItem.y - requiredDistance;
+                break;
+              case 'left':
+                adjustedX = nearestItem.x + requiredDistance;
+                break;
+              case 'right':
+                adjustedX = nearestItem.x - requiredDistance;
+                break;
+            }
+            
+            collisionResolved = false;
+          }
+        }
+        
+        // 更新当前矩形以反映调整
+        currentRect.x = adjustedX;
+        currentRect.y = adjustedY;
+        
+        // 检查与所有其他可见图片的碰撞
+        for (const item of itemsRef.current) {
+          if (item.id === id || !visibleItemsRef.current.includes(item.id)) continue // 跳过自己和不可见的图片
+          
+          const { width: otherWidth, height: otherHeight } = getImageDisplaySize(item.id)
+          const otherScaledWidth = otherWidth * item.scale
+          const otherScaledHeight = otherHeight * item.scale
+          
+          const otherRect = {
+            x: item.x,
+            y: item.y,
+            width: otherScaledWidth,
+            height: otherScaledHeight
+          }
+          
+          const collision = checkCollision(currentRect, otherRect)
+          if (collision.isColliding) {
+            collisionResolved = false
+            
+            // 根据碰撞方向调整位置 - 增加调整距离以确保足够的间距
+            const adjustmentFactor = 1.2; // 增加调整距离确保间距
+            if (collision.direction === 'left' || collision.direction === 'right') {
+              adjustedX += collision.delta * adjustmentFactor
+            } else if (collision.direction === 'top' || collision.direction === 'bottom') {
+              adjustedY += collision.delta * adjustmentFactor
+            }
+            
+            // 更新当前矩形以反映调整
+            currentRect = {
+              ...currentRect,
+              x: adjustedX,
+              y: adjustedY
+            }
+            
+            // 确保调整后仍在画布内
+            adjustedX = Math.max(adjustedX, -centerX + halfWidth)
+            adjustedX = Math.min(adjustedX, centerX - halfWidth)
+            adjustedY = Math.max(adjustedY, -centerY + halfHeight)
+            adjustedY = Math.min(adjustedY, centerY - halfHeight)
+            
+            // 重新检查所有碰撞
+            break
+          }
+        }
+        
+        // 更新当前矩形位置
+        currentRect.x = adjustedX
+        currentRect.y = adjustedY
+      }
+
+      // 应用最终调整后的位置
+      newX = adjustedX
+      newY = adjustedY
     }
 
     setItems((prev) =>
@@ -178,7 +541,7 @@ export default function ImageCollage({ maxWidth = 1000 }) {
         }
       })
     )
-  }, [stageDimensions.width, stageDimensions.height])
+  }, [stageDimensions.width, stageDimensions.height, checkCollision, findNearestImageInDirection])
 
   useEffect(() => {
     const handleDeviceDetection = () => {
@@ -258,7 +621,7 @@ export default function ImageCollage({ maxWidth = 1000 }) {
           const id = touchTarget.getAttribute("data-image-id")
 
           // 只有当图片被选中时才允许拖动
-          if (selectedThumbnailId && selectedThumbnailId !== id) {
+          if (activeImageId && activeImageId !== id) {
             return
           }
 
@@ -322,7 +685,7 @@ export default function ImageCollage({ maxWidth = 1000 }) {
         stage.removeEventListener("touchcancel", handleTouchCancel)
       }
     }
-  }, [selectedThumbnailId, onMove])
+  }, [activeImageId, onMove])
 
   // 确保画布居中显示的函数
   const ensureCanvasCentered = () => {
@@ -441,8 +804,10 @@ export default function ImageCollage({ maxWidth = 1000 }) {
       const id = `${Date.now()}_${i}`
       newAspectRatios[id] = aspectRatio
 
-      const randomOffsetX = files.length > 1 ? (Math.random() - 0.5) * 100 : 0
-      const randomOffsetY = files.length > 1 ? (Math.random() - 0.5) * 100 : 0
+      // 新添加的图片默认只在缩略图中显示，不在画布上显示
+      // 所以位置可以设置为任意值，实际显示时会重新计算
+      const x = 0
+      const y = 0
 
       const src = await new Promise((res) => {
         const r = new FileReader()
@@ -453,8 +818,8 @@ export default function ImageCollage({ maxWidth = 1000 }) {
       newItems.push({
         id,
         src,
-        x: randomOffsetX,
-        y: randomOffsetY,
+        x,
+        y,
         scale: 1,
       })
     }
@@ -478,6 +843,8 @@ export default function ImageCollage({ maxWidth = 1000 }) {
       dy: cy - (centerY + it.y),
       dragging: true,
     }
+    // 设置当前活动图片
+    setActiveImageId(id);
   }
 
   const onMouseDown = (e, id) => {
@@ -486,8 +853,6 @@ export default function ImageCollage({ maxWidth = 1000 }) {
     startDrag(e.clientX, e.clientY, id)
   }
 
-  // onMove函数已通过useCallback在上方声明
-
   const onMouseMove = (e) => onMove(e.clientX, e.clientY)
   const endDrag = () => {
     // 确保完全重置拖动状态
@@ -495,14 +860,46 @@ export default function ImageCollage({ maxWidth = 1000 }) {
     setIsDraggingImage(false)
   }
 
-  // 从缩略图中选择图片进行操作
+  // 从缩略图中选择图片进行操作（支持多选）
   const handleThumbnailSelect = (id) => {
-    setSelectedThumbnailId(id === selectedThumbnailId ? null : id)
-    // 取消裁剪模式当选择不同图片时
-    if (id !== selectedThumbnailId) {
-      setIsCropping(false)
-      setCropData({})
+    const isSelected = selectedThumbnailIds.includes(id)
+    const isVisible = visibleItems.includes(id)
+    
+    if (isSelected) {
+      // 如果已经选中，则取消选中
+      setSelectedThumbnailIds(prev => prev.filter(itemId => itemId !== id))
+      
+      // 如果是当前活动图片，清除活动状态
+      if (activeImageId === id) {
+        setActiveImageId(null);
+      }
+      
+      // 如果在画布上且是最后一个选中的，则从画布上移除
+      if (isVisible && selectedThumbnailIds.length === 1) {
+        setVisibleItems(prev => prev.filter(itemId => itemId !== id))
+      }
+    } else {
+      // 如果未选中，则添加到选中列表
+      setSelectedThumbnailIds(prev => [...prev, id])
+      // 设置为当前活动图片
+      setActiveImageId(id);
+      
+      if (!isVisible) {
+        setVisibleItems(prev => [...prev, id])
+        
+        // 计算新图片的位置
+        const newPosition = calculateNextPosition(itemsRef.current, id)
+        setItems(prev => prev.map(item => 
+          item.id === id 
+            ? { ...item, x: newPosition.x, y: newPosition.y }
+            : item
+        ))
+      }
     }
+    
+    // 取消裁剪模式当选择不同图片时
+    setIsCropping(false)
+    setCropData({})
   }
 
   // 删除选中的图片
@@ -510,19 +907,25 @@ export default function ImageCollage({ maxWidth = 1000 }) {
     e.stopPropagation()
     setItems((prev) => prev.filter((item) => item.id !== id))
     setImageAspectRatios((prev) => {
-      const newRatios = { ...prev }
-      delete newRatios[id]
-      return newRatios
-    })
-    if (selectedThumbnailId === id) {
-      setSelectedThumbnailId(null)
+        const newRatios = { ...prev }
+        delete newRatios[id]
+        return newRatios
+      })
+      setVisibleItems(prev => prev.filter(itemId => itemId !== id))
+    
+    // 从选中列表中移除
+    setSelectedThumbnailIds(prev => prev.filter(itemId => itemId !== id))
+    
+    // 如果是当前活动图片，清除活动状态
+    if (activeImageId === id) {
+      setActiveImageId(null);
       setIsCropping(false)
       setCropData({})
     }
   }
 
-  // 获取选中的图片项（从缩略图选中的）
-  const selectedItem = selectedThumbnailId ? items.find((it) => it.id === selectedThumbnailId) : null
+  // 获取当前活动图片项
+  const activeItem = activeImageId ? items.find((it) => it.id === activeImageId) : null
 
   // 图片显示尺寸计算
   const getImageDisplaySize = (id) => {
@@ -563,10 +966,10 @@ export default function ImageCollage({ maxWidth = 1000 }) {
 
   // 进入裁剪模式
   const startCropping = () => {
-    if (!selectedThumbnailId) return
+    if (!activeImageId) return
     
     // 设置初始裁剪区域
-    const { width, height } = getImageDisplaySize(selectedThumbnailId)
+    const { width, height } = getImageDisplaySize(activeImageId)
     setCropData({
       x: 0,
       y: 0,
@@ -584,13 +987,13 @@ export default function ImageCollage({ maxWidth = 1000 }) {
 
   // 应用裁剪
   const applyCropping = async () => {
-    if (!selectedThumbnailId || !cropData.width || !cropData.height) {
+    if (!activeImageId || !cropData.width || !cropData.height) {
       cancelCropping()
       return
     }
 
     try {
-      const item = items.find(it => it.id === selectedThumbnailId)
+      const item = items.find(it => it.id === activeImageId)
       if (!item) return
 
       // 创建canvas进行裁剪
@@ -607,8 +1010,8 @@ export default function ImageCollage({ maxWidth = 1000 }) {
       // 计算实际裁剪坐标
       const originalWidth = image.width
       const originalHeight = image.height
-      const displayWidth = getImageDisplaySize(selectedThumbnailId).width
-      const displayHeight = getImageDisplaySize(selectedThumbnailId).height
+      const displayWidth = getImageDisplaySize(activeImageId).width
+      const displayHeight = getImageDisplaySize(activeImageId).height
       
       const scaleX = originalWidth / displayWidth
       const scaleY = originalHeight / displayHeight
@@ -631,7 +1034,7 @@ export default function ImageCollage({ maxWidth = 1000 }) {
 
       // 更新图片数据
       setItems(prev => prev.map(it => {
-        if (it.id === selectedThumbnailId) {
+        if (it.id === activeImageId) {
           return { ...it, src: croppedDataUrl }
         }
         return it
@@ -640,7 +1043,7 @@ export default function ImageCollage({ maxWidth = 1000 }) {
       // 更新宽高比
       setImageAspectRatios(prev => ({
         ...prev,
-        [selectedThumbnailId]: cropWidth / cropHeight
+        [activeImageId]: cropWidth / cropHeight
       }))
 
       // 退出裁剪模式
@@ -755,7 +1158,7 @@ export default function ImageCollage({ maxWidth = 1000 }) {
             multiple
             onChange={(e) => {
               onAddFiles(e.target.files)
-              setSelectedThumbnailId(null)
+              setActiveImageId(null)
             }}
             className="hidden"
           />
@@ -775,7 +1178,7 @@ export default function ImageCollage({ maxWidth = 1000 }) {
               width: CANVAS_WIDTH,
               height: CANVAS_WIDTH / newAspectRatio,
             })
-            setSelectedThumbnailId(null)
+            setActiveImageId(null)
             setIsCropping(false)
             setCropData({})
           }}
@@ -790,9 +1193,9 @@ export default function ImageCollage({ maxWidth = 1000 }) {
         <button
           onClick={() => {
             openPreviewModal()
-            setSelectedThumbnailId(null)
-            setIsCropping(false)
-            setCropData({})
+            setActiveImageId(null)
+              setIsCropping(false)
+              setCropData({})
           }}
           className="px-4 py-2 bg-blue-500 text-white rounded-md hover:bg-blue-600"
         >
@@ -811,21 +1214,21 @@ export default function ImageCollage({ maxWidth = 1000 }) {
                 <div className="flex space-x-2 min-w-max p-2">
                   {items.map((item) => (
                     <div
-                      key={item.id}
-                      className={`relative cursor-pointer rounded-md overflow-hidden ${selectedThumbnailId === item.id ? 'ring-2 ring-blue-500 ring-offset-1 shadow-lg' : 'ring-0'}`}
-                      onClick={() => handleThumbnailSelect(item.id)}
-                      style={{
-                        width: '80px',
-                        height: '80px',
-                        flexShrink: 0
-                      }}
-                    >
+                key={item.id}
+                className={`relative cursor-pointer rounded-md overflow-hidden ${selectedThumbnailIds.includes(item.id) ? 'ring-2 ring-blue-500 ring-offset-1 shadow-lg' : 'ring-0'}`}
+                onClick={() => handleThumbnailSelect(item.id)}
+                style={{
+                  width: '80px',
+                  height: '80px',
+                  flexShrink: 0
+                }}
+              >
                       <img
                         src={item.src}
                         alt="缩略图"
                         className="w-full h-full object-cover"
                       />
-                      {selectedThumbnailId === item.id && (
+                      {selectedThumbnailIds.includes(item.id) && (
                         <div
                           className="absolute top-1 right-1 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs cursor-pointer"
                           onClick={(e) => {
@@ -841,18 +1244,41 @@ export default function ImageCollage({ maxWidth = 1000 }) {
                 </div>
               </div>
 
-              {/* 缩略图下方的控制 */}
-              {selectedThumbnailId && (
-                <div className="mb-4 p-3 border rounded-lg bg-white shadow-sm">
+              {/* 缩略图下方的控制 - 只对当前活动图片显示 */}
+                {activeImageId && (
+                  <div className="mb-4 p-3 border rounded-lg bg-white shadow-sm">
+                    <div className="flex justify-between items-center mb-3">
+                    <span className="text-xs font-medium text-gray-600">
+                        状态: {visibleItems.includes(activeImageId) ? '已显示在画布上' : '未显示在画布上'}
+                      </span>
+                    <button
+                      onClick={() => {
+                        if (visibleItems.includes(activeImageId)) {
+                          setVisibleItems(prev => prev.filter(itemId => itemId !== activeImageId))
+                        } else {
+                          setVisibleItems(prev => [...prev, activeImageId])
+                          const newPosition = calculateNextPosition(itemsRef.current, activeImageId)
+                          setItems(prev => prev.map(item => 
+                            item.id === activeImageId 
+                              ? { ...item, x: newPosition.x, y: newPosition.y }
+                              : item
+                          ))
+                        }
+                      }}
+                      className="px-3 py-1 bg-blue-500 text-white text-xs rounded-md hover:bg-blue-600"
+                    >
+                      {visibleItems.includes(activeImageId) ? '从画布移除' : '显示到画布'}
+                    </button>
+                  </div>
                   <div className="flex justify-between items-center space-x-2 mb-3">
-                    <span className="text-xs text-gray-500">缩放：{Math.round((selectedItem?.scale || 1) * 100)}%</span>
+                    <span className="text-xs text-gray-500">缩放：{Math.round((activeItem?.scale || 1) * 100)}%</span>
                     <input
                       type="range"
                       min="0.33"
                       max="3"
                       step="0.1"
-                      value={selectedItem?.scale || 1}
-                      onChange={(e) => handleScaleChange(e, selectedThumbnailId)}
+                      value={activeItem?.scale || 1}
+                      onChange={(e) => handleScaleChange(e, activeImageId)}
                       className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer"
                     />
                   </div>
@@ -888,21 +1314,18 @@ export default function ImageCollage({ maxWidth = 1000 }) {
             </>
           )}
 
-
-
           <div
             ref={scrollContainerRef}
             className="w-full border border-gray-200 rounded-lg shadow-sm bg-gray-50 scroll-container"
             style={{
-              // height: window.innerWidth <= 768 ? "auto" : "600px",
               scrollbarWidth: canvasWithinContainer ? "none" : "thin",
               scrollbarColor: "#cbd5e1 #f1f5f9",
               WebkitOverflowScrolling: "touch",
-              overscrollBehavior: isDraggingImage || selectedThumbnailId ? "contain" : "auto",
+              overscrollBehavior: isDraggingImage || activeImageId ? "contain" : "auto",
               position: "relative",
               contain: "layout style paint",
-              touchAction: isDraggingImage || selectedThumbnailId ? "none" : "pan-x pan-y",
-              overflow: canvasWithinContainer ? "hidden" : (isDraggingImage || selectedThumbnailId ? "hidden" : "auto"),
+              touchAction: isDraggingImage || activeImageId ? "none" : "pan-x pan-y",
+              overflow: canvasWithinContainer ? "hidden" : (isDraggingImage || activeImageId ? "hidden" : "auto"),
             }}
           >
             <div
@@ -924,39 +1347,46 @@ export default function ImageCollage({ maxWidth = 1000 }) {
                 transition: "height 0.3s ease",
               }}
             >
-              {items.map((it) => {
+              {items
+                .filter(item => visibleItems.includes(item.id))
+                .map((it) => {
                 const { width, height } = getImageDisplaySize(it.id)
-                const isSelected = selectedThumbnailId === it.id
+                const isSelected = selectedThumbnailIds.includes(it.id)
+                const isActive = activeImageId === it.id
                 return (
                   <div
                     key={it.id}
                     data-image-id={it.id}
                     onMouseDown={(e) => {
-                      if (selectedThumbnailId === it.id && !isCropping) {
+                      if (isActive && !isCropping) {
                         onMouseDown(e, it.id)
+                      }
+                      // 点击图片时设置为当前活动图片
+                      if (!isDraggingImage) {
+                        setActiveImageId(it.id);
                       }
                     }}
                     className="absolute cursor-grab"
                     style={{
                       transform: `translate(calc(${it.x + stageDimensions.width / 2}px - 50%), calc(${it.y + stageDimensions.height / 2}px - 50%)) scale(${it.scale})`,
-                      zIndex: isSelected ? 10 : 1,
+                      zIndex: isActive ? 10 : (isSelected ? 5 : 1),
                       touchAction: dragRef.current.dragging && dragRef.current.id === it.id ? "none" : "auto",
                       transformOrigin: "center",
-                      pointerEvents: dragRef.current.dragging && dragRef.current.id !== it.id ? "none" : (selectedThumbnailId && selectedThumbnailId !== it.id ? "none" : "auto"),
+                      pointerEvents: dragRef.current.dragging && dragRef.current.id !== it.id ? "none" : (isActive ? "auto" : "auto"),
                     }}
                   >
                     <img
                       src={it.src || "/placeholder.svg"}
                       draggable={false}
-                      className={`block rounded-md ${isSelected ? "ring-2 ring-blue-500 ring-offset-1" : "ring-0"}`}
+                      className={`block rounded-md ${isActive ? "ring-2 ring-blue-500 ring-offset-1" : isSelected ? "ring-1 ring-blue-300 ring-offset-1" : "ring-0"}`}
                       style={{ width: width, height: height, objectFit: "contain" }}
                     />
 
                     {/* 裁剪框 */}
-                    {isSelected && isCropping && cropData.width && cropData.height && (
+                    {isActive && isCropping && cropData.width && cropData.height && (
                       <div
                         ref={cropRef}
-                        className="absolute border-1 border-dashed border-green-500" // 将边框从2px改为1px
+                        className="absolute border-1 border-dashed border-green-500"
                         style={{
                           left: `${cropData.x}px`,
                           top: `${cropData.y}px`,
@@ -967,44 +1397,44 @@ export default function ImageCollage({ maxWidth = 1000 }) {
                           zIndex: 20,
                         }}
                       >
-                        {/* 裁剪控制把手 - 缩小尺寸并优化样式 */}
+                        {/* 裁剪控制把手 */}
                         <div 
-                          className="absolute top-0 left-0 w-3 h-3 bg-green-500 cursor-nwse-resize rounded-full" // 改为w-3 h-3(12px)并添加圆角
+                          className="absolute top-0 left-0 w-3 h-3 bg-green-500 cursor-nwse-resize rounded-full"
                           style={{ marginTop: '-4px', marginLeft: '-4px' }}
                           onMouseDown={(e) => handleCropMouseDown(e, 'topLeft')}
                         />
                         <div 
-                          className="absolute top-0 right-0 w-3 h-3 bg-green-500 cursor-nesw-resize rounded-full" // 改为w-3 h-3(12px)并添加圆角
+                          className="absolute top-0 right-0 w-3 h-3 bg-green-500 cursor-nesw-resize rounded-full"
                           style={{ marginTop: '-4px', marginRight: '-4px' }}
                           onMouseDown={(e) => handleCropMouseDown(e, 'topRight')}
                         />
                         <div 
-                          className="absolute bottom-0 left-0 w-3 h-3 bg-green-500 cursor-nesw-resize rounded-full" // 改为w-3 h-3(12px)并添加圆角
+                          className="absolute bottom-0 left-0 w-3 h-3 bg-green-500 cursor-nesw-resize rounded-full"
                           style={{ marginBottom: '-4px', marginLeft: '-4px' }}
                           onMouseDown={(e) => handleCropMouseDown(e, 'bottomLeft')}
                         />
                         <div 
-                          className="absolute bottom-0 right-0 w-3 h-3 bg-green-500 cursor-nwse-resize rounded-full" // 改为w-3 h-3(12px)并添加圆角
+                          className="absolute bottom-0 right-0 w-3 h-3 bg-green-500 cursor-nwse-resize rounded-full"
                           style={{ marginBottom: '-4px', marginRight: '-4px' }}
                           onMouseDown={(e) => handleCropMouseDown(e, 'bottomRight')}
                         />
                         <div 
-                          className="absolute top-0 left-1/2 w-3 h-3 bg-green-500 cursor-ns-resize rounded-full" // 改为w-3 h-3(12px)并添加圆角
+                          className="absolute top-0 left-1/2 w-3 h-3 bg-green-500 cursor-ns-resize rounded-full"
                           style={{ marginTop: '-4px', marginLeft: '-8px' }}
                           onMouseDown={(e) => handleCropMouseDown(e, 'top')}
                         />
                         <div 
-                          className="absolute bottom-0 left-1/2 w-3 h-3 bg-green-500 cursor-ns-resize rounded-full" // 改为w-3 h-3(12px)并添加圆角
+                          className="absolute bottom-0 left-1/2 w-3 h-3 bg-green-500 cursor-ns-resize rounded-full"
                           style={{ marginBottom: '-4px', marginLeft: '-8px' }}
                           onMouseDown={(e) => handleCropMouseDown(e, 'bottom')}
                         />
                         <div 
-                          className="absolute left-0 top-1/2 w-3 h-3 bg-green-500 cursor-ew-resize rounded-full" // 改为w-3 h-3(12px)并添加圆角
+                          className="absolute left-0 top-1/2 w-3 h-3 bg-green-500 cursor-ew-resize rounded-full"
                           style={{ marginTop: '-8px', marginLeft: '-4px' }}
                           onMouseDown={(e) => handleCropMouseDown(e, 'left')}
                         />
                         <div 
-                          className="absolute right-0 top-1/2 w-3 h-3 bg-green-500 cursor-ew-resize rounded-full" // 改为w-3 h-3(12px)并添加圆角
+                          className="absolute right-0 top-1/2 w-3 h-3 bg-green-500 cursor-ew-resize rounded-full"
                           style={{ marginTop: '-8px', marginRight: '-4px' }}
                           onMouseDown={(e) => handleCropMouseDown(e, 'right')}
                         />
