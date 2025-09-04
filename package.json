@@ -11,11 +11,14 @@
   "dependencies": {
     "@react-router/node": "^7.5.3",
     "@react-router/serve": "^7.5.3",
+    "@types/fabric": "^5.3.10",
     "@webav/av-canvas": "^1.1.13",
     "@webav/av-cliper": "^1.1.13",
     "@webav/av-recorder": "^1.1.13",
+    "fabric": "^6.7.1",
     "html-to-image": "^1.11.13",
     "isbot": "^5.1.27",
+    "lucide-react": "^0.542.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "react-router": "^7.5.3"
