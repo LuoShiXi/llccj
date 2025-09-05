@@ -60,6 +60,8 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20 }) {
   const [draggedPiece, setDraggedPiece] = useState(null)
   // 保存已定位图片的位置信息（使用ref避免触发重新渲染）
   const positionedPiecesRef = useRef({})
+  // 保存当前所有已加载图片的引用及其位置信息
+  const loadedImagesRef = useRef({})
   // 当前选择的画布尺寸比例
   const [aspectRatio, setAspectRatio] = useState('1:1')
   // 画布缩放比例
@@ -141,20 +143,22 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20 }) {
     setScale(1)
   }
 
-  // 计算合适的缩放比例，确保画布内容完整显示
+  // 计算合适的缩放比例，确保画布内容完整显示并保持正确比例
   const calculateScale = useCallback(() => {
-    const container = document.querySelector('.puzzle-canvas-container')
-    if (!container) return 1
+    // 获取父容器而不是puzzle-canvas-container本身，避免循环依赖
+    const parentContainer = document.querySelector('.puzzle-canvas-container')?.parentElement
+    if (!parentContainer) return 1
     
     const canvasSize = getCanvasSize()
-    const containerWidth = container.clientWidth - 32 // 减去内边距
-    const containerHeight = container.clientHeight - 32
+    // 考虑内边距和边框
+    const availableWidth = parentContainer.clientWidth - 48 // 减去padding和border
+    const availableHeight = parentContainer.clientHeight - 48 // 减去padding和border
     
-    // 计算缩放比例，确保画布不会超出容器
-    const scaleX = containerWidth / canvasSize.width
-    const scaleY = containerHeight / canvasSize.height
+    // 计算缩放比例，确保画布不会超出可用空间
+    const scaleX = availableWidth / canvasSize.width
+    const scaleY = availableHeight / canvasSize.height
     
-    // 返回最小的缩放比例，确保整个画布都能显示
+    // 返回最小的缩放比例，确保整个画布都能显示并保持正确比例
     return Math.min(scaleX, scaleY, 1) // 不允许放大超过1倍
   }, [aspectRatio])
 
@@ -200,59 +204,28 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20 }) {
     const positions = [];
     const gap = 10;
     
-    // 计算网格尺寸（使用与maxImages匹配的近似网格）
-    const gridSize = Math.ceil(Math.sqrt(maxImages));
+    // 计算画布中心坐标
+    const centerX = Math.round(canvasSize.width / 2 - pieceSize / 2);
+    const centerY = Math.round(canvasSize.height / 2 - pieceSize / 2);
     
-    // 计算网格总宽度和高度
-    const totalGridWidth = gridSize * (pieceSize + gap) - gap;
-    const totalGridHeight = gridSize * (pieceSize + gap) - gap;
-    
-    // 计算网格起始位置，使其在画布中居中
-    const gridStartX = Math.round((canvasSize.width - totalGridWidth) / 2);
-    const gridStartY = Math.round((canvasSize.height - totalGridHeight) / 2);
-    
-    // 创建网格布局，确保所有拼图都在画布内
-    for (let row = 0; row < gridSize; row++) {
-      for (let col = 0; col < gridSize; col++) {
-        const index = row * gridSize + col;
-        if (index >= maxImages) break;
-        
-        // 计算网格位置
-        const originalX = gridStartX + col * (pieceSize + gap);
-        const originalY = gridStartY + row * (pieceSize + gap);
-        
-        // 从中心开始按照更均匀的方式排列
-        // 计算中心坐标
-        const centerX = Math.round(canvasSize.width / 2 - pieceSize / 2);
-        const centerY = Math.round(canvasSize.height / 2 - pieceSize / 2);
-        
-        // 定义排列步长
-        const step = pieceSize + gap;
-        
-        // 根据index计算当前图片的位置
-        let currentX, currentY;
-        
-        if (index === 0) {
-          // 第一个图片放在中心
-          currentX = centerX;
-          currentY = centerY;
-        } else {
-          // 其他图片按照围绕中心的方式排列
-          // 计算半径和角度
-          const radius = Math.ceil(Math.sqrt(index) / 2) * step;
-          const angle = (index - 1) * Math.PI / Math.max(4, Math.ceil(index / 2));
-          
-          // 计算相对于中心的位置
-          currentX = centerX + Math.round(radius * Math.cos(angle));
-          currentY = centerY + Math.round(radius * Math.sin(angle));
-        }
-        
-        // 确保图片不会超出画布边界
-        const adjustedX = Math.max(0, Math.min(currentX, canvasSize.width - pieceSize));
-        const adjustedY = Math.max(0, Math.min(currentY, canvasSize.height - pieceSize));
-        
-        positions.push({ originalX, originalY, currentX: adjustedX, currentY: adjustedY });
-      }
+    // 为所有图片创建默认位置 - 都放在画布中心
+    for (let index = 0; index < maxImages; index++) {
+      // 网格位置计算保留用于布局参考，但默认显示位置都在中心
+      const gridSize = Math.ceil(Math.sqrt(maxImages));
+      const totalGridWidth = gridSize * (pieceSize + gap) - gap;
+      const totalGridHeight = gridSize * (pieceSize + gap) - gap;
+      const gridStartX = Math.round((canvasSize.width - totalGridWidth) / 2);
+      const gridStartY = Math.round((canvasSize.height - totalGridHeight) / 2);
+      const row = Math.floor(index / gridSize);
+      const col = index % gridSize;
+      const originalX = gridStartX + col * (pieceSize + gap);
+      const originalY = gridStartY + row * (pieceSize + gap);
+      
+      // 所有图片的当前位置都设置为画布中心
+      const currentX = centerX;
+      const currentY = centerY;
+      
+      positions.push({ originalX, originalY, currentX, currentY });
     }
 
     // 为每个图片创建拼图块数据
@@ -282,8 +255,12 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20 }) {
         console.warn(`Invalid URL format at index ${index}: ${imageUrl}`, error)
       }
       
+      // 为每个图片创建一个稳定的标识符，基于URL和索引
+      // 这样既能区分相同URL的图片，又能在取消选中再重新选中时保持一致
+      const imageId = `${imageUrl}-${index}`;
+      
       // 检查图片是否已有定位信息
-    const hasSavedPosition = positionedPiecesRef.current[imageUrl] && positionedPiecesRef.current[imageUrl].hasPositioned;
+      const hasSavedPosition = positionedPiecesRef.current[imageId] && positionedPiecesRef.current[imageId].hasPositioned;
       
       // 计算画布中心坐标
       const canvasCenterX = Math.round(canvasSize.width / 2 - pieceSize / 2);
@@ -292,12 +269,12 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20 }) {
       // 创建拼图块数据对象并添加到数组中
       puzzlePieces.push({
         id: `piece-${index + 1}`,
-        imageId: imageUrl, // 使用图片URL作为唯一标识
+        imageId: imageId, // 使用带索引的URL作为唯一标识
         originalX: positions[index].originalX,
         originalY: positions[index].originalY,
         // 对于已定位的图片，使用保存的位置
-        currentX: hasSavedPosition ? positionedPiecesRef.current[imageUrl].left : positions[index].currentX,
-        currentY: hasSavedPosition ? positionedPiecesRef.current[imageUrl].top : positions[index].currentY,
+        currentX: hasSavedPosition ? positionedPiecesRef.current[imageId].left : positions[index].currentX,
+        currentY: hasSavedPosition ? positionedPiecesRef.current[imageId].top : positions[index].currentY,
         imageUrl: imageUrl,
         width: pieceSize,
         height: pieceSize,
@@ -307,7 +284,7 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20 }) {
 
     console.log('Generated puzzle pieces:', puzzlePieces)
     return puzzlePieces
-  }, [images, maxImages])
+  }, [images, maxImages, getCanvasSize, colors])
 
   // 拼图块之间的最小距离（用于碰撞检测）
   const MIN_DISTANCE = 20 
@@ -341,21 +318,13 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20 }) {
   }
 
   /**
-   * 主要的副作用钩子，处理画布初始化、图片加载和事件监听
-   * 当 images 或 onComplete 属性变化时重新执行
+   * 初始化画布的副作用钩子
    */
   useEffect(() => {
-    console.log('PuzzleCanvas useEffect triggered with images:', images)
+    console.log('Initializing PuzzleCanvas')
     
     // 确保只有在 canvasRef 有效时才初始化
     if (!canvasRef.current) return
-
-    // 先清理已存在的画布实例，防止内存泄漏
-    if (fabricCanvasRef.current) {
-      console.log('Disposing existing canvas')
-      fabricCanvasRef.current.dispose()
-      fabricCanvasRef.current = null
-    }
 
     // 获取当前画布尺寸并创建画布
     const canvasSize = getCanvasSize()
@@ -368,24 +337,162 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20 }) {
     })
 
     fabricCanvasRef.current = canvas
+    loadedImagesRef.current = {}
+    positionedPiecesRef.current = {}
     
-    // 根据传入的图片生成拼图块
-    const puzzlePieces = generatePiecesFromImages()
-    console.log('Generated puzzle pieces:', puzzlePieces)
+    // 监听拼图块移动中的事件
+    canvas.on("object:moving", (e) => {
+      const obj = e.target
+      if (!obj) return
 
-    // 清除画布上的所有对象
-    canvas.clear()
+      setDraggedPiece(obj)
 
-    // 如果没有图片，不创建拼图块
-    if (puzzlePieces.length === 0) {
+      // 检查是否与其他对象碰撞
+      if (checkCollisionWithFabric(obj)) {
+        // 恢复到最后有效位置
+        const lastValidLeft = obj.get("lastValidLeft") || obj.left
+        const lastValidTop = obj.get("lastValidTop") || obj.top
+
+        obj.set({
+          left: lastValidLeft,
+          top: lastValidTop,
+          // 移除碰撞时的边框显示
+        })
+      } else {
+        // 更新最后有效位置
+        obj.set("lastValidLeft", obj.left)
+        obj.set("lastValidTop", obj.top)
+        obj.set({
+          stroke: "",           // 正常状态无边框
+          strokeWidth: 0,
+        })
+      }
+
       canvas.renderAll()
+    })
+
+    // 监听拼图块移动结束的事件
+    canvas.on("object:moved", (e) => {
+      const obj = e.target
+      if (!obj) return
+
+      const pieceData = obj.get("pieceData")
+      if (!pieceData) return
+
+      // 计算当前位置与正确位置的距离
+      const distanceToOriginal = Math.sqrt(
+        Math.pow(obj.left - pieceData.originalX, 2) + Math.pow(obj.top - pieceData.originalY, 2),
+      )
+
+      // 如果距离小于吸附阈值，则吸附到正确位置并标记为已定位
+      if (distanceToOriginal < SNAP_DISTANCE) {
+        obj.animate("left", pieceData.originalX, {
+          duration: 200,
+          easing: fabric.util.ease.easeOutQuad,
+        })
+        obj.animate("top", pieceData.originalY, {
+          duration: 200,
+          easing: fabric.util.ease.easeOutQuad,
+          onChange: canvas.renderAll.bind(canvas),
+          onComplete: () => {
+            // 保存已定位的位置信息到ref中
+            positionedPiecesRef.current = {
+              ...positionedPiecesRef.current,
+              [pieceData.imageId]: {
+                left: pieceData.originalX,
+                top: pieceData.originalY,
+                hasPositioned: true
+              }
+            };
+            checkPuzzleComplete()
+          },
+        })
+
+        obj.set("stroke", "#15803d")  // 正确位置时显示绿色边框
+        obj.set("strokeWidth", 2)
+      } else {
+        obj.set("stroke", "")        // 不在正确位置时无边框
+        obj.set("strokeWidth", 0)
+      }
+
+      // 更新loadedImagesRef中的位置信息
+      if (loadedImagesRef.current[pieceData.imageId]) {
+        loadedImagesRef.current[pieceData.imageId].left = obj.left
+        loadedImagesRef.current[pieceData.imageId].top = obj.top
+      }
+
+      setDraggedPiece(null)
+      canvas.renderAll()
+    })
+
+    // 监听窗口大小变化，自动调整缩放
+    const handleResize = () => {
+      requestAnimationFrame(() => {
+        const autoScale = calculateScale()
+        setScale(autoScale)
+      })
+    }
+    
+    window.addEventListener('resize', handleResize)
+    
+    // 组件卸载时清理画布实例和事件监听
+    return () => {
+      canvas.dispose()
+      window.removeEventListener('resize', handleResize)
+    }
+  }, [aspectRatio])
+
+  /**
+   * 处理图片更新的副作用钩子
+   * 当 images 变化时增量更新画布内容
+   */
+  useEffect(() => {
+    console.log('Updating PuzzleCanvas images:', images)
+    
+    // 确保画布已初始化
+    if (!fabricCanvasRef.current || !canvasRef.current) return
+
+    const canvas = fabricCanvasRef.current
+    
+    // 确保最多只有maxImages个拼图块
+    const validImages = images.slice(0, maxImages)
+    
+    // 只生成一次拼图块数据
+    const puzzlePieces = generatePiecesFromImages()
+    
+    // 获取当前加载的所有图片ID
+    const loadedImageIds = new Set(Object.keys(loadedImagesRef.current))
+    
+    // 找出需要移除的图片（已加载但不在当前有效图片列表中）
+    // 对于每个已加载的图片ID，检查是否还在当前的拼图块中
+    const imagesToRemove = [...loadedImageIds].filter(imgId => 
+      !puzzlePieces.some(piece => piece.imageId === imgId)
+    )
+    
+    // 移除不再存在的图片
+    imagesToRemove.forEach(imgId => {
+      const fabricObj = loadedImagesRef.current[imgId]?.fabricObject
+      if (fabricObj) {
+        canvas.remove(fabricObj)
+      }
+      delete loadedImagesRef.current[imgId]
+    })
+    
+    // 筛选出需要添加的拼图块（已在拼图块列表中但尚未加载到画布上）
+    const piecesToAdd = puzzlePieces.filter(piece => 
+      !loadedImagesRef.current[piece.imageId]
+    )
+    
+    // 如果没有图片需要添加，直接返回
+    if (piecesToAdd.length === 0) {
       setIsComplete(false)
+      canvas.renderAll()
       return
     }
-
-    // 遍历拼图块数据，创建视觉元素
-    puzzlePieces.forEach((piece, index) => {
-      console.log(`Loading image for piece ${index + 1}: ${piece.imageUrl.substring(0, 50)}...`)
+    
+    // 遍历需要添加的拼图块数据，创建视觉元素
+    piecesToAdd.forEach((piece) => {
+      console.log(`Loading image: ${piece.imageUrl.substring(0, 50)}...`)
       
           // 检查图片是否已有定位信息
       const hasSavedPosition = positionedPiecesRef.current[piece.imageId] && positionedPiecesRef.current[piece.imageId].hasPositioned;
@@ -498,6 +605,15 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20 }) {
       fabricObj.set("lastValidLeft", piece.currentX)
       fabricObj.set("lastValidTop", piece.currentY)
       fabricObj.set("pieceData", piece)
+      
+      // 保存fabric对象引用到loadedImagesRef中
+      loadedImagesRef.current[piece.imageId] = {
+        fabricObject: fabricObj,
+        left: piece.currentX,
+        top: piece.currentY,
+        hasPositioned: positionedPiecesRef.current[piece.imageId]?.hasPositioned || false
+      }
+      
       // 添加到画布并渲染
       canvas.add(fabricObj)
       canvas.renderAll()
@@ -516,12 +632,12 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20 }) {
         const lastValidLeft = obj.get("lastValidLeft") || obj.left
         const lastValidTop = obj.get("lastValidTop") || obj.top
 
-        obj.set({
-          left: lastValidLeft,
-          top: lastValidTop,
-          stroke: "#ea580c",    // 碰撞时显示橙色边框
-          strokeWidth: 3,
-        })
+        // obj.set({
+        //   left: lastValidLeft,
+        //   top: lastValidTop,
+        //   stroke: "#ea580c",    // 碰撞时显示橙色边框
+        //   strokeWidth: 3,
+        // })
       } else {
         // 更新最后有效位置
         obj.set("lastValidLeft", obj.left)
@@ -583,20 +699,9 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20 }) {
       canvas.renderAll()
     })
 
-    // 监听窗口大小变化，自动调整缩放
-    const handleResize = () => {
-      const autoScale = calculateScale()
-      setScale(autoScale)
-    }
-    
-    window.addEventListener('resize', handleResize)
-    
-    // 组件卸载时清理画布实例和事件监听
-    return () => {
-      canvas.dispose()
-      window.removeEventListener('resize', handleResize)
-    }
-  }, [images, onComplete, aspectRatio])
+    // 重置完成状态
+    setIsComplete(false)
+  }, [images, onComplete, generatePiecesFromImages])
 
   /**
    * 检查拼图是否完成
@@ -686,52 +791,54 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20 }) {
   }
 
   // 渲染拼图画布组件
-  return (
-    <>
-      <GlobalStyles />
-      <div className="w-full max-w-6xl mx-auto p-6">
-      {/* 画布尺寸比例选择 - 不包含在预览容器内 */}
-      <div className="mb-6 preview-hidden">
-        <label htmlFor="aspectRatioSelect" className="block text-sm font-medium text-gray-700 mb-2">
-          画布比例:
-        </label>
-        <select
-          id="aspectRatioSelect"
-          value={aspectRatio}
-          onChange={(e) => handleAspectRatioChange(e.target.value)}
-          className="block w-full rounded-md border border-gray-300 bg-white py-2 pl-3 pr-10 text-base focus:border-blue-500 focus:outline-none focus:ring-blue-500 sm:text-sm"
-        >
-          {aspectRatioOptions.map((option) => (
-            <option key={option.key} value={option.key}>
-              {option.label}
-            </option>
-          ))}
-        </select>
-      </div>
+    return (
+      <React.Fragment>
+        <GlobalStyles />
+        <div className="w-full max-w-6xl mx-auto p-6">
+              {/* 画布尺寸比例选择 - 不包含在预览容器内 */}
+              <div className="mb-6 preview-hidden">
+                <label htmlFor="aspectRatioSelect" className="block text-sm font-medium text-gray-700 mb-2">
+                  画布比例:
+                </label>
+                <select
+                  id="aspectRatioSelect"
+                  value={aspectRatio}
+                  onChange={(e) => handleAspectRatioChange(e.target.value)}
+                  className="block w-full rounded-md border border-gray-300 bg-white py-2 pl-3 pr-10 text-base focus:border-blue-500 focus:outline-none focus:ring-blue-500 sm:text-sm"
+                >
+                  {aspectRatioOptions.map((option) => (
+                    <option key={option.key} value={option.key}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
       
-      {/* 支持缩放的画布容器 */}
+      {/* 支持缩放的画布容器 - 确保严格按比例缩放 */}
       <div 
-        className="puzzle-canvas-container border-2 border-border rounded-lg overflow-hidden bg-gray-50 flex items-center justify-center p-4" 
+        className="puzzle-canvas-container border-2 border-border rounded-lg overflow-hidden bg-gray-50 flex items-center justify-center p-4 mx-auto"
         style={{
-          width: '100%',
-          maxWidth: '100vw',
-          minHeight: '500px',
+          // 根据当前选择的比例计算容器尺寸
+          width: getCanvasSize().width * scale,
+          height: getCanvasSize().height * scale,
           position: 'relative',
-          margin: '0 auto' // 居中显示
+          transformOrigin: 'center',
+          transition: 'width 0.3s ease, height 0.3s ease'
         }}
       >
-        <div 
-          style={{
-            transform: `scale(${scale})`,
-            transformOrigin: 'center',
-            transition: 'transform 0.3s ease'
+        <canvas 
+          ref={canvasRef} 
+          className="block"
+          // 确保画布严格按照容器尺寸显示
+          style={{ 
+            width: '100%', 
+            height: '100%',
+            objectFit: 'contain'
           }}
-        >
-          <canvas ref={canvasRef} className="block" />
-        </div>
+        />
       </div>
     </div>
-    </>
+    </React.Fragment>
   )
 }
 

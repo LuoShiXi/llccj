@@ -11,7 +11,7 @@ const EMPTY_ARRAY = []
 const ImageCollage = () => {
   // 配置项
   const maxImages = 20; // 最多支持的图片数量
-  
+
   // 状态管理
   const [images, setImages] = useState([]) // 所有上传的图片URL数组
   const [selectedImageIds, setSelectedImageIds] = useState([]) // 选中的图片ID数组
@@ -20,6 +20,10 @@ const ImageCollage = () => {
   const fileInputRef = useRef(null) // 文件输入引用
   const previewContainerRef = useRef(null) // 预览容器引用
   const [selectedImageUrls, setSelectedImageUrls] = useState([])
+  // 预览图片数据URL
+  const [previewImageUrl, setPreviewImageUrl] = useState('')
+  // 画布原始尺寸信息
+  const [canvasDimensions, setCanvasDimensions] = useState({ width: 0, height: 0 })
 
   // 处理图片上传（优化版）
   const handleImageUpload = useCallback((e) => {
@@ -71,12 +75,12 @@ const ImageCollage = () => {
       }
 
       // 只有当数组真正变化时才返回新数组
-      if (newIds.length !== prev.length || 
+      if (newIds.length !== prev.length ||
           !newIds.every((val, index) => val === prev[index])) {
         console.log(`[选择更新] 新选中ID:`, newIds)
         return newIds
       }
-      
+
       return prev
     })
   }, [])
@@ -89,12 +93,24 @@ const ImageCollage = () => {
     setSelectedImageIds(prev => prev.filter(imgId => imgId !== id))
   }, [])
 
-  // 生成预览图片 - 优化版，直接使用画布元素进行预览
+  // 生成预览图片 - 优化版，捕获画布的当前状态和原始尺寸
   const generatePreview = useCallback(() => {
-    if (!previewContainerRef.current) return
-    
     try {
-      // 直接显示预览模态框，使用Canvas元素
+      // 从画布获取当前状态的图片数据
+      const canvas = document.querySelector('canvas')
+      if (!canvas) {
+        alert('生成预览失败，未找到画布元素')
+        return
+      }
+
+      // 获取画布的原始尺寸信息
+      const originalWidth = canvas.width
+      const originalHeight = canvas.height
+      setCanvasDimensions({ width: originalWidth, height: originalHeight })
+
+      // 获取画布的图片数据URL
+      const imageDataUrl = canvas.toDataURL('image/png')
+      setPreviewImageUrl(imageDataUrl)
       setShowPreviewModal(true)
     } catch (error) {
       console.error('Error generating preview:', error)
@@ -124,7 +140,7 @@ const ImageCollage = () => {
   // 使用useMemo确保selectedImageUrls在依赖项变化时正确更新
   useEffect(() => {
     console.log(`[URL生成] 开始生成，selectedImageIds:`, selectedImageIds)
-    
+
     const urls = selectedImageIds
       .map(id => {
         const foundImage = images.find(img => img.id === id)
@@ -135,7 +151,7 @@ const ImageCollage = () => {
         return foundImage.url || null
       })
       .filter(Boolean) // 过滤空值
-    
+
     console.log(`[URL生成] 最终URL列表:`, urls)
     // let _items = JSON.parse(JSON.stringify(urls));
 	  //或者
@@ -156,17 +172,17 @@ const ImageCollage = () => {
           {/* 左侧：图片上传和缩略图 */}
           <Card className="p-4 bg-white border border-gray-200 shadow-md">
             <h2 className="text-xl font-semibold text-gray-800 mb-4">图片库</h2>
-            
+
             {/* 上传按钮 */}
             <div className="mb-6">
-              <label 
+              <label
                 className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-gray-300 rounded-lg cursor-pointer bg-gray-50 hover:bg-gray-100 transition-colors whitespace-nowrap"
               >
-                <input 
-                  type="file" 
-                  accept="image/*" 
-                  multiple 
-                  onChange={handleImageUpload} 
+                <input
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  onChange={handleImageUpload}
                   className="hidden"
                   ref={fileInputRef}
                 />
@@ -191,9 +207,9 @@ const ImageCollage = () => {
                           : 'border-gray-200 hover:border-violet-300'}`}
                       onClick={() => handleImageSelect(img.id)}
                     >
-                      <img 
-                        src={img.url} 
-                        alt={img.name} 
+                      <img
+                        src={img.url}
+                        alt={img.name}
                         className="w-full h-24 object-cover"
                       />
                       <div className="absolute top-1 right-1">
@@ -269,55 +285,64 @@ const ImageCollage = () => {
         </footer>
       </div>
 
-      {/* 预览模态框 - 优化版，界面简洁仅包含画布区域 */}
+      {/* 预览模态框 - 使用图片数据显示预览 */}
         {showPreviewModal && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80" onClick={() => setShowPreviewModal(false)}>
-            <div 
-              className="max-w-[98vw] max-h-[98vh] overflow-hidden"
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60" onClick={() => setShowPreviewModal(false)}>
+            <div
+              className="max-w-[98vw] max-h-[98vh] overflow-hidden bg-white"
               onClick={(e) => e.stopPropagation()}
             >
               {/* 简化的标题栏 */}
-              <div className="flex justify-between items-center bg-transparent p-2 mb-2">
-                <h3 className="text-lg font-semibold text-white">拼图预览</h3>
-                <button 
-                  className="text-white hover:text-gray-200"
+              <div className="flex justify-between items-center p-2 mb-2">
+                <h3 className="text-lg font-semibold text-black">拼图预览</h3>
+                <button
+                  className="text-black hover:text-gray-500"
                   onClick={() => setShowPreviewModal(false)}
                 >
                   <X size={24} />
                 </button>
               </div>
-              
-              {/* 简洁的画布显示区域，支持左右滑动 */}
-              <div className="flex justify-center" style={{ maxHeight: 'calc(98vh - 50px)' }}>
-                <div style={{ 
-                  overflowX: 'auto', // 支持16:9比例时左右滑动
-                  display: 'inline-block',
-                  maxHeight: 'calc(98vh - 50px)'
-                }}>
-                  {previewContainerRef.current && (
-                    <div style={{ 
-                      border: 'none',
-                      padding: 0,
-                      margin: 0
-                    }}>
-                      {/* 克隆画布容器内容，直接显示画布 */}
-                      {React.cloneElement(previewContainerRef.current, {
-                        className: "preview-clone",
-                        style: {
-                          border: 'none',
-                          padding: 0,
-                          margin: 0,
-                          maxWidth: 'none'
-                        }
-                      })}
-                    </div>
-                  )}
-                </div>
+
+              {/* 保持原始比例的图片显示区域 */}
+              <div 
+                className="flex justify-center items-center" 
+                style={{ 
+                  maxHeight: 'calc(85vh - 50px)',
+                  width: '100%',
+                  padding: '0 10px'
+                }}
+              >
+                {previewImageUrl && (
+                  <div 
+                    className="border-dashed border-2 border-amber-200"
+                    style={{
+                      // 计算预览容器的尺寸，确保严格按照原始画布比例
+                      maxWidth: '90vw',
+                      maxHeight: '80vh',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center'
+                    }}
+                  >
+                    <img
+                      src={previewImageUrl}
+                      alt="拼图预览"
+                      style={{
+                        // 确保图片按原始比例显示并在超出屏幕范围时自动缩小
+                        maxWidth: '100%',
+                        maxHeight: '100%',
+                        objectFit: 'contain',
+                        // 严格按照原始画布比例
+                        aspectRatio: canvasDimensions.width > 0 ? `${canvasDimensions.width} / ${canvasDimensions.height}` : 'auto'
+                      }}
+                    />
+                  </div>
+                )}
               </div>
-              
+
               {/* 底部按钮 - 简化设计 */}
               <div className="flex justify-end gap-2 mt-2 p-2">
-                <Button 
+                <Button
                   variant="secondary"
                   className="whitespace-nowrap"
                   onClick={() => setShowPreviewModal(false)}
