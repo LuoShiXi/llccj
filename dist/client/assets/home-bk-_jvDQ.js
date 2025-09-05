@@ -1,1 +1,0 @@
-import{w as t,j as e}from"./chunk-PVWAREVJ-BzEpV8iS.js";function m({}){return[{title:"L's Design"}]}const o=t(function(){return e.jsx("main",{className:"min-h-screen bg-gray-50 py-8",children:e.jsx("div",{className:"container mx-auto",children:e.jsx("h1",{className:"text-xl font-medium text-center mb-4",children:"Welcome to IMeL's Site"})})})});export{o as default,m as meta};

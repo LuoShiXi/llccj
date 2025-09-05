@@ -1,5 +1,4 @@
-import { useState, useRef, useCallback, useMemo, useEffect } from 'react'
-import { toPng } from 'html-to-image'
+import React, { useState, useRef, useEffect, useCallback } from 'react'
 import PuzzleCanvas from './PuzzleCanvas'
 import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
@@ -10,11 +9,13 @@ const EMPTY_ARRAY = []
 
 // 图片拼贴应用，使用PuzzleCanvas组件处理拼图逻辑
 const ImageCollage = () => {
+  // 配置项
+  const maxImages = 20; // 最多支持的图片数量
+  
   // 状态管理
   const [images, setImages] = useState([]) // 所有上传的图片URL数组
   const [selectedImageIds, setSelectedImageIds] = useState([]) // 选中的图片ID数组
   const [showPreviewModal, setShowPreviewModal] = useState(false) // 预览模态框显示状态
-  const [previewImageUrl, setPreviewImageUrl] = useState('') // 预览图片URL
   const [puzzleCompleted, setPuzzleCompleted] = useState(false) // 拼图完成状态
   const fileInputRef = useRef(null) // 文件输入引用
   const previewContainerRef = useRef(null) // 预览容器引用
@@ -25,8 +26,8 @@ const ImageCollage = () => {
     const files = Array.from(e.target.files || [])
     if (!files.length) return
 
-    // 限制最多上传 8 张
-    const remain = Math.max(0, 8 - images.length)
+    // 限制最多上传maxImages张
+    const remain = Math.max(0, maxImages - images.length)
     const limitedFiles = files.slice(0, remain)
 
     Promise.all(
@@ -61,8 +62,8 @@ const ImageCollage = () => {
       if (isSelected) {
         // 取消选择
         newIds = prev.filter(imgId => imgId !== id)
-      } else if (prev.length < 4) {
-        // 添加选择（最多4个）
+      } else if (prev.length < maxImages) {
+        // 添加选择（最多maxImages个）
         newIds = [...prev, id]
       } else {
         // 已达上限，不改变
@@ -88,18 +89,12 @@ const ImageCollage = () => {
     setSelectedImageIds(prev => prev.filter(imgId => imgId !== id))
   }, [])
 
-  // 生成预览图片
-  const generatePreview = useCallback(async () => {
+  // 生成预览图片 - 优化版，直接使用画布元素进行预览
+  const generatePreview = useCallback(() => {
     if (!previewContainerRef.current) return
-
+    
     try {
-      const dataUrl = await toPng(previewContainerRef.current, {
-        backgroundColor: '#f8fafc',
-        width: 800,
-        height: 600,
-        pixelRatio: window.devicePixelRatio * 2
-      })
-      setPreviewImageUrl(dataUrl)
+      // 直接显示预览模态框，使用Canvas元素
       setShowPreviewModal(true)
     } catch (error) {
       console.error('Error generating preview:', error)
@@ -109,12 +104,22 @@ const ImageCollage = () => {
 
   // 下载图片
   const downloadImage = useCallback(() => {
-    if (!previewImageUrl) return
-    const link = document.createElement('a')
-    link.download = 'puzzle-collage.png'
-    link.href = previewImageUrl
-    link.click()
-  }, [previewImageUrl])
+    try {
+      // 获取画布元素
+      const canvas = document.querySelector('canvas')
+      if (canvas) {
+        // 使用画布的toDataURL方法获取图片数据
+        const dataUrl = canvas.toDataURL('image/png')
+        const link = document.createElement('a')
+        link.download = 'puzzle-collage.png'
+        link.href = dataUrl
+        link.click()
+      }
+    } catch (error) {
+      console.error('Error downloading image:', error)
+      alert('下载图片失败，请重试')
+    }
+  }, [])
 
   // 使用useMemo确保selectedImageUrls在依赖项变化时正确更新
   useEffect(() => {
@@ -144,26 +149,18 @@ const ImageCollage = () => {
   }, [selectedImageUrls])
 
   return (
-    <div className="min-h-screen w-full bg-gradient-to-br from-gray-50 to-gray-100 p-4 md:p-8">
+    <div className="min-h-screen w-full bg-gradient-to-br from-gray-50 to-gray-100 p-2 md:p-4">
       <div className="max-w-7xl mx-auto">
-        {/* 顶部标题和操作栏 */}
-        <header className="mb-8 text-center">
-          {/* <h1 className="text-3xl md:text-4xl font-bold text-gray-800 mb-4">拼图拼贴创作工具</h1> */}
-          <p className="text-gray-600 max-w-2xl mx-auto">
-            上传图片，选择最多4张添加到拼图画布中，体验互动乐趣！
-          </p>
-        </header>
-
         {/* 主要内容区域 */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
           {/* 左侧：图片上传和缩略图 */}
-          <Card className="p-6 bg-white border border-gray-200 shadow-lg">
+          <Card className="p-4 bg-white border border-gray-200 shadow-md">
             <h2 className="text-xl font-semibold text-gray-800 mb-4">图片库</h2>
             
             {/* 上传按钮 */}
             <div className="mb-6">
               <label 
-                className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-gray-300 rounded-lg cursor-pointer bg-gray-50 hover:bg-gray-100 transition-colors"
+                className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-gray-300 rounded-lg cursor-pointer bg-gray-50 hover:bg-gray-100 transition-colors whitespace-nowrap"
               >
                 <input 
                   type="file" 
@@ -174,17 +171,16 @@ const ImageCollage = () => {
                   ref={fileInputRef}
                 />
                 <Plus size={32} className="text-gray-400 mb-2" />
-                <p className="text-sm text-gray-500 text-center">
-                  点击或拖拽图片到此处上传<br/>
-                  支持JPG、PNG格式，最多上传8张
-                </p>
+                  <p className="text-sm text-gray-500 text-center whitespace-nowrap">
+                    点击或拖拽图片到此处上传<br/>支持JPG、PNG格式，最多上传{maxImages}张
+                  </p>
               </label>
             </div>
 
             {/* 缩略图显示区 */}
             {images.length > 0 && (
               <div>
-                <h3 className="text-md font-medium text-gray-700 mb-3">我的图片 ({images.length}/8)</h3>
+                <h3 className="text-md font-medium text-gray-700 mb-3">我的图片 ({images.length}/{maxImages})</h3>
                 <div className="grid grid-cols-2 gap-3">
                   {images.map(img => (
                     <div
@@ -202,7 +198,7 @@ const ImageCollage = () => {
                       />
                       <div className="absolute top-1 right-1">
                         <button
-                          className="w-6 h-6 bg-white/80 hover:bg-white rounded-full flex items-center justify-center text-red-500 transition-all"
+                          className="w-6 h-6 bg-white/80 hover:bg-white rounded-full flex items-center justify-center text-red-500 transition-all whitespace-nowrap"
                           onClick={(e) => handleDeleteImage(img.id, e)}
                           title="删除图片"
                         >
@@ -211,7 +207,7 @@ const ImageCollage = () => {
                       </div>
                       {selectedImageIds.includes(img.id) && (
                         <div className="absolute bottom-0 left-0 right-0 bg-violet-500/90 text-white text-xs p-1 text-center">
-                          已选择 {selectedImageIds.indexOf(img.id) + 1}/4
+                          已选择 {selectedImageIds.indexOf(img.id) + 1}/{maxImages}
                         </div>
                       )}
                     </div>
@@ -228,14 +224,14 @@ const ImageCollage = () => {
           </Card>
 
           {/* 右侧：拼图区域和操作按钮 */}
-          <Card className="p-6 bg-white border border-gray-200 shadow-lg lg:col-span-2">
-            <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
-              <h2 className="text-xl font-semibold text-gray-800">拼图画布</h2>
-              <div className="flex gap-2">
+          <Card className="p-4 bg-white border border-gray-200 shadow-md lg:col-span-2">
+            <div className="flex flex-wrap items-center justify-between gap-4 mb-6 min-w-0">
+              <h2 className="text-xl font-semibold text-gray-800 whitespace-nowrap">拼图画布</h2>
+              <div className="flex gap-2 flex-shrink-0">
                 {selectedImageUrls.length > 0 && (
                   <Button
                     onClick={generatePreview}
-                    className="bg-blue-500 hover:bg-blue-600 text-white"
+                    className="bg-blue-500 hover:bg-blue-600 text-white whitespace-nowrap"
                     disabled={!selectedImageUrls.length}
                   >
                     <Eye size={16} className="mr-2" />
@@ -250,17 +246,12 @@ const ImageCollage = () => {
               <PuzzleCanvas
                 images={selectedImageUrls}
                 onComplete={() => setPuzzleCompleted(true)}
+                maxImages={maxImages}
               ></PuzzleCanvas>
             </div>
 
             {/* 提示信息 */}
-            {selectedImageUrls.length === 0 && (
-              <div className="mt-6 p-4 bg-amber-50 border border-amber-200 rounded-lg text-amber-800 text-center">
-                <p className="text-sm">
-                  从左侧图片库中选择最多4张图片添加到拼图中
-                </p>
-              </div>
-            )}
+            {/* 拼图完成提示 */}
 
             {/* 拼图完成提示 */}
             {puzzleCompleted && (
@@ -278,47 +269,72 @@ const ImageCollage = () => {
         </footer>
       </div>
 
-      {/* 预览模态框 */}
-      {showPreviewModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70" onClick={() => setShowPreviewModal(false)}>
-          <div 
-            className="bg-white rounded-lg max-w-4xl max-h-[90vh] overflow-hidden w-full m-4"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="p-4 border-b flex justify-between items-center">
-              <h3 className="text-lg font-semibold text-gray-800">拼图预览</h3>
-              <button 
-                className="text-gray-500 hover:text-gray-800"
-                onClick={() => setShowPreviewModal(false)}
-              >
-                <X size={24} />
-              </button>
-            </div>
-            <div className="p-6 flex items-center justify-center bg-gray-50">
-              <img 
-                src={previewImageUrl} 
-                alt="拼图预览" 
-                className="max-w-full max-h-[70vh] object-contain"
-              />
-            </div>
-            <div className="p-4 border-t flex justify-end gap-3">
-              <Button 
-                variant="secondary"
-                onClick={() => setShowPreviewModal(false)}
-              >
-                关闭
-              </Button>
-              <Button
-                className="bg-green-500 hover:bg-green-600 text-white"
-                onClick={downloadImage}
-              >
-                <Download size={16} className="mr-2" />
-                下载图片
-              </Button>
+      {/* 预览模态框 - 优化版，界面简洁仅包含画布区域 */}
+        {showPreviewModal && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80" onClick={() => setShowPreviewModal(false)}>
+            <div 
+              className="max-w-[98vw] max-h-[98vh] overflow-hidden"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {/* 简化的标题栏 */}
+              <div className="flex justify-between items-center bg-transparent p-2 mb-2">
+                <h3 className="text-lg font-semibold text-white">拼图预览</h3>
+                <button 
+                  className="text-white hover:text-gray-200"
+                  onClick={() => setShowPreviewModal(false)}
+                >
+                  <X size={24} />
+                </button>
+              </div>
+              
+              {/* 简洁的画布显示区域，支持左右滑动 */}
+              <div className="flex justify-center" style={{ maxHeight: 'calc(98vh - 50px)' }}>
+                <div style={{ 
+                  overflowX: 'auto', // 支持16:9比例时左右滑动
+                  display: 'inline-block',
+                  maxHeight: 'calc(98vh - 50px)'
+                }}>
+                  {previewContainerRef.current && (
+                    <div style={{ 
+                      border: 'none',
+                      padding: 0,
+                      margin: 0
+                    }}>
+                      {/* 克隆画布容器内容，直接显示画布 */}
+                      {React.cloneElement(previewContainerRef.current, {
+                        className: "preview-clone",
+                        style: {
+                          border: 'none',
+                          padding: 0,
+                          margin: 0,
+                          maxWidth: 'none'
+                        }
+                      })}
+                    </div>
+                  )}
+                </div>
+              </div>
+              
+              {/* 底部按钮 - 简化设计 */}
+              <div className="flex justify-end gap-2 mt-2 p-2">
+                <Button 
+                  variant="secondary"
+                  className="whitespace-nowrap"
+                  onClick={() => setShowPreviewModal(false)}
+                >
+                  关闭
+                </Button>
+                <Button
+                  className="bg-green-500 hover:bg-green-600 text-white whitespace-nowrap"
+                  onClick={downloadImage}
+                >
+                  <Download size={16} className="mr-2" />
+                  下载图片
+                </Button>
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        )}
     </div>
   )
 }
