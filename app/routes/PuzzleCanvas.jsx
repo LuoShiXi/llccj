@@ -1,8 +1,10 @@
 // 导入必要的 React 钩子、Fabric.js 库、UI 组件和图标
 import React, { useState, useRef, useEffect, useCallback } from "react"
-import * as fabric from "fabric" // 图形绘制库，用于创建交互式画布
-import { Button } from "../components/ui/Button" // UI 按钮组件
-import { RotateCcw, Shuffle, CheckCircle } from "lucide-react" // 图标组件
+import * as fabric from "fabric"
+import { Button } from "../components/ui/Button"
+import { RotateCcw, Shuffle, CheckCircle, Crop } from "lucide-react"
+import Cropper from 'cropperjs'
+// import 'cropperjs/dist/cropper.min.css'
 
 // 全局样式组件，使用标准的React样式方法
 const GlobalStyles = () => {
@@ -49,7 +51,7 @@ const GlobalStyles = () => {
  * @param {Function} props.onComplete - 拼图完成时的回调函数
  * @param {number} props.maxImages - 最大支持的图片数量，默认为20
  */
-function PuzzleCanvas({ images = [], onComplete, maxImages = 20 }) {
+function PuzzleCanvas({ images = [], onComplete, maxImages = 20, previewMode = false }) {
   // canvas DOM 元素的引用
   const canvasRef = useRef(null)
   // Fabric.js Canvas 实例的引用
@@ -66,6 +68,15 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20 }) {
   const [aspectRatio, setAspectRatio] = useState('1:1')
   // 画布缩放比例
   const [scale, setScale] = useState(1)
+  // 裁剪弹窗相关状态
+  const [showCropModal, setShowCropModal] = useState(false)
+  const [cropTarget, setCropTarget] = useState(null)
+  const cropCanvasRef = useRef(null)
+  // 新增：选中图片对象和操作按钮位置
+  const [selectedObj, setSelectedObj] = useState(null)
+  const [actionBtnPos, setActionBtnPos] = useState({ x: 0, y: 0 })
+  const [showActionBtns, setShowActionBtns] = useState(false)
+  const [isScaling, setIsScaling] = useState(false)
 
   // 颜色数组，用于生成拼图块的占位颜色
   const colors = ['#3b82f6', '#ef4444', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899', '#14b8a6', '#6366f1']
@@ -93,7 +104,7 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20 }) {
     const minHeight = gridSize * (pieceSize + gap) + 100
     
     // 基于视口和比例计算最大允许尺寸
-    const viewportWidth = window.innerWidth * 0.8 // 使用视口宽度的80%
+    const viewportWidth = window.innerWidth * 0.8 // 使用视���宽度的80%
     const viewportHeight = window.innerHeight * 0.7 // 使用视口高度的70%
     
     // 根据选择的比例计算实际尺寸，确保严格按照所选比例
@@ -228,7 +239,7 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20 }) {
       positions.push({ originalX, originalY, currentX, currentY });
     }
 
-    // 为每个图片创建拼图块数据
+    // 为每个图片创建拼图块数据对象并添加到数组中
     validImages.forEach((imageData, index) => {
       console.log(`Processing imageData at index ${index}:`)
       
@@ -247,7 +258,7 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20 }) {
         return
       }
       
-      // 验证 URL 格式
+      // ��证 URL 格式
       try {
         new URL(imageUrl, window.location.origin)
         console.log(`Valid URL: ${imageUrl.substring(0, 50)}...`)
@@ -395,7 +406,7 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20 }) {
           easing: fabric.util.ease.easeOutQuad,
           onChange: canvas.renderAll.bind(canvas),
           onComplete: () => {
-            // 保存已定位的位置信息到ref中
+            // 保存已定位的位���信息到ref中
             positionedPiecesRef.current = {
               ...positionedPiecesRef.current,
               [pieceData.imageId]: {
@@ -460,7 +471,7 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20 }) {
     // 只生成一次拼图块数据
     const puzzlePieces = generatePiecesFromImages()
     
-    // 获取当前加载的所有图片ID
+    // 获取���前加载的所有图片ID
     const loadedImageIds = new Set(Object.keys(loadedImagesRef.current))
     
     // 找出需要移除的图片（已加载但不在当前有效图片列表中）
@@ -497,7 +508,7 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20 }) {
           // 检查图片是否已有定位信息
       const hasSavedPosition = positionedPiecesRef.current[piece.imageId] && positionedPiecesRef.current[piece.imageId].hasPositioned;
       
-      // 如果图片已有定位信息，则使用保存的位置
+      // 如果图��已有定位信息，则使用保存的位置
       if (hasSavedPosition) {
         piece.currentX = positionedPiecesRef.current[piece.imageId].left;
         piece.currentY = positionedPiecesRef.current[piece.imageId].top;
@@ -567,19 +578,37 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20 }) {
      */
     function setupPuzzlePiece(fabricObj, piece, canvas) {
       if (fabricObj instanceof fabric.FabricImage) {
-        // 确保图片尺寸正确计算并保持原始比例
+        // 缩放，使用 fabric6 API
         const scaleX = piece.width / fabricObj.width
         const scaleY = piece.height / fabricObj.height
-        
-        // 使用较小的缩放比例来保持原始宽高比
         const scale = Math.min(scaleX, scaleY)
-        
         fabricObj.set({
           scaleX: scale,
           scaleY: scale,
+          // fabric6 支持的控制点属性
+          selectable: true,
+          hasControls: true,         // 默认显示控制点
+          hasBorders: true,          // 有边框（允许用户看到选中状态）
+          lockUniScaling: false,
+          lockScalingFlip: true,
+          lockRotation: false,
+          lockMovementX: false,
+          lockMovementY: false,
+          borderColor: "#6366f1",
+          cornerColor: "#6366f1",
+          cornerSize: 10,
+          transparentCorners: false,
         })
         
-        console.log(`Image loaded and scaled, scale: ${scale}`)
+        // 添加双击事件，打开 cropperjs 裁剪对话框
+        fabricObj.on('mousedblclick', () => {
+          openCropModal(fabricObj)
+        })
+        
+        // 选中图片时设置为当前选中对象
+        fabricObj.on('selected', () => {
+          setSelectedObj(fabricObj)
+        })
       }
 
       // 设置拼图块的基本属性
@@ -587,8 +616,6 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20 }) {
         left: piece.currentX,        // 初始 X 坐标
         top: piece.currentY,         // 初始 Y 坐标
         selectable: true,            // 可选中
-        hasControls: false,          // 没有控制手柄
-        hasBorders: false,           // 没有边框
         cornerStyle: "circle",       // 边角样式
         cornerColor: "#15803d",      // 边角颜色
         cornerSize: 8,               // 边角大小
@@ -790,56 +817,249 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20 }) {
     setIsComplete(false)
   }
 
-  // 渲染拼图画布组件
-    return (
-      <React.Fragment>
-        <GlobalStyles />
-        <div className="w-full max-w-6xl mx-auto p-6">
-              {/* 画布尺寸比例选择 - 不包含在预览容器内 */}
-              <div className="mb-6 preview-hidden">
-                <label htmlFor="aspectRatioSelect" className="block text-sm font-medium text-gray-700 mb-2">
-                  画布比例:
-                </label>
-                <select
-                  id="aspectRatioSelect"
-                  value={aspectRatio}
-                  onChange={(e) => handleAspectRatioChange(e.target.value)}
-                  className="block w-full rounded-md border border-gray-300 bg-white py-2 pl-3 pr-10 text-base focus:border-blue-500 focus:outline-none focus:ring-blue-500 sm:text-sm"
-                >
-                  {aspectRatioOptions.map((option) => (
-                    <option key={option.key} value={option.key}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
+  // 新增：图片裁剪弹窗逻��
+  const openCropModal = (fabricObj) => {
+    setCropTarget(fabricObj)
+    setShowCropModal(true)
+  }
+  const handleCropConfirm = () => {
+    if (!cropTarget || !cropCanvasRef.current) {
+      setShowCropModal(false)
+      return
+    }
+    
+    try {
+      // 使用 cropperjs 获取裁剪后的图片数据
+      const croppedDataUrl = cropCanvasRef.current.getCroppedDataUrl()
+      if (!croppedDataUrl) {
+        console.error('无法获取裁剪后的图片数据')
+        setShowCropModal(false)
+        return
+      }
       
-      {/* 支持缩放的画布容器 - 确保严格按比例缩放 */}
-      <div 
-        className="puzzle-canvas-container border-2 border-border rounded-lg overflow-hidden bg-gray-50 flex items-center justify-center p-4 mx-auto"
-        style={{
-          // 根据当前选择的比例计算容器尺寸
-          width: getCanvasSize().width * scale,
-          height: getCanvasSize().height * scale,
-          position: 'relative',
-          transformOrigin: 'center',
-          transition: 'width 0.3s ease, height 0.3s ease'
-        }}
-      >
-        <canvas 
-          ref={canvasRef} 
-          className="block"
-          // 确保画布严格按照容器尺寸显示
-          style={{ 
-            width: '100%', 
-            height: '100%',
-            objectFit: 'contain'
+      // 更新图片源
+      cropTarget.setSrc(croppedDataUrl, () => {
+        // 重置缩放比例
+        const scale = Math.min(
+          cropTarget.pieceData?.width / cropTarget.width || 1,
+          cropTarget.pieceData?.height / cropTarget.height || 1
+        )
+        
+        cropTarget.set({
+          scaleX: scale,
+          scaleY: scale,
+        })
+        
+        // 重新渲染画布
+        cropTarget.canvas.renderAll()
+        
+        // 关闭裁剪弹窗
+        setShowCropModal(false)
+      })
+    } catch (error) {
+      console.error('裁剪图片时发生错误:', error)
+      setShowCropModal(false)
+    }
+  }
+
+  // 简化选中事件监听，仅处理选择清除
+  useEffect(() => {
+    const canvas = fabricCanvasRef.current
+    if (!canvas) return
+    const handleCleared = () => {
+      setSelectedObj(null)
+    }
+    canvas.on('selection:cleared', handleCleared)
+    return () => {
+      canvas.off('selection:cleared', handleCleared)
+    }
+  }, [])
+
+  // 操作：裁剪 - 简化版本
+  const handleCropClick = () => {
+    if (selectedObj) openCropModal(selectedObj)
+  }
+
+  // 渲染拼图画布组件
+  return (
+    <React.Fragment>
+      <GlobalStyles />
+      <div className="w-full max-w-6xl mx-auto p-6" style={{ position: 'relative' }}>
+        {!previewMode && (
+          <div className="mb-6 preview-hidden">
+            {/* 画布尺寸比例选择 - 不包含在预览容器内 */}
+            <div className="mb-6">
+              <label htmlFor="aspectRatioSelect" className="block text-sm font-medium text-gray-700 mb-2">
+                画布比例:
+              </label>
+              <select
+                id="aspectRatioSelect"
+                value={aspectRatio}
+                onChange={(e) => handleAspectRatioChange(e.target.value)}
+                className="block w-full rounded-md border border-gray-300 bg-white py-2 pl-3 pr-10 text-base focus:border-blue-500 focus:outline-none focus:ring-blue-500 sm:text-sm"
+              >
+                {aspectRatioOptions.map((option) => (
+                  <option key={option.key} value={option.key}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+        )}
+        {/* 支持缩放的画布容器 - 确保严格按比例缩放 */}
+        <div
+          className="puzzle-canvas-container border-2 border-border rounded-lg overflow-hidden bg-gray-50 flex items-center justify-center p-4 mx-auto"
+          style={{
+            width: getCanvasSize().width * scale,
+            height: getCanvasSize().height * scale,
+            position: 'relative',
+            transformOrigin: 'center',
+            transition: 'width 0.3s ease, height 0.3s ease'
           }}
-        />
+        >
+          <canvas
+            ref={canvasRef}
+            className="block"
+            style={{
+              width: '100%',
+              height: '100%',
+              objectFit: 'contain'
+            }}
+          />
+          {/* 操作提示：双击图片切换编辑模式，选中图片后可裁剪 */}
+          {selectedObj && (
+            <div
+              style={{
+                position: 'absolute',
+                bottom: 10,
+                left: '50%',
+                transform: 'translateX(-50%)',
+                zIndex: 10,
+                background: 'rgba(255,255,255,0.95)',
+                borderRadius: 4,
+                padding: '4px 8px',
+                fontSize: '12px',
+                color: '#666'
+              }}
+            >
+              双击切换编辑模式 | 已选中图片可裁剪
+            </div>
+          )}
+        </div>
+        {/* 裁剪弹窗 */}
+        {showCropModal && cropTarget && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60" onClick={() => setShowCropModal(false)}>
+            <div className="bg-white rounded-lg p-4" onClick={e => e.stopPropagation()}>
+              <h3 className="text-lg font-semibold mb-2">裁剪图片</h3>
+              <Crop size={24} className="mb-2 text-amber-500" />
+              <CropCanvas
+                fabricObj={cropTarget}
+                ref={cropCanvasRef}
+              />
+              <div className="flex justify-end gap-2 mt-2">
+                <Button variant="secondary" onClick={() => setShowCropModal(false)}>取消</Button>
+                <Button className="bg-green-500 hover:bg-green-600 text-white" onClick={handleCropConfirm}>确定裁剪</Button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
-    </div>
     </React.Fragment>
   )
 }
 
-export default PuzzleCanvas;
+// 使用 cropperjs 实现的裁剪组件
+const CropCanvas = React.forwardRef(({ fabricObj }, ref) => {
+  const imgRef = useRef(null)
+  const cropperRef = useRef(null)
+  const [croppedImageData, setCroppedImageData] = useState(null)
+  
+  useEffect(() => {
+    if (!imgRef.current || !fabricObj) return
+    
+    // 获取图片 URL
+    const imgSrc = fabricObj.getSrc()
+    if (!imgSrc) return
+    
+    // 加载图片
+    const img = imgRef.current
+    img.onload = () => {
+      // 销毁之前的裁剪器实例
+      if (cropperRef.current && typeof cropperRef.current.destroy === 'function') {
+        cropperRef.current.destroy()
+      }
+      
+      // 创建新的裁剪器实例
+      const cropper = new Cropper(img, {
+        aspectRatio: 1, // 默认正方形裁剪
+        viewMode: 2,
+        dragMode: 'move',
+        minCropBoxWidth: 80,
+        minCropBoxHeight: 80,
+        background: true,
+        autoCropArea: 0.8,
+        cropBoxMovable: true,
+        cropBoxResizable: true,
+        toggleDragModeOnDblclick: true,
+        guides: true,
+        center: true,
+        rotatable: true,
+        scalable: true,
+        zoomable: true,
+        ready: () => {
+          // 初始化时居中显示裁剪框
+          const containerData = cropper.getContainerData()
+          const canvasData = cropper.getCanvasData()
+          const cropBoxData = cropper.getCropBoxData()
+          
+          // 设置裁剪框大小为图片的80%
+          const newSize = Math.min(canvasData.width, canvasData.height) * 0.8
+          
+          cropBoxData.width = newSize
+          cropBoxData.height = newSize
+          cropBoxData.left = (containerData.width - newSize) / 2
+          cropBoxData.top = (containerData.height - newSize) / 2
+          
+          cropper.setCropBoxData(cropBoxData)
+        }
+      })
+      
+      cropperRef.current = cropper
+      
+      // 将裁剪器实例传递给父组件
+      if (ref && typeof ref.current === 'object') {
+        ref.current = {
+          cropper,
+          getCroppedDataUrl: () => {
+            if (cropper) {
+              return cropper.getCroppedCanvas().toDataURL('image/png')
+            }
+            return null
+          }
+        }
+      }
+    }
+    
+    img.src = imgSrc
+    
+    // 清理函数
+    return () => {
+      if (cropperRef.current && typeof cropperRef.current.destroy === 'function') {
+        cropperRef.current.destroy()
+      }
+    }
+  }, [fabricObj, ref])
+  
+  return (
+    <div className="relative w-full h-full max-w-md mx-auto">
+      <img
+        ref={imgRef}
+        className="max-w-full max-h-[400px] object-contain"
+        alt="裁剪预览"
+      />
+    </div>
+  )
+})
+
+export default PuzzleCanvas

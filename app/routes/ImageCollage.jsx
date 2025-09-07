@@ -168,7 +168,7 @@ const ImageCollage = () => {
     <div className="min-h-screen w-full bg-gradient-to-br from-gray-50 to-gray-100 p-2 md:p-4">
       <div className="max-w-7xl mx-auto">
         {/* 主要内容区域 */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 lg:grid-cols-4 gap-4">
           {/* 左侧：图片上传和缩略图 */}
           <Card className="p-4 bg-white border border-gray-200 shadow-md">
             <h2 className="text-xl font-semibold text-gray-800 mb-4">图片库</h2>
@@ -263,6 +263,7 @@ const ImageCollage = () => {
                 images={selectedImageUrls}
                 onComplete={() => setPuzzleCompleted(true)}
                 maxImages={maxImages}
+                previewMode={false}
               ></PuzzleCanvas>
             </div>
 
@@ -321,18 +322,17 @@ const ImageCollage = () => {
                       maxHeight: '80vh',
                       display: 'flex',
                       alignItems: 'center',
-                      justifyContent: 'center'
+                      justifyContent: 'center',
+                      aspectRatio: canvasDimensions.width > 0 ? `${canvasDimensions.width} / ${canvasDimensions.height}` : 'auto'
                     }}
                   >
                     <img
                       src={previewImageUrl}
                       alt="拼图预览"
                       style={{
-                        // 确保图片按原始比例显示并在超出屏幕范围时自动缩小
                         maxWidth: '100%',
                         maxHeight: '100%',
                         objectFit: 'contain',
-                        // 严格按照原始画布比例
                         aspectRatio: canvasDimensions.width > 0 ? `${canvasDimensions.width} / ${canvasDimensions.height}` : 'auto'
                       }}
                     />
