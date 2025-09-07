@@ -77,7 +77,7 @@ const ImageCollage = () => {
       // 只有当数组真正变化时才返回新数组
       if (newIds.length !== prev.length ||
           !newIds.every((val, index) => val === prev[index])) {
-        console.log(`[选择更新] 新选中ID:`, newIds)
+        // console.log(`[选择更新] 新选中ID:`, newIds)
         return newIds
       }
 
@@ -139,7 +139,7 @@ const ImageCollage = () => {
 
   // 使用useMemo确保selectedImageUrls在依赖项变化时正确更新
   useEffect(() => {
-    console.log(`[URL生成] 开始生成，selectedImageIds:`, selectedImageIds)
+    // console.log(`[URL生成] 开始生成，selectedImageIds:`, selectedImageIds)
 
     const urls = selectedImageIds
       .map(id => {
@@ -152,7 +152,7 @@ const ImageCollage = () => {
       })
       .filter(Boolean) // 过滤空值
 
-    console.log(`[URL生成] 最终URL列表:`, urls)
+    // console.log(`[URL生成] 最终URL列表:`, urls)
     // let _items = JSON.parse(JSON.stringify(urls));
 	  //或者
 	  let _items = [...urls];
@@ -161,7 +161,6 @@ const ImageCollage = () => {
 
   // 监听selectedImageUrls变化
   useEffect(() => {
-    console.log(`[父组件] selectedImageUrls已更新:`, selectedImageUrls)
   }, [selectedImageUrls])
 
   return (
