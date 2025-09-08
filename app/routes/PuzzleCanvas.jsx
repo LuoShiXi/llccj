@@ -986,15 +986,17 @@ const CropCanvas = React.forwardRef(({fabricObj}, ref) => {
         containerRef.current.style.width = `${containerWidth}px`
         containerRef.current.style.height = `${containerHeight}px`
         
+        // 禁用autoCrop和autoCropArea，完全手动控制裁剪框
         const cropper = new Cropper(img, {
         container: containerRef.current, // 使用直接引用而不是选择器
         aspectRatio: displayAspectRatio,
-        viewMode: 1, // 调整viewMode以确保图片充满容器
+        viewMode: 0, // 设置viewMode为0，允许图片完全充满容器
         dragMode: 'move',
-        minCropBoxWidth: 80,
-        minCropBoxHeight: 80,
+        minCropBoxWidth: 0, // 移除最小宽度限制
+        minCropBoxHeight: 0, // 移除最小高度限制
         background: true,
-        autoCropArea: 1, // 默认裁剪区域填满整个图片
+        autoCrop: true, // 启用自动裁剪
+        autoCropArea: 1, // 自动裁剪区域填满整个图片
         cropBoxMovable: true,
         cropBoxResizable: true,
         toggleDragModeOnDblclick: true,
@@ -1010,46 +1012,46 @@ const CropCanvas = React.forwardRef(({fabricObj}, ref) => {
           // 获取容器大小
           const containerData = cropper.getContainerData()
           
-          // 让canvas占满整个容器
-          cropper.setCanvasData({
+          // 获取图片的原始宽高比
+          const imgNaturalWidth = img.naturalWidth
+          const imgNaturalHeight = img.naturalHeight
+          const imgNaturalRatio = imgNaturalWidth / imgNaturalHeight
+          
+          // 计算需要的缩放因子，确保图片完全填满容器
+          let scale = 1
+          if (imgNaturalRatio >= displayAspectRatio) {
+            // 图片比容器宽，按高度缩放
+            scale = containerData.height / imgNaturalHeight
+          } else {
+            // 图片比容器高，按宽度缩放
+            scale = containerData.width / imgNaturalWidth
+          }
+          
+          // 关键修改：先设置图片位置和缩放，然后设置canvas大小
+          // 设置图片位置为(0,0)，确保从左上角开始
+          cropper.setData({
+            left: 0,
+            top: 0,
+            scaleX: scale,
+            scaleY: scale,
+            height: '100%',
+          })
+          
+          // 再设置canvas占满整个容器
+          // 确保canvas的大小和位置与容器完全一致
+          // cropper.setCanvasData({
+          //   width: containerData.width,
+          //   height: '100%',
+          //   left: 0,
+          //   top: 0
+          // })
+          
+          // 最后设置裁剪框充满容器
+          cropper.setCropBoxData({
             width: containerData.width,
-            height: containerData.height,
+            height: '100%',
             left: 0,
             top: 0
-          })
-          
-          // 优化图片显示逻辑，使用画布上的实际显示尺寸（考虑缩放比例）
-          // 而不是使用图片原始尺寸
-          let imgWidth = displayWidth
-          let imgHeight = displayHeight
-          let imgLeft, imgTop
-          
-          // 调整图片大小以完全填满容器
-          imgWidth = containerData.width
-          imgHeight = containerData.height
-          
-          // 不需要居中，因为我们希望图片完全填满容器
-          imgLeft = 0
-          imgTop = 0
-          
-          // 设置图片显示尺寸和位置
-          cropper.setData({
-            width: imgWidth,
-            height: imgHeight,
-            left: imgLeft,
-            top: imgTop
-          })
-          
-          // 确保裁剪框与图片完全匹配
-          const cropWidth = Math.max(80, imgWidth)
-          const cropHeight = Math.max(80, imgHeight)
-          
-          // 设置裁剪框数据，确保与图片尺寸和位置完全匹配
-          cropper.setCropBoxData({
-            width: cropWidth,
-            height: cropHeight,
-            left: imgLeft,
-            top: imgTop
           })
         }
       })
@@ -1072,8 +1074,8 @@ const CropCanvas = React.forwardRef(({fabricObj}, ref) => {
         ref={containerRef}
         className="cropper-container border-2 border-gray-200 rounded-lg overflow-hidden"
         style={{
-          // width: containerWidth,
-          // height: containerHeight,
+          width: containerWidth,
+          height: containerHeight,
           backgroundColor: '#f8fafc'
         }}
       >
