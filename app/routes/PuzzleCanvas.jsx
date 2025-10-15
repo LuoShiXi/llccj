@@ -721,21 +721,29 @@ function PuzzleCanvas({images = [], onComplete, maxImages = 20, previewMode = fa
         }
       ).then(img => {
         if (img && img.getElement()) {
-          // 计算裁剪图片的实际宽高比例
-          const aspectRatio = croppedWidth / croppedHeight
+          // 关键修改：保持裁剪前后视觉尺寸一致
+          // 获取裁剪前图片在画布上的实际显示尺寸
+          const originalDisplayWidth = cropTarget.scaleX * cropTarget.width
+          const originalDisplayHeight = cropTarget.scaleY * cropTarget.height
           
-          // 更新拼图块数据，根据裁剪图片比例调整拼图块宽高
-          // 保留原始拼图块的面积，但按裁剪图片比例调整宽高
-          const originalArea = originalPieceData.width * originalPieceData.height
-          const newWidth = Math.sqrt(originalArea * aspectRatio)
-          const newHeight = newWidth / aspectRatio
+          // 获取裁剪后图片的原始宽高
+          const cropImgNaturalWidth = img.width
+          const cropImgNaturalHeight = img.height
           
+          // 计算裁剪后图片需要的缩放比例，使其视觉尺寸与裁剪前保持一致
+          // 保持宽高比，确保不发生拉伸
+          const scaleFactor = Math.min(
+            originalDisplayWidth / cropImgNaturalWidth,
+            originalDisplayHeight / cropImgNaturalHeight
+          )
+          
+          // 更新拼图块数据，保持原始显示尺寸
           const piece = {
             ...originalPieceData,
             currentX: left,
             currentY: top,
-            width: newWidth,
-            height: newHeight,
+            width: originalDisplayWidth,
+            height: originalDisplayHeight,
           }
           
           // 按实际裁剪比���缩放，保持原图比例
@@ -952,12 +960,12 @@ const CropCanvas = React.forwardRef(({fabricObj}, ref) => {
   // 限制最大宽高，保持比例
   const maxContainerSize = 800 // 增加最大容器尺寸，确保有足够空间进行裁剪
   
-  // 容器尺寸比图片实际显示尺寸大一些，以便有足够空间进行裁剪
-  const padding = 50 // 额外的边距
-  let containerWidth = displayWidth + padding * 2 || 600
-  let containerHeight = displayHeight + padding * 2 || 600
+  // 关键修改：优化容器尺寸计算逻辑，确保适应不同比例图片
+  let containerWidth = displayWidth || 600
+  let containerHeight = displayHeight || 600
   
-  const aspectRatio = (displayWidth || 500) / (displayHeight || 500)
+  // 确保容器尺寸保持正确比例
+  const aspectRatio = displayAspectRatio || (500 / 500) // 默认为1:1
   
   // 限制容器最大尺寸，但保持图片的原始比例
   if (containerWidth > maxContainerSize || containerHeight > maxContainerSize) {
@@ -986,14 +994,14 @@ const CropCanvas = React.forwardRef(({fabricObj}, ref) => {
         containerRef.current.style.width = `${containerWidth}px`
         containerRef.current.style.height = `${containerHeight}px`
         
-        // 禁用autoCrop和autoCropArea，完全手动控制裁剪框
+        // 关键修改：进一步调整Cropper配置，增强边界控制
         const cropper = new Cropper(img, {
         container: containerRef.current, // 使用直接引用而不是选择器
-        aspectRatio: displayAspectRatio,
-        viewMode: 0, // 设置viewMode为0，允许图片完全充满容器
+        aspectRatio: aspectRatio, // 使用统一的aspectRatio
+        viewMode: 1, // 确保裁剪区域保持在容器内
         dragMode: 'move',
-        minCropBoxWidth: 0, // 移除最小宽度限制
-        minCropBoxHeight: 0, // 移除最小高度限制
+        minCropBoxWidth: 10, // 设置最小宽度为10px，避免过小
+        minCropBoxHeight: 10, // 设置最小高度为10px，避免过小
         background: true,
         autoCrop: true, // 启用自动裁剪
         autoCropArea: 1, // 自动裁剪区域填满整个图片
@@ -1005,51 +1013,46 @@ const CropCanvas = React.forwardRef(({fabricObj}, ref) => {
         rotatable: true,
         scalable: true,
         zoomable: true,
-        responsive: true,
+        responsive: false, // 禁用响应式，确保精确控制尺寸
         restore: false, // 禁用restore以避免默认行为干扰
         checkCrossOrigin: false,
+        // 新增参数：严格限制裁剪框移动范围
+        strict: true,
+        // 新增参数：禁用鼠标滚轮缩放
+        wheelZoomRatio: 0,
         ready: () => {
           // 获取容器大小
           const containerData = cropper.getContainerData()
           
-          // 获取图片的原始宽高比
+          // 获取图片的原始宽高
           const imgNaturalWidth = img.naturalWidth
           const imgNaturalHeight = img.naturalHeight
-          const imgNaturalRatio = imgNaturalWidth / imgNaturalHeight
           
-          // 计算需要的缩放因子，确保图片完全填满容器
-          let scale = 1
-          if (imgNaturalRatio >= displayAspectRatio) {
-            // 图片比容器宽，按高度缩放
-            scale = containerData.height / imgNaturalHeight
-          } else {
-            // 图片比容器高，按宽度缩放
-            scale = containerData.width / imgNaturalWidth
-          }
+          // 优化缩放因子计算，确保图片完全显示
+          const scaleX = containerData.width / imgNaturalWidth
+          const scaleY = containerData.height / imgNaturalHeight
+          const scale = Math.min(scaleX, scaleY)
           
-          // 关键修改：先设置图片位置和缩放，然后设置canvas大小
-          // 设置图片位置为(0,0)，确保从左上角开始
+          // 设置图片位置和缩放，确保图片完全居中显示
           cropper.setData({
-            left: 0,
-            top: 0,
+            left: (containerData.width - imgNaturalWidth * scale) / 2,
+            top: (containerData.height - imgNaturalHeight * scale) / 2,
             scaleX: scale,
-            scaleY: scale,
-            height: '100%',
+            scaleY: scale
           })
           
-          // 再设置canvas占满整个容器
           // 确保canvas的大小和位置与容器完全一致
-          // cropper.setCanvasData({
-          //   width: containerData.width,
-          //   height: '100%',
-          //   left: 0,
-          //   top: 0
-          // })
+          cropper.setCanvasData({
+            width: containerData.width,
+            height: containerData.height,
+            left: 0,
+            top: 0
+          })
           
-          // 最后设置裁剪框充满容器
+          // 设置裁剪框精确尺寸，确保与容器完全一致
           cropper.setCropBoxData({
             width: containerData.width,
-            height: '100%',
+            height: containerData.height,
             left: 0,
             top: 0
           })
@@ -1066,7 +1069,7 @@ const CropCanvas = React.forwardRef(({fabricObj}, ref) => {
         cropperRef.current.destroy()
       }
     }
-  }, [fabricObj, ref, containerWidth, containerHeight])
+  }, [fabricObj, ref, containerWidth, containerHeight, aspectRatio])
 
   return (
     <div className="relative w-full h-full">
@@ -1076,7 +1079,14 @@ const CropCanvas = React.forwardRef(({fabricObj}, ref) => {
         style={{
           width: containerWidth,
           height: containerHeight,
-          backgroundColor: '#f8fafc'
+          backgroundColor: '#f8fafc',
+          position: 'relative',
+          margin: '0 auto', // 居中显示
+          padding: 0, // 移除内边距，确保完整显示
+          overflow: 'hidden', // 确保裁剪手柄不会超出容器边界
+          // 关键修改：添加z-index和调整定位，增强边界控制
+          zIndex: 10,
+          boxSizing: 'border-box' // 确保边框不会增加元素总宽度
         }}
       >
         <img
