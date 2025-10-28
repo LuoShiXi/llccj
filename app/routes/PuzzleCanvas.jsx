@@ -1,20 +1,17 @@
 "use client"
 
 // 导入必要的 React 钩子、Fabric.js 库、UI 组件和图标
-import React, { useState, useRef, useEffect, useCallback } from "react"
+import React, { useState, useRef, useEffect, useCallback, useImperativeHandle } from "react"
 import * as fabric from "fabric"
-import { Button } from "../components/ui/Button"
+import CropOverlay from "./CropOverlay"
 
 // 全局样式组件，使用标准的React样式方法
 const GlobalStyles = () => {
-  // 使用useEffect动态创建全局样式
   useEffect(() => {
-    // 检查是否已存在样式元素以避免重复创建
     if (!document.getElementById("puzzle-canvas-styles")) {
       const styleElement = document.createElement("style")
       styleElement.id = "puzzle-canvas-styles"
       styleElement.textContent = `
-        /* 添加响应式样式，确保预览按钮不会换行 */
         @media (max-width: 768px) {
           .flex.flex-wrap.items-center.justify-between.gap-4.mb-6.min-w-0 {
             flex-direction: column;
@@ -29,7 +26,6 @@ const GlobalStyles = () => {
       `
       document.head.appendChild(styleElement)
 
-      // 组件卸载时移除样式
       return () => {
         const element = document.getElementById("puzzle-canvas-styles")
         if (element) {
@@ -49,7 +45,7 @@ const GlobalStyles = () => {
  * @param {Function} props.onComplete - 拼图完成时的回调函数
  * @param {number} props.maxImages - 最大支持的图片数量，默认为20
  */
-function PuzzleCanvas({ images = [], onComplete, maxImages = 20, previewMode = false }) {
+function PuzzleCanvas({ images = [], onComplete, maxImages = 20, previewMode = false }, ref) {
   // canvas DOM 元素的引用
   const canvasRef = useRef(null)
   // Fabric.js Canvas 实例的引用
@@ -66,26 +62,28 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20, previewMode = f
   const [aspectRatio, setAspectRatio] = useState("1:1")
   // 画布缩放比例
   const [scale, setScale] = useState(1)
-  
+  // 保存原始图片数据的引用
+  const originalImagesRef = useRef({})
+
   // 设置画布缩放 - 优化版，确保在缩放时保持图像质量
   const setCanvasScale = useCallback((newScale) => {
     if (newScale < 0.1) newScale = 0.1
     if (newScale > 5) newScale = 5
     setScale(newScale)
-    
+
     // 确保在缩放后重新渲染并保持高质量
     const canvas = fabricCanvasRef.current
     if (canvas) {
       // 临时禁用对象缓存以获得更好的缩放质量
-      canvas.forEachObject(obj => {
-        obj.set('objectCaching', false)
+      canvas.forEachObject((obj) => {
+        obj.set("objectCaching", false)
       })
       canvas.renderAll({ quality: 1.0 })
-      
+
       // 缩放后恢复缓存状态以保持性能
       setTimeout(() => {
-        canvas.forEachObject(obj => {
-          obj.set('objectCaching', false) // 保持禁用缓存以获得更好的质量
+        canvas.forEachObject((obj) => {
+          obj.set("objectCaching", false) // 保持禁用缓存以获得更好的质量
         })
         canvas.renderAll({ quality: 1.0 })
       }, 0)
@@ -286,19 +284,19 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20, previewMode = f
       const canvasCenterY = Math.round(canvasSize.height / 2 - pieceSize / 2)
 
       // 创建拼图块数据对象并添加到数组中
-  puzzlePieces.push({
-    id: `piece-${index + 1}`,
-    imageId: imageId, // 使用带索引的URL作为唯一标识
-    originalX: positions[index].originalX,
-    originalY: positions[index].originalY,
-    // 对于已定位的图片，使用保存的位置
-    currentX: hasSavedPosition ? positionedPiecesRef.current[imageId].left : positions[index].currentX,
-    currentY: hasSavedPosition ? positionedPiecesRef.current[imageId].top : positions[index].currentY,
-    imageUrl: imageUrl,
-    width: pieceSize,
-    height: pieceSize,
-    color: colors[index % colors.length], // 循环使用颜色数组
-  })
+      puzzlePieces.push({
+        id: `piece-${index + 1}`,
+        imageId: imageId, // 使用带索引的URL作为唯一标识
+        originalX: positions[index].originalX,
+        originalY: positions[index].originalY,
+        // 对于已定位的图片，使用保存的位置
+        currentX: hasSavedPosition ? positionedPiecesRef.current[imageId].left : positions[index].currentX,
+        currentY: hasSavedPosition ? positionedPiecesRef.current[imageId].top : positions[index].currentY,
+        imageUrl: imageUrl,
+        width: pieceSize,
+        height: pieceSize,
+        color: colors[index % colors.length], // 循环使用颜色数组
+      })
     })
     return puzzlePieces
   }, [images, maxImages, colors])
@@ -344,11 +342,10 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20, previewMode = f
     // 获取当前画布尺寸并创建画布
     const canvasSize = getCanvasSize()
 
-    // 创建新的 Fabric.js Canvas 实例，优化渲染质量
     const canvas = new fabric.Canvas(canvasRef.current, {
       width: canvasSize.width,
       height: canvasSize.height,
-      backgroundColor: previewMode ? "transparent" : "#f0fdf4", // Set transparent background in preview mode
+      backgroundColor: previewMode ? "transparent" : "#f8fafc", // Changed from #f0f4 to #f8fafc
       selection: !previewMode,
       // 优化渲染设置
       renderOnAddRemove: true,
@@ -360,8 +357,8 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20, previewMode = f
       // 提高渲染质量的关键设置
       statefulCache: false,
       // 确保高质量文本渲染
-      textAlign: 'left',
-      textBaseline: 'top',
+      textAlign: "left",
+      textBaseline: "top",
       // 提高性能同时保持质量
       fireRightClick: true,
       stopContextMenu: false,
@@ -527,30 +524,35 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20, previewMode = f
       // 先创建占位色块，避免图片加载慢的问题
       const fallbackPiece = createFallbackPiece(piece, canvas)
 
-      // console.log(piece.imageUrl)
-      // 使用传入的图片 URL 加载图片，确保保留原始质量
-      fabric.FabricImage.fromURL(piece.imageUrl, {
-        crossOrigin: "anonymous",
-        // 确保最高质量加载图片
-        quality: 1.0,
-        // 禁用默认的图像平滑，让浏览器使用原生处理
-        imageSmoothingEnabled: true,
-        // 不进行任何自动缩放，保持原始分辨率
-        scaleX: 1,
-        scaleY: 1
-      })
-        .then((img) => {
-          if (img && img.getElement()) {
-            // 移除占位色块
-            if (fallbackPiece) {
-              canvas.remove(fallbackPiece)
+      const img = new Image()
+      img.crossOrigin = "anonymous"
+      img.onload = () => {
+        // Store original image data
+        originalImagesRef.current[piece.imageId] = {
+          image: img,
+          naturalWidth: img.naturalWidth,
+          naturalHeight: img.naturalHeight,
+        }
+
+        // Create fabric image from the loaded image
+        fabric.FabricImage.fromURL(piece.imageUrl, { crossOrigin: "anonymous" })
+          .then((fabricImg) => {
+            if (fabricImg && fabricImg.getElement()) {
+              // Remove fallback
+              if (fallbackPiece) {
+                canvas.remove(fallbackPiece)
+              }
+              setupPuzzlePiece(fabricImg, piece, canvas)
             }
-            setupPuzzlePiece(img, piece, canvas)
-          }
-        })
-        .catch((err) => {
-          console.log(err, "errrrrrrrrrrrrrrrrr")
-        })
+          })
+          .catch((err) => {
+            console.error("Failed to load image:", err)
+          })
+      }
+      img.onerror = (err) => {
+        console.error("Failed to load original image:", err)
+      }
+      img.src = piece.imageUrl
     })
 
     // 重置完成状态
@@ -936,19 +938,19 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20, previewMode = f
       const cropCanvas = document.createElement("canvas")
       cropCanvas.width = safeCropW
       cropCanvas.height = safeCropH
-      
+
       // 获取2D上下文，设置最佳质量参数
       const cropCtx = cropCanvas.getContext("2d", {
         alpha: true,
-        colorSpace: 'display-p3', // 使用更广的色彩空间
-        willReadFrequently: true // 优化频繁读取操作
+        willReadFrequently: false,
+        desynchronized: false,
       })
       if (!cropCtx) return
 
-      // 优化渲染设置，提高裁剪质量
+      // Set high-quality rendering
       cropCtx.imageSmoothingEnabled = true
       cropCtx.imageSmoothingQuality = "high"
-      
+
       // 执行高质量裁剪 - 使用原始图像尺寸，避免缩放时的质量损失
       cropCtx.drawImage(tempImg, safeCropX, safeCropY, safeCropW, safeCropH, 0, 0, safeCropW, safeCropH)
 
@@ -970,7 +972,7 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20, previewMode = f
               }
             },
             "image/png",
-            1.0 // 最高质量设置
+            1.0, // 最高质量设置
           )
         })
       } catch (error) {
@@ -991,21 +993,18 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20, previewMode = f
       fabricCanvas.remove(cropTarget)
 
       // 创建新的裁剪后的图片，优化渲染质量
-          fabric.FabricImage.fromURL(croppedDataUrl, {
-            crossOrigin: "anonymous",
-            left,
-            top,
-            originX: "left",
-            originY: "top",
-            // 禁用对象缓存，确保实时高质量渲染
-            objectCaching: false,
-            // 优化渲染设置
-            preserveObjectStacking: true,
-            // 提高图像渲染质量
-            filtering: 'bilinear',
-            // 确保清晰渲染
-            noScaleCache: true
-          })
+      fabric.FabricImage.fromURL(croppedDataUrl, {
+        crossOrigin: "anonymous",
+        left,
+        top,
+        originX: "left",
+        originY: "top",
+        // 禁用对象缓存，确保实时高质量渲染
+        objectCaching: false,
+        // 设置高质量渲染选项
+        filtering: "bilinear",
+        preserveObjectStacking: true,
+      })
         .then((img) => {
           if (img && img.getElement()) {
             const targetDisplayWidth = cropArea.width
@@ -1024,7 +1023,7 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20, previewMode = f
               // 暂时禁用缓存以获得更高质量
               objectCaching: false,
               // 设置高质量渲染选项
-              filtering: 'bilinear',
+              filtering: "bilinear",
               preserveObjectStacking: true,
             })
 
@@ -1051,8 +1050,8 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20, previewMode = f
               obj.hasControls = !previewMode
               obj.hasBorders = !previewMode
               // 确保所有对象都使用高质量渲染
-              obj.set('objectCaching', false)
-              obj.set('filtering', 'bilinear')
+              obj.set("objectCaching", false)
+              obj.set("filtering", "bilinear")
             })
             fabricCanvas.renderAll()
           }
@@ -1102,10 +1101,10 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20, previewMode = f
         lockRotation: false,
         // 关键质量优化参数
         objectCaching: false, // 禁用缓存以获得实时高质量渲染
-        filtering: 'bilinear', // 使用高质量滤波
+        filtering: "bilinear", // 使用高质量滤波
         noScaleCache: true, // 确保每次缩放都重新渲染，避免模糊
         imageSmoothingEnabled: true,
-        imageSmoothingQuality: 'high',
+        imageSmoothingQuality: "high",
         lockMovementX: previewMode,
         lockMovementY: previewMode,
         borderColor: "#6366f1",
@@ -1136,22 +1135,22 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20, previewMode = f
       const imgElement = fabricObj.getElement()
       if (imgElement) {
         // 清理可能的样式冲突
-        imgElement.style.removeProperty('imageRendering')
-        imgElement.style.removeProperty('-webkit-imageRendering')
-        imgElement.style.removeProperty('-moz-imageRendering')
-        imgElement.style.removeProperty('-o-imageRendering')
-        
+        imgElement.style.removeProperty("imageRendering")
+        imgElement.style.removeProperty("-webkit-imageRendering")
+        imgElement.style.removeProperty("-moz-imageRendering")
+        imgElement.style.removeProperty("-o-imageRendering")
+
         // 为不同浏览器设置一致的高质量渲染样式
-        imgElement.style.imageRendering = 'optimizeQuality'
+        imgElement.style.imageRendering = "optimizeQuality"
         // 为webkit浏览器添加增强样式
-        imgElement.style.imageRendering = '-webkit-optimize-contrast'
-        
+        imgElement.style.imageRendering = "-webkit-optimize-contrast"
+
         // 额外优化：设置图像渲染质量
-        imgElement.setAttribute('crossOrigin', 'anonymous')
-        
+        imgElement.setAttribute("crossOrigin", "anonymous")
+
         // 为Firefox设置高质量渲染
-        if (navigator.userAgent.includes('Firefox')) {
-          imgElement.style.imageRendering = 'optimizeQuality'
+        if (navigator.userAgent.includes("Firefox")) {
+          imgElement.style.imageRendering = "optimizeQuality"
         }
       }
     }
@@ -1173,10 +1172,10 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20, previewMode = f
       }),
       // 提高渲染质量的通用设置
       objectCaching: false,
-      filtering: 'bilinear',
+      filtering: "bilinear",
       preserveObjectStacking: true,
       // 提高图像质量的额外设置
-      globalCompositeOperation: 'source-over',
+      globalCompositeOperation: "source-over",
       clipPath: null,
       excludeFromExport: false,
       // 提高渲染性能同时保持质量
@@ -1201,28 +1200,77 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20, previewMode = f
     // 强制高质量渲染
     // 禁用抗锯齿以避免模糊效果
     canvas.getContext().imageSmoothingEnabled = true
-    canvas.getContext().imageSmoothingQuality = 'high'
+    canvas.getContext().imageSmoothingQuality = "high"
     canvas.renderAll({ quality: 1.0 })
   }
+
+  const exportHighResImage = useCallback(() => {
+    console.log("[v6] Using fabric.js native high-quality export implementation")
+    
+    try {
+      // 获取fabric.js canvas实例
+      const canvas = fabricCanvasRef.current
+      if (!canvas) {
+        console.error("[v6] Fabric.js canvas not found")
+        return null
+      }
+      
+      console.log("[v6] Current canvas dimensions:", canvas.width, "x", canvas.height)
+      
+      // 导出前关闭所有对象的缓存，防止模糊
+      canvas.getObjects().forEach((obj) => {
+        if (obj && typeof obj.set === 'function') {
+          obj.set('objectCaching', false)
+        }
+      })
+      
+      // 强制重新渲染以应用缓存设置
+      canvas.renderAll()
+      
+      // 使用fabric.js的toDataURL方法进行高分辨率导出
+      // 参考用户提供的示例，使用高倍率和高质量设置
+      const dataUrl = canvas.toDataURL({
+        format: 'png',
+        multiplier: 4, // 倍率设置，4倍分辨率通常能提供很好的清晰度
+        quality: 1,    // 最高质量
+        enableRetinaScaling: true
+      })
+      
+      console.log("[v6] Export completed successfully using fabric.js toDataURL")
+      return dataUrl
+    } catch (error) {
+      console.error("[v6] Error during export:", error)
+      return null
+    }
+  }, [])
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      exportHighResImage,
+    }),
+    [exportHighResImage],
+  )
 
   // 渲染拼图画布组件
   return (
     <React.Fragment>
       <GlobalStyles />
-      <div className="w-full max-w-6xl mx-auto p-6" style={{ position: "relative" }}>
+      {/* 移除最大宽度限制，使用全屏布局，让容器占满可用空间 */}
+      <div className="w-full h-screen flex flex-col" style={{ position: "relative" }}>
         {!previewMode && (
-          <div className="mb-6 preview-hidden">
-            {/* 画布尺寸比例选择 - 不包含在预览容器内 */}
+          <div className="p-4 bg-white shadow-sm">
+            {/* 画布尺寸比例选择 - 放置在顶部工具栏 */}
             {!isCropMode && (
-              <div className="mb-6">
-                <label htmlFor="aspectRatioSelect" className="block text-sm font-medium text-gray-700 mb-2">
+              <div className="flex items-center gap-4">
+                <label htmlFor="aspectRatioSelect" className="text-sm font-medium text-gray-700">
                   画布比例:
                 </label>
                 <select
                   id="aspectRatioSelect"
                   value={aspectRatio}
                   onChange={(e) => handleAspectRatioChange(e.target.value)}
-                  className="block w-full rounded-md border border-gray-300 bg-white py-2 pl-3 pr-10 text-base focus:border-blue-500 focus:outline-none focus:ring-blue-500 sm:text-sm"
+                  className="rounded-md border border-gray-300 bg-white py-1.5 px-3 text-base focus:border-blue-500 focus:outline-none focus:ring-blue-500 sm:text-sm"
                 >
                   {aspectRatioOptions.map((option) => (
                     <option key={option.key} value={option.key}>
@@ -1234,242 +1282,65 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20, previewMode = f
             )}
           </div>
         )}
-        {/* 支持缩放的画布容器 - 确保严格按比例缩放 */}
-        <div
-          className="puzzle-canvas-container border-2 border-border rounded-lg overflow-hidden bg-gray-50 flex items-center justify-center p-4 mx-auto"
-          style={{
-            width: getCanvasSize().width * scale,
-            height: getCanvasSize().height * scale,
-            position: "relative",
-            transformOrigin: "center",
-            transition: "width 0.3s ease, height 0.3s ease",
-          }}
-        >
-          <canvas
-            ref={canvasRef}
-            className="block"
+        {/* 支持缩放的画布容器 - 全屏显示，确保严格按比例缩放 */}
+        <div className="flex-1 flex items-center justify-center bg-gray-100 p-2 overflow-auto">
+          <div
+            className="puzzle-canvas-container border-2 border-border rounded-lg overflow-hidden bg-gray-50 flex items-center justify-center"
             style={{
-              width: "100%",
-              height: "100%",
-              objectFit: "contain",
+              width: getCanvasSize().width * scale,
+              height: getCanvasSize().height * scale,
+              maxWidth: '100%',
+              maxHeight: '100%',
+              position: "relative",
+              transformOrigin: "center",
+              transition: "width 0.3s ease, height 0.3s ease",
             }}
-          />
-          {/* 操作提示：双击图片进入裁剪模式 */}
-          {selectedObj && !isCropMode && !previewMode && (
-            <div
+          >
+            <canvas
+              ref={canvasRef}
+              className="block"
               style={{
-                position: "absolute",
-                bottom: 10,
-                left: "50%",
-                transform: "translateX(-50%)",
-                zIndex: 10,
-                background: "rgba(255,255,255,0.95)",
-                borderRadius: 4,
-                padding: "4px 8px",
-                fontSize: "12px",
-                color: "#666",
+                width: "100%",
+                height: "100%",
+                objectFit: "contain",
               }}
-            >
-              双击图片进入裁剪模式
-            </div>
-          )}
-
-          {/* 裁剪模式下显示裁剪覆盖层 */}
-          {isCropMode && cropTarget && (
-            <CropOverlay
-              cropArea={cropArea}
-              setCropArea={setCropArea}
-              canvasSize={getCanvasSize()}
-              scale={scale}
-              onApply={applyCrop}
-              onCancel={cancelCrop}
             />
-          )}
+            {/* 操作提示：双击图片进入裁剪模式 */}
+            {selectedObj && !isCropMode && !previewMode && (
+              <div
+                style={{
+                  position: "absolute",
+                  bottom: 10,
+                  left: "50%",
+                  transform: "translateX(-50%)",
+                  zIndex: 10,
+                  background: "rgba(255,255,255,0.95)",
+                  borderRadius: 4,
+                  padding: "4px 8px",
+                  fontSize: "12px",
+                  color: "#666",
+                }}
+              >
+                双击图片进入裁剪模式
+              </div>
+            )}
+
+            {/* 裁剪模式下显示裁剪覆盖层 */}
+            {isCropMode && cropTarget && (
+              <CropOverlay
+                cropArea={cropArea}
+                setCropArea={setCropArea}
+                canvasSize={getCanvasSize()}
+                scale={scale}
+                onApply={applyCrop}
+                onCancel={cancelCrop}
+              />
+            )}
+          </div>
         </div>
       </div>
     </React.Fragment>
   )
 }
 
-function CropOverlay({ cropArea, setCropArea, canvasSize, scale, onApply, onCancel }) {
-  const [isDragging, setIsDragging] = useState(false)
-  const [isResizing, setIsResizing] = useState(false)
-  const [resizeHandle, setResizeHandle] = useState(null)
-  const [dragStart, setDragStart] = useState({ x: 0, y: 0 })
-  const overlayRef = useRef(null)
-
-  const handleMouseDown = (e, handle) => {
-    e.preventDefault()
-    e.stopPropagation()
-
-    if (handle) {
-      setIsResizing(true)
-      setResizeHandle(handle)
-    } else {
-      setIsDragging(true)
-    }
-
-    setDragStart({ x: e.clientX, y: e.clientY })
-  }
-
-  const handleMouseMove = (e) => {
-    if (!isDragging && !isResizing) return
-
-    const deltaX = (e.clientX - dragStart.x) / scale
-    const deltaY = (e.clientY - dragStart.y) / scale
-
-    if (isDragging) {
-      setCropArea((prev) => ({
-        ...prev,
-        x: Math.max(0, Math.min(prev.x + deltaX, canvasSize.width - prev.width)),
-        y: Math.max(0, Math.min(prev.y + deltaY, canvasSize.height - prev.height)),
-      }))
-    } else if (isResizing && resizeHandle) {
-      setCropArea((prev) => {
-        const newArea = { ...prev }
-        const minSize = 20
-
-        if (resizeHandle.includes("e")) {
-          newArea.width = Math.max(minSize, Math.min(prev.width + deltaX, canvasSize.width - prev.x))
-        }
-        if (resizeHandle.includes("w")) {
-          const newWidth = Math.max(minSize, prev.width - deltaX)
-          const widthDiff = prev.width - newWidth
-          newArea.x = Math.max(0, prev.x + widthDiff)
-          newArea.width = newWidth
-        }
-        if (resizeHandle.includes("s")) {
-          newArea.height = Math.max(minSize, Math.min(prev.height + deltaY, canvasSize.height - prev.y))
-        }
-        if (resizeHandle.includes("n")) {
-          const newHeight = Math.max(minSize, prev.height - deltaY)
-          const heightDiff = prev.height - newHeight
-          newArea.y = Math.max(0, prev.y + heightDiff)
-          newArea.height = newHeight
-        }
-
-        return newArea
-      })
-    }
-
-    setDragStart({ x: e.clientX, y: e.clientY })
-  }
-
-  const handleMouseUp = () => {
-    setIsDragging(false)
-    setIsResizing(false)
-    setResizeHandle(null)
-  }
-
-  useEffect(() => {
-    if (isDragging || isResizing) {
-      document.addEventListener("mousemove", handleMouseMove)
-      document.addEventListener("mouseup", handleMouseUp)
-      return () => {
-        document.removeEventListener("mousemove", handleMouseMove)
-        document.removeEventListener("mouseup", handleMouseUp)
-      }
-    }
-  }, [isDragging, isResizing, dragStart])
-
-  const handles = [
-    { name: "nw", cursor: "nwse-resize", style: { top: -6, left: -6 } },
-    { name: "n", cursor: "ns-resize", style: { top: -6, left: "50%", transform: "translateX(-50%)" } },
-    { name: "ne", cursor: "nesw-resize", style: { top: -6, right: -6 } },
-    { name: "e", cursor: "ew-resize", style: { top: "50%", right: -6, transform: "translateY(-50%)" } },
-    { name: "se", cursor: "nwse-resize", style: { bottom: -6, right: -6 } },
-    { name: "s", cursor: "ns-resize", style: { bottom: -6, left: "50%", transform: "translateX(-50%)" } },
-    { name: "sw", cursor: "nesw-resize", style: { bottom: -6, left: -6 } },
-    { name: "w", cursor: "ew-resize", style: { top: "50%", left: -6, transform: "translateY(-50%)" } },
-  ]
-
-  return (
-    <div
-      ref={overlayRef}
-      style={{
-        position: "absolute",
-        top: 0,
-        left: 0,
-        width: "100%",
-        height: "100%",
-        pointerEvents: "auto",
-        zIndex: 50,
-      }}
-    >
-      {/* 遮罩层 */}
-      <svg
-        style={{
-          position: "absolute",
-          top: 0,
-          left: 0,
-          width: "100%",
-          height: "100%",
-          pointerEvents: "none",
-        }}
-      >
-        <defs>
-          <mask id="crop-mask">
-            <rect width="100%" height="100%" fill="white" />
-            <rect x={cropArea.x} y={cropArea.y} width={cropArea.width} height={cropArea.height} fill="black" />
-          </mask>
-        </defs>
-        <rect width="100%" height="100%" fill="rgba(0, 0, 0, 0.5)" mask="url(#crop-mask)" />
-      </svg>
-
-      <div
-        style={{
-          position: "absolute",
-          left: cropArea.x,
-          top: cropArea.y,
-          width: cropArea.width,
-          height: cropArea.height,
-          border: "2px solid #6366f1",
-          cursor: isDragging ? "grabbing" : "grab",
-          boxSizing: "border-box",
-          pointerEvents: "auto",
-        }}
-        onMouseDown={(e) => handleMouseDown(e, null)}
-      >
-        {handles.map((handle) => (
-          <div
-            key={handle.name}
-            style={{
-              position: "absolute",
-              width: 14,
-              height: 14,
-              backgroundColor: "#6366f1",
-              border: "2px solid white",
-              borderRadius: "50%",
-              cursor: handle.cursor,
-              pointerEvents: "auto",
-              ...handle.style,
-            }}
-            onMouseDown={(e) => handleMouseDown(e, handle.name)}
-          />
-        ))}
-      </div>
-
-      {/* 操作按钮 */}
-      <div
-        style={{
-          position: "absolute",
-          bottom: 20,
-          left: "50%",
-          transform: "translateX(-50%)",
-          zIndex: 100,
-          display: "flex",
-          gap: 10,
-        }}
-      >
-        <Button variant="secondary" onClick={onCancel}>
-          取消
-        </Button>
-        <Button onClick={onApply} style={{ backgroundColor: "#10b981", color: "white" }}>
-          应用裁剪
-        </Button>
-      </div>
-    </div>
-  )
-}
-
-export default PuzzleCanvas
+export default React.forwardRef(PuzzleCanvas)
