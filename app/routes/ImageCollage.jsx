@@ -243,83 +243,182 @@ const ImageCollage = () => {
     return () => {};
   }, []);
   
-  // 下载图片 - 增强版，支持高分辨率导出
-  const downloadImage = useCallback(async (scaleFactor = 3) => {
+  // 下载图片 - 优化版，保留原始尺寸和分辨率，不进行压缩处理
+  const downloadImage = useCallback(async () => {
     try {
-      // 先优化画布状态
+      // 先优化画布状态，但不改变原始尺寸
       let canvas = await optimizeCanvasForExport();
       if (!canvas) {
         alert("未找到画布元素");
         return;
       }
       
-      // 临时调整画布大小以提高分辨率
-      const restoreCanvas = resizeCanvasForExport(canvas, scaleFactor);
-      
-      try {
-        // 为了确保最高质量，使用临时画布进行高质量渲染
-        const tempCanvas = document.createElement('canvas');
-        tempCanvas.width = canvas.width;
-        tempCanvas.height = canvas.height;
-        const tempCtx = tempCanvas.getContext('2d', {
-          alpha: true,
-          willReadFrequently: true
+      // 获取原始画布的Fabric.js实例
+      const fabricCanvas = canvas.__fabric;
+      if (fabricCanvas) {
+        // 导出前确保最高质量设置
+        fabricCanvas.forEachObject((obj) => {
+          // 禁用对象缓存以获得最佳图像质量
+          obj.set('objectCaching', false);
+          // 确保最佳的图像过滤质量
+          obj.set('filtering', 'bilinear');
+          obj.set('noScaleCache', true);
+          
+          // 对于图像对象，确保最高质量渲染并使用原始图像尺寸
+          if (obj instanceof fabric.Image) {
+            obj.set('imageSmoothing', true);
+            // 检查是否有保存的原始尺寸信息，并应用到渲染过程
+            const originalWidth = obj.get('originalWidth');
+            const originalHeight = obj.get('originalHeight');
+            
+            // 如果有原始尺寸信息，确保渲染时使用高质量设置
+            if (originalWidth && originalHeight) {
+              obj.set('preserveObjectStacking', true);
+            }
+          }
         });
         
-        // 设置高质量渲染参数
-        tempCtx.imageSmoothingEnabled = true;
-        tempCtx.imageSmoothingQuality = 'high';
+        // 优化Canvas渲染上下文
+        const ctx = fabricCanvas.getContext();
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
         
-        // 绘制原始画布内容到临时画布
-        tempCtx.drawImage(canvas, 0, 0, tempCanvas.width, tempCanvas.height);
-        
-        // 使用toBlob方法获取高质量的图像数据
-        await new Promise((resolve, reject) => {
-          tempCanvas.toBlob(
-            (blob) => {
-              if (blob) {
-                try {
-                  const link = document.createElement("a");
-                  link.href = URL.createObjectURL(blob);
-                  link.download = `puzzle-collage-${scaleFactor}x.png`;
-                  link.click();
-                  
-                  setTimeout(() => {
-                    URL.revokeObjectURL(link.href);
-                  }, 100);
-                  
-                  resolve();
-                } catch (error) {
-                  reject(error);
-                }
-              } else {
-                // 降级方案：使用原始画布的toDataURL
-                console.warn("toBlob失败，使用toDataURL作为后备方案");
-                try {
-                  const dataUrl = canvas.toDataURL('image/png', 1.0);
-                  const link = document.createElement('a');
-                  link.href = dataUrl;
-                  link.download = `puzzle-collage-${scaleFactor}x.png`;
-                  link.click();
-                  resolve();
-                } catch (fallbackError) {
-                  reject(fallbackError);
-                }
-              }
-            },
-            "image/png",
-            1.0
-          );
-        });
-      } finally {
-        // 无论如何都要恢复画布原始尺寸
-        restoreCanvas();
+        // 强制重新渲染以应用高质量设置
+        fabricCanvas.renderAll();
       }
+      
+      // 创建临时画布用于导出以保留原始分辨率
+      const tempCanvas = document.createElement('canvas');
+      const tempCtx = tempCanvas.getContext('2d', {
+        alpha: true,
+        colorSpace: 'display-p3',
+        willReadFrequently: true
+      });
+      
+      if (!tempCtx) {
+        throw new Error("无法创建临时画布上下文");
+      }
+      
+      // 使用原始画布尺寸
+      const exportWidth = canvas.width;
+      const exportHeight = canvas.height;
+      
+      tempCanvas.width = exportWidth;
+      tempCanvas.height = exportHeight;
+      
+      // 设置高质量渲染选项
+      tempCtx.imageSmoothingEnabled = true;
+      tempCtx.imageSmoothingQuality = 'high';
+      
+      // 绘制背景
+      tempCtx.fillStyle = '#ffffff';
+      tempCtx.fillRect(0, 0, exportWidth, exportHeight);
+      
+      // 如果有Fabric.js实例，逐个绘制对象以保持最佳质量
+      if (fabricCanvas) {
+        const originalObjects = fabricCanvas.getObjects();
+        
+        for (const obj of originalObjects) {
+          if (obj instanceof fabric.Image) {
+            // 获取原始图像元素
+            const img = obj.getElement();
+            if (img) {
+              // 尝试获取原始图像尺寸信息
+              const originalWidth = obj.get('originalWidth') || img.naturalWidth;
+              const originalHeight = obj.get('originalHeight') || img.naturalHeight;
+              
+              // 计算显示尺寸
+              const displayWidth = obj.width * obj.scaleX;
+              const displayHeight = obj.height * obj.scaleY;
+              
+              // 使用对象的实际位置和原始图像数据绘制，确保最高质量
+              tempCtx.save();
+              if (obj.angle) {
+                tempCtx.translate(obj.left + displayWidth / 2, obj.top + displayHeight / 2);
+                tempCtx.rotate((obj.angle * Math.PI) / 180);
+                // 使用drawImage的完整参数形式，从原始图像绘制到目标区域
+                tempCtx.drawImage(
+                  img, // 原始图像
+                  0, 0, // 从原始图像的左上角开始
+                  originalWidth, originalHeight, // 使用原始图像尺寸
+                  -displayWidth / 2, // 目标X位置（考虑旋转中心点）
+                  -displayHeight / 2, // 目标Y位置（考虑旋转中心点）
+                  displayWidth, // 目标宽度
+                  displayHeight // 目标高度
+                );
+              } else {
+                // 不旋转时，直接绘制
+                tempCtx.drawImage(
+                  img, // 原始图像
+                  0, 0, // 从原始图像的左上角开始
+                  originalWidth, originalHeight, // 使用原始图像尺寸
+                  obj.left, // 目标X位置
+                  obj.top, // 目标Y位置
+                  displayWidth, // 目标宽度
+                  displayHeight // 目标高度
+                );
+              }
+              tempCtx.restore();
+            }
+          }
+        }
+      } else {
+        // 回退：直接从原始画布复制内容
+        tempCtx.drawImage(canvas, 0, 0, exportWidth, exportHeight);
+      }
+      
+      // 使用toBlob方法获取最高质量的图像数据
+      await new Promise((resolve, reject) => {
+        tempCanvas.toBlob(
+          (blob) => {
+            if (blob) {
+              try {
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement("a");
+                link.href = url;
+                // 使用更详细的文件名
+                const timestamp = new Date().toISOString().slice(0, 19).replace(/[:.]/g, '-');
+                link.download = `puzzle-collage-${exportWidth}x${exportHeight}-${timestamp}.png`;
+                document.body.appendChild(link);
+                link.click();
+                
+                // 清理URL对象以避免内存泄漏
+                setTimeout(() => {
+                  document.body.removeChild(link);
+                  URL.revokeObjectURL(url);
+                }, 100);
+                
+                resolve();
+              } catch (error) {
+                reject(error);
+              }
+            } else {
+              // 降级方案：使用toDataURL
+              console.warn("toBlob失败，使用toDataURL作为后备方案");
+              try {
+                const dataUrl = tempCanvas.toDataURL('image/png', 1.0);
+                const link = document.createElement('a');
+                link.href = dataUrl;
+                const timestamp = new Date().toISOString().slice(0, 19).replace(/[:.]/g, '-');
+                link.download = `puzzle-collage-${exportWidth}x${exportHeight}-${timestamp}.png`;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                resolve();
+              } catch (fallbackError) {
+                reject(fallbackError);
+              }
+            }
+          },
+          "image/png",
+          1.0  // 确保最高质量参数
+        );
+      });
     } catch (error) {
       console.error("下载图片失败:", error);
       alert("下载图片失败，请重试");
     }
-  }, [optimizeCanvasForExport, resizeCanvasForExport]);
+  }, [optimizeCanvasForExport]);
 
   // 使用useMemo确保selectedImageUrls在依赖项变化时正确更新
   useEffect(() => {
@@ -517,28 +616,14 @@ const ImageCollage = () => {
             {/* 底部按钮 - 添加分辨率选择 */}
             <div className="flex justify-end items-center gap-3 mt-2 p-2">
               <div className="flex items-center gap-2">
-                <span className="text-sm text-gray-700">导出分辨率:</span>
-                <select 
-                id="export-resolution" 
-                defaultValue={"3"} 
-                className="border border-gray-300 rounded-md px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-              >
-                <option value="1">1x (原始大小)</option>
-                <option value="2">2x (标准)</option>
-                <option value="3">3x (推荐)</option>
-                <option value="4">4x (高分辨率)</option>
-                <option value="5">5x (超高分辨率)</option>
-              </select>
+                <span className="text-sm text-gray-700">导出尺寸:</span>
+                <span className="text-sm text-gray-500">{canvasDimensions.width} x {canvasDimensions.height} 像素</span>
               </div>
               <Button variant="secondary" className="whitespace-nowrap" onClick={() => setShowPreviewModal(false)}>
                 关闭
               </Button>
               <Button className="bg-green-500 hover:bg-green-600 text-white whitespace-nowrap" 
-                onClick={() => {
-                  // 获取用户选择的分辨率
-                  const scaleFactor = parseInt(document.getElementById('export-resolution')?.value || '2');
-                  downloadImage(scaleFactor);
-                }}
+                onClick={downloadImage}
               >
                 <Download size={16} className="mr-2" />
                 下载图片

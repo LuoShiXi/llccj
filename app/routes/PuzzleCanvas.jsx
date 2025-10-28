@@ -527,14 +527,19 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20, previewMode = f
       // 先创建占位色块，避免图片加载慢的问题
       const fallbackPiece = createFallbackPiece(piece, canvas)
 
-      console.log(piece.imageUrl)
-      // 使用传入的图片 URL 加载图片
+      // console.log(piece.imageUrl)
+      // 使用传入的图片 URL 加载图片，确保保留原始质量
       fabric.FabricImage.fromURL(piece.imageUrl, {
         crossOrigin: "anonymous",
-        // 图片加载成功前不设置宽高，让 fabric 自动处理
+        // 确保最高质量加载图片
+        quality: 1.0,
+        // 禁用默认的图像平滑，让浏览器使用原生处理
+        imageSmoothingEnabled: true,
+        // 不进行任何自动缩放，保持原始分辨率
+        scaleX: 1,
+        scaleY: 1
       })
         .then((img) => {
-          console.log(img, "llllllllllllllllll")
           if (img && img.getElement()) {
             // 移除占位色块
             if (fallbackPiece) {
@@ -1062,30 +1067,32 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20, previewMode = f
     }
   }
 
-  // 顶层定义 setupPuzzlePiece，所有逻辑都可访问 - 优化版，提高图像质量
+  // 顶层定义 setupPuzzlePiece，所有逻辑都可访问 - 优化版，保留原始分辨率
   function setupPuzzlePiece(fabricObj, piece, canvas) {
     if (!fabricObj || !piece || !canvas) return
 
     if (fabricObj instanceof fabric.FabricImage) {
-      // 关键点：检查是否已有自定义缩放设置
-      // 如果没有（例如新添加的图片），则应用缩放逻辑
-      // 这确保新添加的图片会被适当缩放，不会太大
-      const currentScaleX = fabricObj.get("scaleX") || 0
-      const currentScaleY = fabricObj.get("scaleY") || 0
+      // 关键点：保留原始分辨率，但设置合适的显示缩放
+      // 保存原始图像尺寸信息，用于导出时恢复
+      fabricObj.set({
+        originalWidth: fabricObj.width,
+        originalHeight: fabricObj.height,
+      })
 
-      // 只有当缩放比例尚未设置（等于默认值）时才应用缩放
-      if (currentScaleX === 1 && currentScaleY === 1) {
-        // 缩放，使用 fabric6 API
-        const scaleX = piece.width / fabricObj.width
-        const scaleY = piece.height / fabricObj.height
-        const scale = Math.min(scaleX, scaleY)
-        fabricObj.set({
-          scaleX: scale,
-          scaleY: scale,
-        })
-      }
+      // 计算合适的显示缩放比例，保持图片清晰度
+      // 不再强制缩放到固定的小尺寸，而是基于原始图片大小设置合理的显示比例
+      const targetDisplaySize = 150 // 增大显示尺寸以提高清晰度
+      const scaleX = targetDisplaySize / fabricObj.width
+      const scaleY = targetDisplaySize / fabricObj.height
+      const displayScale = Math.min(1, Math.min(scaleX, scaleY)) // 不放大原图，但可以缩小
 
-      // 优化图像渲染质量设置
+      // 应用显示缩放，但保留原始尺寸信息
+      fabricObj.set({
+        scaleX: displayScale,
+        scaleY: displayScale,
+      })
+
+      // 优化图像渲染质量设置 - 关键提升质量的参数
       fabricObj.set({
         selectable: !previewMode,
         hasControls: !previewMode,
@@ -1093,18 +1100,20 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20, previewMode = f
         lockUniScaling: false,
         lockScalingFlip: true,
         lockRotation: false,
+        // 关键质量优化参数
+        objectCaching: false, // 禁用缓存以获得实时高质量渲染
+        filtering: 'bilinear', // 使用高质量滤波
+        noScaleCache: true, // 确保每次缩放都重新渲染，避免模糊
+        imageSmoothingEnabled: true,
+        imageSmoothingQuality: 'high',
         lockMovementX: previewMode,
         lockMovementY: previewMode,
         borderColor: "#6366f1",
         cornerColor: "#6366f1",
         cornerSize: 8,
         transparentCorners: false,
-        // 优化渲染质量设置
-        objectCaching: false,
-        filtering: 'bilinear',
+        // 额外优化设置
         preserveObjectStacking: true,
-        noScaleCache: true,
-        // 确保在缩放时保持清晰度
         imageSmoothing: true,
         // 额外优化：确保图像比例正确
         clipPath: null, // 确保无裁剪
