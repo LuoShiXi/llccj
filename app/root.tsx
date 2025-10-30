@@ -44,10 +44,23 @@ export function Layout({children}: { children: ReactNode }) {
 }
 
 export default function App() {
-  return <>
-    <GlobalHeader/>
-    <Outlet/>
-  </>
+  return (
+    <div style={{ 
+      display: 'flex', 
+      flexDirection: 'column', 
+      height: '100vh',
+      overflow: 'hidden'
+    }}>
+      <GlobalHeader/>
+      <div style={{ 
+        flex: 1, 
+        overflow: 'auto',
+        scrollBehavior: 'smooth'
+      }}>
+        <Outlet/>
+      </div>
+    </div>
+  )
 }
 
 export function ErrorBoundary({error}: Route.ErrorBoundaryProps) {

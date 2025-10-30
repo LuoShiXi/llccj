@@ -1258,28 +1258,26 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20, previewMode = f
       <GlobalStyles />
       {/* 移除最大宽度限制，使用全屏布局，让容器占满可用空间 */}
       <div className="w-full h-screen flex flex-col" style={{ position: "relative" }}>
-        {!previewMode && (
-          <div className="p-4 bg-white shadow-sm">
-            {/* 画布尺寸比例选择 - 放置在顶部工具栏 */}
-            {!isCropMode && (
-              <div className="flex items-center gap-4">
-                <label htmlFor="aspectRatioSelect" className="text-sm font-medium text-gray-700">
-                  画布比例:
-                </label>
-                <select
-                  id="aspectRatioSelect"
-                  value={aspectRatio}
-                  onChange={(e) => handleAspectRatioChange(e.target.value)}
-                  className="rounded-md border border-gray-300 bg-white py-1.5 px-3 text-base focus:border-blue-500 focus:outline-none focus:ring-blue-500 sm:text-sm"
-                >
-                  {aspectRatioOptions.map((option) => (
-                    <option key={option.key} value={option.key}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
+        {/* 画布比例选择器 - 移回到组件内部 */}
+        {!previewMode && !isCropMode && (
+          <div className="p-4 bg-white border-b border-gray-200">
+            <div className="flex items-center gap-4">
+              <label htmlFor="aspectRatioSelect" className="text-sm font-medium text-gray-700">
+                画布比例:
+              </label>
+              <select
+                id="aspectRatioSelect"
+                value={aspectRatio}
+                onChange={(e) => handleAspectRatioChange(e.target.value)}
+                className="rounded-md border border-gray-300 bg-white py-1.5 px-3 text-base focus:border-blue-500 focus:outline-none focus:ring-blue-500 sm:text-sm"
+              >
+                {aspectRatioOptions.map((option) => (
+                  <option key={option.key} value={option.key}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
         )}
         {/* 支持缩放的画布容器 - 全屏显示，确保严格按比例缩放 */}
