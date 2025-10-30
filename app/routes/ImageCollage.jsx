@@ -26,7 +26,6 @@ const ImageCollage = () => {
   // 画布原始尺寸信息
   const [canvasDimensions, setCanvasDimensions] = useState({ width: 0, height: 0 })
   const puzzleCanvasRef = useRef(null) // Add ref to access PuzzleCanvas export function
-  const [qualityMultiplier, setQualityMultiplier] = useState(2) // Default to 2x quality
 
   // 上传图片处理函数
   const handleImageUpload = useCallback((event) => {
@@ -73,7 +72,7 @@ const ImageCollage = () => {
       return
     }
 
-    // Call the export function from PuzzleCanvas with quality multiplier
+    // Call the export function from PuzzleCanvas
     const dataUrl = puzzleCanvasRef.current.exportHighResImage()
 
     if (!dataUrl) {
@@ -83,10 +82,10 @@ const ImageCollage = () => {
 
     // Create download link
     const link = document.createElement("a")
-    link.download = `puzzle-collage-${qualityMultiplier}x-${Date.now()}.png`
+    link.download = `puzzle-collage-${Date.now()}.png`
     link.href = dataUrl
     link.click()
-  }, [qualityMultiplier])
+  }, [])
 
   return (
     <div className="min-h-screen w-full bg-gradient-to-br from-slate-50 via-blue-50 to-slate-100">
@@ -172,22 +171,6 @@ const ImageCollage = () => {
               <div className="flex flex-col sm:flex-row items-start sm:items-center justify-end gap-4 mb-6">
                 {selectedImageUrls.length > 0 && (
                   <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-                    <div className="flex items-center gap-2 bg-gray-50 rounded-lg px-3 py-2 border border-gray-200">
-                      <label htmlFor="qualitySelect" className="text-sm font-medium text-gray-700 whitespace-nowrap">
-                        导出质量:
-                      </label>
-                      <select
-                        id="qualitySelect"
-                        value={qualityMultiplier}
-                        onChange={(e) => setQualityMultiplier(Number(e.target.value))}
-                        className="text-sm border-0 bg-transparent focus:ring-2 focus:ring-blue-500 rounded px-2 py-1 font-medium text-gray-900 cursor-pointer"
-                      >
-                        <option value={1}>1x (标准)</option>
-                        <option value={2}>2x (高清)</option>
-                        <option value={3}>3x (超清)</option>
-                        <option value={4}>4x (极清)</option>
-                      </select>
-                    </div>
                     <Button
                       onClick={downloadImage}
                       className="bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white shadow-md hover:shadow-lg transition-all duration-200 flex items-center gap-2 px-6"
@@ -217,10 +200,7 @@ const ImageCollage = () => {
                           <span className="text-blue-500 mt-0.5">•</span>
                           <span>双击图片进入裁剪模式，调整显示区域</span>
                         </li>
-                        <li className="flex items-start gap-2">
-                          <span className="text-blue-500 mt-0.5">•</span>
-                          <span>选择导出质量倍数，质量越高图片越清晰但文件越大</span>
-                        </li>
+
                         <li className="flex items-start gap-2">
                           <span className="text-blue-500 mt-0.5">•</span>
                           <span>完成创作后点击"下载作品"保存高质量图片</span>

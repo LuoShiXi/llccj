@@ -64,6 +64,8 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20, previewMode = f
   const [scale, setScale] = useState(1)
   // 保存原始图片数据的引用
   const originalImagesRef = useRef({})
+  // 强制重新加载图片的触发器
+  const [forceReloadImages, setForceReloadImages] = useState(0)
 
   // 设置画布缩放 - 优化版，确保在缩放时保持图像质量
   const setCanvasScale = useCallback((newScale) => {
@@ -169,12 +171,41 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20, previewMode = f
     }
   }
 
-  // 处理比例选择变化
-  const handleAspectRatioChange = (ratio) => {
-    setAspectRatio(ratio)
-    // 重置缩放比例
-    setScale(1)
-  }
+  const handleAspectRatioChange = useCallback((newRatio) => {
+    if (newRatio !== aspectRatio) {
+      setAspectRatio(newRatio)
+      // 重置缩放比例
+      setScale(1)
+      // 重置裁剪模式和选中状态
+      if (isCropMode) {
+        exitCropMode()
+      }
+      setSelectedObj(null)
+      console.log(`[PuzzleCanvas] 切换画布比例为: ${newRatio}`)
+      
+      // 直接重置画布
+      const canvas = fabricCanvasRef.current
+      if (canvas) {
+        // 清除画布
+        canvas.clear()
+        
+        // 更新画布尺寸
+        const newSize = getCanvasSize()
+        canvas.setWidth(newSize.width)
+        canvas.setHeight(newSize.height)
+        
+        // 清空引用
+        loadedImagesRef.current = {}
+        positionedPiecesRef.current = {}
+        
+        // 强制重新渲染
+        canvas.renderAll()
+      }
+      
+      // 触发图片重新加载
+      setForceReloadImages(prev => prev + 1)
+    }
+  }, [aspectRatio, isCropMode])
 
   // 计算合适的缩放比例，确保画布内容完整显示并保持正确比例
   const calculateScale = useCallback(() => {
@@ -472,55 +503,27 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20, previewMode = f
 
   /**
    * 处理图片更新的副作用钩子
-   * 当 images 变化时增量更新画布内容
+   * 当 images 变化或 forceReloadImages 变化时重新加载图片
    */
   useEffect(() => {
     // 确保画布已初始化
-    if (!fabricCanvasRef.current || !canvasRef.current) return
+    if (!fabricCanvasRef.current || !canvasRef.current || images.length === 0) return
 
     const canvas = fabricCanvasRef.current
-
+    
+    // 清空画布上所有内容并重置引用
+    canvas.clear()
+    loadedImagesRef.current = {}
+    positionedPiecesRef.current = {}
+    
     // 只生成一次拼图块数据
     const puzzlePieces = generatePiecesFromImages()
 
-    // 获取当前加载的所有图片ID
-    const loadedImageIds = new Set(Object.keys(loadedImagesRef.current))
+    // 重置完成状态
+    setIsComplete(false)
 
-    // 找出需要移除的图片（已加载但不在当前有效图片列表中）
-    // 对于每个已加载的图片ID，检查是否还在当前的拼图块中
-    const imagesToRemove = [...loadedImageIds].filter((imgId) => !puzzlePieces.some((piece) => piece.imageId === imgId))
-
-    // 移除不再存在的图片
-    imagesToRemove.forEach((imgId) => {
-      const fabricObj = loadedImagesRef.current[imgId]?.fabricObject
-      if (fabricObj) {
-        canvas.remove(fabricObj)
-      }
-      delete loadedImagesRef.current[imgId]
-    })
-
-    // 筛选出需要添加的拼图块（已在拼图块列表中但尚未加载到画布上）
-    const piecesToAdd = puzzlePieces.filter((piece) => !loadedImagesRef.current[piece.imageId])
-
-    // 如果没有图片需要添加，直接返回
-    if (piecesToAdd.length === 0) {
-      setIsComplete(false)
-      canvas.renderAll()
-      return
-    }
-
-    // 遍历需要添加的拼图块数据，创建视觉元素
-    piecesToAdd.forEach((piece) => {
-      // 检查图片是否已有定位信息
-      const hasSavedPosition =
-        positionedPiecesRef.current[piece.imageId] && positionedPiecesRef.current[piece.imageId].hasPositioned
-
-      // 如果图片已有定位信息，则使用保存的位置
-      if (hasSavedPosition) {
-        piece.currentX = positionedPiecesRef.current[piece.imageId].left
-        piece.currentY = positionedPiecesRef.current[piece.imageId].top
-      }
-
+    // 遍历所有拼图块数据，创建视觉元素
+    puzzlePieces.forEach((piece) => {
       // 先创建占位色块，避免图片加载慢的问题
       const fallbackPiece = createFallbackPiece(piece, canvas)
 
@@ -555,9 +558,6 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20, previewMode = f
       img.src = piece.imageUrl
     })
 
-    // 重置完成状态
-    setIsComplete(false)
-
     /**
      * 创建拼图块的占位色块
      * @param {Object} piece - 拼图块数据
@@ -578,9 +578,7 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20, previewMode = f
       // 返回创建的占位色块，以便后续可以移除
       return rect
     }
-
-    // 删除 useEffect 内部的 setupPuzzlePiece 定义，只保留顶层定义
-  }, [images, onComplete])
+  }, [images, onComplete, forceReloadImages])
 
   /**
    * 检查拼图是否完成
