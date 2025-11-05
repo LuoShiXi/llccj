@@ -44,8 +44,10 @@ const GlobalStyles = () => {
  * @param {Array} props.images - 传入的图片数组，用于创建拼图块
  * @param {Function} props.onComplete - 拼图完成时的回调函数
  * @param {number} props.maxImages - 最大支持的图片数量，默认为20
+ * @param {boolean} props.magneticSnapEnabled - 是否启用磁性吸附，默认为true
+ * @param {number} props.magneticSnapDistance - 磁性吸附距离，默认为10
  */
-function PuzzleCanvas({ images = [], onComplete, maxImages = 20, previewMode = false }, ref) {
+function PuzzleCanvas({ images = [], onComplete, maxImages = 20, previewMode = false, magneticSnapEnabled = true, magneticSnapDistance = 10 }, ref) {
   // canvas DOM 元素的引用
   const canvasRef = useRef(null)
   // Fabric.js Canvas 实例的引用
@@ -302,13 +304,13 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20, previewMode = f
         console.warn(`Invalid URL format at index ${index}: ${imageUrl}`, error)
       }
 
-      // 为每个图片创建一个稳定的标识符 - 基于URL和索引
-      // 这样既能区分相同URL的图片，又能在取消选中时重新选中时保持一致
-      const imageId = `${imageUrl}-${index}`
+      // 为每个图片创建一个稳定的标识符 - 只基于URL
+      // 这样在图片顺序变化时，仍然能匹配到之前保存的位置信息
+      const imageId = imageUrl
 
-      // 检查图片是否已有定位信息
-      const hasSavedPosition =
-        positionedPiecesRef.current[imageId] && positionedPiecesRef.current[imageId].hasPositioned
+      // 检查图片是否已有保存的位置信息（不管是否在正确位置）
+      const savedPosition = positionedPiecesRef.current[imageId]
+      const hasSavedPosition = savedPosition && (savedPosition.left !== undefined && savedPosition.top !== undefined)
 
       // 计算画布中心坐标
       const canvasCenterX = Math.round(canvasSize.width / 2 - pieceSize / 2)
@@ -317,12 +319,12 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20, previewMode = f
       // 创建拼图块数据对象并添加到数组中
       puzzlePieces.push({
         id: `piece-${index + 1}`,
-        imageId: imageId, // 使用带索引的URL作为唯一标识
+        imageId: imageId, // 使用URL作为唯一标识
         originalX: positions[index].originalX,
         originalY: positions[index].originalY,
-        // 对于已定位的图片，使用保存的位置
-        currentX: hasSavedPosition ? positionedPiecesRef.current[imageId].left : positions[index].currentX,
-        currentY: hasSavedPosition ? positionedPiecesRef.current[imageId].top : positions[index].currentY,
+        // 对于有保存位置的图片，使用保存的位置；否则使用默认位置
+        currentX: hasSavedPosition ? savedPosition.left : positions[index].currentX,
+        currentY: hasSavedPosition ? savedPosition.top : positions[index].currentY,
         imageUrl: imageUrl,
         width: pieceSize,
         height: pieceSize,
@@ -336,31 +338,145 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20, previewMode = f
   const MIN_DISTANCE = 20
   // 拼图块吸附到正确位置的距离阈值
   const SNAP_DISTANCE = 30
+  // 拖动速度阈值，超过此速度不进行吸附（提高到150px/s，让吸附更频繁触发）
+  const VELOCITY_THRESHOLD = 150
+
+  // 用于跟踪拖动状态
+  const dragStateRef = useRef({
+    lastX: 0,
+    lastY: 0,
+    lastTime: 0,
+    velocity: 0,
+    isSnapped: false,
+  })
+
+  // 用 ref 存储吸附参数，确保实时读取最新值
+  const magneticSnapParamsRef = useRef({
+    enabled: magneticSnapEnabled,
+    distance: magneticSnapDistance,
+  })
+
+  // 监听吸附参数变化，更新 ref（不会触发画布重新初始化）
+  useEffect(() => {
+    magneticSnapParamsRef.current = {
+      enabled: magneticSnapEnabled,
+      distance: magneticSnapDistance,
+    }
+  }, [magneticSnapEnabled, magneticSnapDistance])
 
   /**
-   * 检查移动的对象是否与其他对象发生碰撞
-   * @param {Object} movingObj - 正在移动的 Fabric.js 对象
-   * @returns {boolean} 是否发生碰撞
+   * 计算与其他对象的磁性吸附位置 - 优化版
+   * @param {Object} movingObj - 正在移动的对象
+   * @returns {Object|null} 吸附位置 {left, top, snappedX, snappedY} 或 null
    */
-  const checkCollisionWithFabric = (movingObj) => {
-    if (!fabricCanvasRef.current) return false
+  const calculateMagneticSnap = (movingObj) => {
+    if (!fabricCanvasRef.current) return null
 
     const canvas = fabricCanvasRef.current
     const objects = canvas.getObjects()
 
-    // 更新对象坐标以确保准确的碰撞检测
-    movingObj.setCoords()
+    // 使用 ref 中的最新距离值
+    const snapDistance = magneticSnapParamsRef.current.distance
+
+    const movingBounds = movingObj.getBoundingRect()
+    let snapLeft = movingObj.left
+    let snapTop = movingObj.top
+    let snappedX = false
+    let snappedY = false
+    let minDistanceX = snapDistance
+    let minDistanceY = snapDistance
 
     for (const otherObj of objects) {
-      if (otherObj !== movingObj) {
-        otherObj.setCoords()
-        // 使用 Fabric.js 内置的碰撞检测方法
-        if (movingObj.intersectsWithObject(otherObj)) {
-          return true
+      if (otherObj === movingObj) continue
+
+      const otherBounds = otherObj.getBoundingRect()
+
+      // 水平方向吸附检测
+      const snapOptions = [
+        // 左边对齐左边
+        {
+          distance: Math.abs(movingBounds.left - otherBounds.left),
+          offset: otherBounds.left,
+          type: 'left-to-left'
+        },
+        // 右边对齐右边
+        {
+          distance: Math.abs((movingBounds.left + movingBounds.width) - (otherBounds.left + otherBounds.width)),
+          offset: otherBounds.left + otherBounds.width - movingBounds.width,
+          type: 'right-to-right'
+        },
+        // 右边吸附到左边（相邻）
+        {
+          distance: Math.abs((movingBounds.left + movingBounds.width) - otherBounds.left),
+          offset: otherBounds.left - movingBounds.width,
+          type: 'right-to-left'
+        },
+        // 左边吸附到右边（相邻）
+        {
+          distance: Math.abs(movingBounds.left - (otherBounds.left + otherBounds.width)),
+          offset: otherBounds.left + otherBounds.width,
+          type: 'left-to-right'
+        },
+      ]
+
+      // 垂直方向吸附检测
+      const snapOptionsY = [
+        // 上边对齐上边
+        {
+          distance: Math.abs(movingBounds.top - otherBounds.top),
+          offset: otherBounds.top,
+          type: 'top-to-top'
+        },
+        // 下边对齐下边
+        {
+          distance: Math.abs((movingBounds.top + movingBounds.height) - (otherBounds.top + otherBounds.height)),
+          offset: otherBounds.top + otherBounds.height - movingBounds.height,
+          type: 'bottom-to-bottom'
+        },
+        // 下边吸附到上边（相邻）
+        {
+          distance: Math.abs((movingBounds.top + movingBounds.height) - otherBounds.top),
+          offset: otherBounds.top - movingBounds.height,
+          type: 'bottom-to-top'
+        },
+        // 上边吸附到下边（相邻）
+        {
+          distance: Math.abs(movingBounds.top - (otherBounds.top + otherBounds.height)),
+          offset: otherBounds.top + otherBounds.height,
+          type: 'top-to-bottom'
+        },
+      ]
+
+      // 找最近的水平吸附
+      for (const snap of snapOptions) {
+        if (snap.distance < minDistanceX) {
+          snapLeft = snap.offset
+          minDistanceX = snap.distance
+          snappedX = true
+        }
+      }
+
+      // 找最近的垂直吸附
+      for (const snap of snapOptionsY) {
+        if (snap.distance < minDistanceY) {
+          snapTop = snap.offset
+          minDistanceY = snap.distance
+          snappedY = true
         }
       }
     }
-    return false
+
+    // 如果至少有一个方向吸附成功，返回吸附位置
+    if (snappedX || snappedY) {
+      return {
+        left: snappedX ? snapLeft : movingObj.left,
+        top: snappedY ? snapTop : movingObj.top,
+        snappedX,
+        snappedY
+      }
+    }
+
+    return null
   }
 
   /**
@@ -399,32 +515,61 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20, previewMode = f
     loadedImagesRef.current = {}
     positionedPiecesRef.current = {}
 
-    // 监听拼图块移动中的事件
+    // 初始化拖动状态
+    canvas.on("mouse:down", (e) => {
+      if (e.target) {
+        dragStateRef.current.lastX = e.target.left
+        dragStateRef.current.lastY = e.target.top
+        dragStateRef.current.lastTime = Date.now()
+        dragStateRef.current.velocity = 0
+        dragStateRef.current.isSnapped = false
+      }
+    })
+
+    // 监听拼图块移动中的事件 - 智能磁性吸附
     canvas.on("object:moving", (e) => {
       const obj = e.target
       if (!obj) return
 
       setDraggedPiece(obj)
 
-      // 检查是否与其他对象碰撞
-      if (checkCollisionWithFabric(obj)) {
-        // 恢复到最后有效位置
-        const lastValidLeft = obj.get("lastValidLeft") || obj.left
-        const lastValidTop = obj.get("lastValidTop") || obj.top
+      // 计算拖动速度
+      const currentTime = Date.now()
+      const deltaTime = currentTime - dragStateRef.current.lastTime
 
-        obj.set({
-          left: lastValidLeft,
-          top: lastValidTop,
-          // 移除碰撞时的边框显示
-        })
-      } else {
-        // 更新最后有效位置
-        obj.set("lastValidLeft", obj.left)
-        obj.set("lastValidTop", obj.top)
-        obj.set({
-          stroke: "", // 正常状态无边框
-          strokeWidth: 0,
-        })
+      if (deltaTime > 0) {
+        const deltaX = obj.left - dragStateRef.current.lastX
+        const deltaY = obj.top - dragStateRef.current.lastY
+        const distance = Math.sqrt(deltaX * deltaX + deltaY * deltaY)
+        const velocity = distance / deltaTime * 1000 // 像素/秒
+
+        dragStateRef.current.velocity = velocity
+        dragStateRef.current.lastX = obj.left
+        dragStateRef.current.lastY = obj.top
+        dragStateRef.current.lastTime = currentTime
+
+        // 使用 ref 中的最新参数值
+        const snapEnabled = magneticSnapParamsRef.current.enabled
+
+        // 只在慢速拖动且启用吸附时进行磁性吸附检测
+        if (snapEnabled && velocity < VELOCITY_THRESHOLD) {
+          const snapResult = calculateMagneticSnap(obj)
+
+          if (snapResult) {
+            // 应用吸附位置
+            obj.set({
+              left: snapResult.left,
+              top: snapResult.top,
+            })
+            obj.setCoords()
+            dragStateRef.current.isSnapped = true
+          } else {
+            dragStateRef.current.isSnapped = false
+          }
+        } else {
+          // 快速拖动或未启用吸附时，允许自由移动和重叠
+          dragStateRef.current.isSnapped = false
+        }
       }
 
       canvas.renderAll()
@@ -470,7 +615,18 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20, previewMode = f
         obj.set("stroke", "#15803d") // 正确位置时显示绿色边框
         obj.set("strokeWidth", 2)
       } else {
-        obj.set("stroke", "") // 不在正确位置时无边框
+        // 即使不在正确位置，也保存当前位置
+        positionedPiecesRef.current = {
+          ...positionedPiecesRef.current,
+          [pieceData.imageId]: {
+            left: obj.left,
+            top: obj.top,
+            hasPositioned: false, // 标记为未完成定位，但保存了位置
+          },
+        }
+
+        // 清除边框
+        obj.set("stroke", "")
         obj.set("strokeWidth", 0)
       }
 
@@ -479,6 +635,10 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20, previewMode = f
         loadedImagesRef.current[pieceData.imageId].left = obj.left
         loadedImagesRef.current[pieceData.imageId].top = obj.top
       }
+
+      // 重置拖动状态
+      dragStateRef.current.velocity = 0
+      dragStateRef.current.isSnapped = false
 
       setDraggedPiece(null)
       canvas.renderAll()
@@ -503,33 +663,71 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20, previewMode = f
 
   /**
    * 处理图片更新的副作用钩子
-   * 当 images 变化或 forceReloadImages 变化时重新加载图片
+   * 使用增量更新策略：只添加新图片，删除不存在的图片，保留已有图片的位置
    */
   useEffect(() => {
     // 确保画布已初始化
-    if (!fabricCanvasRef.current || !canvasRef.current || images.length === 0) return
+    if (!fabricCanvasRef.current || !canvasRef.current) {
+      return
+    }
+
+    if (images.length === 0) {
+      fabricCanvasRef.current.clear()
+      loadedImagesRef.current = {}
+      positionedPiecesRef.current = {}
+      return
+    }
 
     const canvas = fabricCanvasRef.current
-    
-    // 清空画布上所有内容并重置引用
-    canvas.clear()
-    loadedImagesRef.current = {}
-    positionedPiecesRef.current = {}
-    
-    // 只生成一次拼图块数据
-    const puzzlePieces = generatePiecesFromImages()
 
-    // 重置完成状态
-    setIsComplete(false)
+    // 使用标志来防止异步操作在组件卸载或依赖变化后继续执行
+    let isCancelled = false
 
-    // 遍历所有拼图块数据，创建视觉元素
-    puzzlePieces.forEach((piece) => {
+    // 获取当前已加载的图片ID集合
+    const currentImageIds = Object.keys(loadedImagesRef.current)
+    const newImageIds = images.map(url => url) // URL 就是 imageId
+
+    // 找出需要删除的图片（在画布上但不在新列表中）
+    const toRemove = currentImageIds.filter(id => !newImageIds.includes(id))
+
+    // 删除不再需要的图片
+    toRemove.forEach(imageId => {
+      const loadedImg = loadedImagesRef.current[imageId]
+      if (loadedImg && loadedImg.fabricObject) {
+        canvas.remove(loadedImg.fabricObject)
+      }
+      delete loadedImagesRef.current[imageId]
+      // 注意：不删除 positionedPiecesRef，以便将来重新添加时恢复位置
+    })
+
+    // 找出需要添加的图片（在新列表中但不在画布上）
+    const toAdd = newImageIds.filter(id => !currentImageIds.includes(id))
+
+    // 如果没有新图片需要添加，直接返回
+    if (toAdd.length === 0) {
+      return
+    }
+
+    // 生成需要添加的拼图块数据
+    const allPieces = generatePiecesFromImages()
+    const piecesToAdd = allPieces.filter(piece => toAdd.includes(piece.imageId))
+
+    // 重置完成状态（如果添加了新图片）
+    if (piecesToAdd.length > 0) {
+      setIsComplete(false)
+    }
+
+    // 遍历需要添加的拼图块，创建视觉元素
+    piecesToAdd.forEach((piece) => {
       // 先创建占位色块，避免图片加载慢的问题
       const fallbackPiece = createFallbackPiece(piece, canvas)
 
       const img = new Image()
       img.crossOrigin = "anonymous"
       img.onload = () => {
+        // 检查是否已取消，防止添加过期的图片
+        if (isCancelled) return
+
         // Store original image data
         originalImagesRef.current[piece.imageId] = {
           image: img,
@@ -540,6 +738,9 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20, previewMode = f
         // Create fabric image from the loaded image
         fabric.FabricImage.fromURL(piece.imageUrl, { crossOrigin: "anonymous" })
           .then((fabricImg) => {
+            // 再次检查是否已取消
+            if (isCancelled) return
+
             if (fabricImg && fabricImg.getElement()) {
               // Remove fallback
               if (fallbackPiece) {
@@ -577,6 +778,11 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20, previewMode = f
       setupPuzzlePiece(rect, piece, canvas)
       // 返回创建的占位色块，以便后续可以移除
       return rect
+    }
+
+    // Cleanup function: 当依赖变化或组件卸载时，取消所有未完成的异步操作
+    return () => {
+      isCancelled = true
     }
   }, [images, onComplete, forceReloadImages])
 
@@ -1089,6 +1295,30 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20, previewMode = f
         scaleY: displayScale,
       })
 
+      // 如果图片没有保存的位置（新添加的图片），则居中显示
+      // 计算实际显示尺寸（缩放后的尺寸）
+      const actualDisplayWidth = fabricObj.width * displayScale
+      const actualDisplayHeight = fabricObj.height * displayScale
+
+      // 获取当前画布尺寸
+      const canvasSize = getCanvasSize()
+
+      // 如果使用的是默认位置（画布中心附近），重新计算精确的居中位置
+      // 检查是否是默认位置：距离画布中心很近（误差在100px以内）
+      const roughCenterX = canvasSize.width / 2
+      const roughCenterY = canvasSize.height / 2
+      const distanceFromCenter = Math.sqrt(
+        Math.pow(piece.currentX - roughCenterX, 2) +
+        Math.pow(piece.currentY - roughCenterY, 2)
+      )
+
+      // 如果是新图片（使用默认位置），则精确居中
+      if (distanceFromCenter < 100) {
+        // 计算真正的居中位置（考虑实际显示尺寸）
+        piece.currentX = Math.round((canvasSize.width - actualDisplayWidth) / 2)
+        piece.currentY = Math.round((canvasSize.height - actualDisplayHeight) / 2)
+      }
+
       // 优化图像渲染质量设置 - 关键提升质量的参数
       fabricObj.set({
         selectable: !previewMode,
@@ -1203,41 +1433,35 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20, previewMode = f
   }
 
   const exportHighResImage = useCallback(() => {
-    console.log("[v6] Using fabric.js native high-quality export implementation")
-    
     try {
       // 获取fabric.js canvas实例
       const canvas = fabricCanvasRef.current
       if (!canvas) {
-        console.error("[v6] Fabric.js canvas not found")
+        console.error("Fabric.js canvas not found")
         return null
       }
-      
-      console.log("[v6] Current canvas dimensions:", canvas.width, "x", canvas.height)
-      
+
       // 导出前关闭所有对象的缓存，防止模糊
       canvas.getObjects().forEach((obj) => {
         if (obj && typeof obj.set === 'function') {
           obj.set('objectCaching', false)
         }
       })
-      
+
       // 强制重新渲染以应用缓存设置
       canvas.renderAll()
-      
+
       // 使用fabric.js的toDataURL方法进行高分辨率导出
-      // 参考用户提供的示例，使用高倍率和高质量设置
       const dataUrl = canvas.toDataURL({
         format: 'png',
-        multiplier: 4, // 倍率设置，4倍分辨率通常能提供很好的清晰度
+        multiplier: 4, // 4倍分辨率
         quality: 1,    // 最高质量
         enableRetinaScaling: true
       })
-      
-      console.log("[v6] Export completed successfully using fabric.js toDataURL")
+
       return dataUrl
     } catch (error) {
-      console.error("[v6] Error during export:", error)
+      console.error("Error during export:", error)
       return null
     }
   }, [])
@@ -1255,7 +1479,7 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20, previewMode = f
     <React.Fragment>
       <GlobalStyles />
       {/* 移除最大宽度限制，使用全屏布局，让容器占满可用空间 */}
-      <div className="w-full h-screen flex flex-col" style={{ position: "relative" }}>
+      <div className="w-full h-full flex flex-col overflow-hidden">
         {/* 画布比例选择器 - 移回到组件内部 */}
         {!previewMode && !isCropMode && (
           <div className="p-4 bg-white border-b border-gray-200">
@@ -1340,3 +1564,4 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20, previewMode = f
 }
 
 export default React.forwardRef(PuzzleCanvas)
+

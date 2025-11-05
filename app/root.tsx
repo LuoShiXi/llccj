@@ -45,17 +45,17 @@ export function Layout({children}: { children: ReactNode }) {
 
 export default function App() {
   return (
-    <div style={{ 
-      display: 'flex', 
-      flexDirection: 'column', 
+    <div style={{
+      display: 'flex',
+      flexDirection: 'column',
       height: '100vh',
       overflow: 'hidden'
     }}>
       <GlobalHeader/>
-      <div style={{ 
-        flex: 1, 
-        overflow: 'auto',
-        scrollBehavior: 'smooth'
+      <div style={{
+        flex: 1,
+        overflow: 'hidden',
+        minHeight: 0
       }}>
         <Outlet/>
       </div>
