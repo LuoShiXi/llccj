@@ -1,13 +1,10 @@
 "use client"
 
-import { useState, useRef, useCallback, useEffect, useMemo } from "react"
+import { useState, useRef, useCallback, useMemo } from "react"
 import PuzzleCanvas from "./PuzzleCanvas"
 import { Button } from "../components/ui/Button"
 import { Card } from "../components/ui/Card"
 import { Plus, Trash2, Download, ImageIcon } from "lucide-react"
-
-// 缓存空数组引用，避免频繁创建新引用
-const EMPTY_ARRAY = []
 
 // 图片拼贴应用，使用PuzzleCanvas组件处理拼图逻辑
 const ImageCollage = () => {
@@ -21,11 +18,6 @@ const ImageCollage = () => {
   const [magneticSnapEnabled, setMagneticSnapEnabled] = useState(true) // 磁性吸附开关
   const [magneticSnapDistance, setMagneticSnapDistance] = useState(10) // 磁性吸附距离
   const fileInputRef = useRef(null) // 文件输入引用
-  const previewContainerRef = useRef(null) // 预览容器引用
-  // 预览图片数据URL
-  const [previewImageUrl, setPreviewImageUrl] = useState("")
-  // 画布原始尺寸信息
-  const [canvasDimensions, setCanvasDimensions] = useState({ width: 0, height: 0 })
   const puzzleCanvasRef = useRef(null) // Add ref to access PuzzleCanvas export function
 
   // 上传图片处理函数
