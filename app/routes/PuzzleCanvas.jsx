@@ -338,8 +338,10 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20, previewMode = f
   const MIN_DISTANCE = 20
   // 拼图块吸附到正确位置的距离阈值
   const SNAP_DISTANCE = 30
-  // 拖动速度阈值，超过此速度不进行吸附（提高到150px/s，让吸附更频繁触发）
-  const VELOCITY_THRESHOLD = 150
+  // 拖动速度阈值，超过此速度不进行吸附（降低到200px/s，更容易触发吸附）
+  const VELOCITY_THRESHOLD = 200
+  // 吸附节流时间（毫秒）- 降低到20ms，提供流畅体验的同时避免过度计算
+  const SNAP_THROTTLE_MS = 20
 
   // 用于跟踪拖动状态
   const dragStateRef = useRef({
@@ -348,6 +350,7 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20, previewMode = f
     lastTime: 0,
     velocity: 0,
     isSnapped: false,
+    lastSnapCheckTime: 0, // 添加上次检查吸附的时间
   })
 
   // 用 ref 存储吸附参数，确保实时读取最新值
@@ -365,7 +368,7 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20, previewMode = f
   }, [magneticSnapEnabled, magneticSnapDistance])
 
   /**
-   * 计算与其他对象的磁性吸附位置 - 优化版
+   * 计算与其他对象的磁性吸附位置 - 修复版，确保真正吸附到边界
    * @param {Object} movingObj - 正在移动的对象
    * @returns {Object|null} 吸附位置 {left, top, snappedX, snappedY} 或 null
    */
@@ -379,6 +382,13 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20, previewMode = f
     const snapDistance = magneticSnapParamsRef.current.distance
 
     const movingBounds = movingObj.getBoundingRect()
+    
+    // 计算当前对象在画布上的实际边界
+    const movingLeft = movingBounds.left
+    const movingRight = movingBounds.left + movingBounds.width
+    const movingTop = movingBounds.top
+    const movingBottom = movingBounds.top + movingBounds.height
+    
     let snapLeft = movingObj.left
     let snapTop = movingObj.top
     let snappedX = false
@@ -386,83 +396,102 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20, previewMode = f
     let minDistanceX = snapDistance
     let minDistanceY = snapDistance
 
+    // 性能优化：只检查附近的对象
+    const maxCheckDistance = snapDistance * 3
+
     for (const otherObj of objects) {
       if (otherObj === movingObj) continue
 
       const otherBounds = otherObj.getBoundingRect()
+      
+      // 计算目标对象的实际边界
+      const otherLeft = otherBounds.left
+      const otherRight = otherBounds.left + otherBounds.width
+      const otherTop = otherBounds.top
+      const otherBottom = otherBounds.top + otherBounds.height
 
-      // 水平方向吸附检测
-      const snapOptions = [
-        // 左边对齐左边
-        {
-          distance: Math.abs(movingBounds.left - otherBounds.left),
-          offset: otherBounds.left,
-          type: 'left-to-left'
-        },
-        // 右边对齐右边
-        {
-          distance: Math.abs((movingBounds.left + movingBounds.width) - (otherBounds.left + otherBounds.width)),
-          offset: otherBounds.left + otherBounds.width - movingBounds.width,
-          type: 'right-to-right'
-        },
-        // 右边吸附到左边（相邻）
-        {
-          distance: Math.abs((movingBounds.left + movingBounds.width) - otherBounds.left),
-          offset: otherBounds.left - movingBounds.width,
-          type: 'right-to-left'
-        },
-        // 左边吸附到右边（相邻）
-        {
-          distance: Math.abs(movingBounds.left - (otherBounds.left + otherBounds.width)),
-          offset: otherBounds.left + otherBounds.width,
-          type: 'left-to-right'
-        },
-      ]
-
-      // 垂直方向吸附检测
-      const snapOptionsY = [
-        // 上边对齐上边
-        {
-          distance: Math.abs(movingBounds.top - otherBounds.top),
-          offset: otherBounds.top,
-          type: 'top-to-top'
-        },
-        // 下边对齐下边
-        {
-          distance: Math.abs((movingBounds.top + movingBounds.height) - (otherBounds.top + otherBounds.height)),
-          offset: otherBounds.top + otherBounds.height - movingBounds.height,
-          type: 'bottom-to-bottom'
-        },
-        // 下边吸附到上边（相邻）
-        {
-          distance: Math.abs((movingBounds.top + movingBounds.height) - otherBounds.top),
-          offset: otherBounds.top - movingBounds.height,
-          type: 'bottom-to-top'
-        },
-        // 上边吸附到下边（相邻）
-        {
-          distance: Math.abs(movingBounds.top - (otherBounds.top + otherBounds.height)),
-          offset: otherBounds.top + otherBounds.height,
-          type: 'top-to-bottom'
-        },
-      ]
-
-      // 找最近的水平吸附
-      for (const snap of snapOptions) {
-        if (snap.distance < minDistanceX) {
-          snapLeft = snap.offset
-          minDistanceX = snap.distance
-          snappedX = true
-        }
+      // 快速距离检测
+      const centerDistanceX = Math.abs((movingLeft + movingRight) / 2 - (otherLeft + otherRight) / 2)
+      const centerDistanceY = Math.abs((movingTop + movingBottom) / 2 - (otherTop + otherBottom) / 2)
+      
+      if (centerDistanceX > maxCheckDistance + movingBounds.width && 
+          centerDistanceY > maxCheckDistance + movingBounds.height) {
+        continue
       }
 
-      // 找最近的垂直吸附
-      for (const snap of snapOptionsY) {
-        if (snap.distance < minDistanceY) {
-          snapTop = snap.offset
-          minDistanceY = snap.distance
-          snappedY = true
-        }
+      // 水平方向吸附检测
+      // 1. 左边对齐左边
+      const leftToLeft = Math.abs(movingLeft - otherLeft)
+      if (leftToLeft < minDistanceX) {
+        // 计算需要移动到的left值（考虑边界rect和对象left的偏移）
+        const offsetX = movingLeft - movingObj.left
+        snapLeft = otherLeft - offsetX
+        minDistanceX = leftToLeft
+        snappedX = true
+      }
+      
+      // 2. 右边对齐右边
+      const rightToRight = Math.abs(movingRight - otherRight)
+      if (rightToRight < minDistanceX) {
+        const offsetX = movingLeft - movingObj.left
+        snapLeft = otherRight - movingBounds.width - offsetX
+        minDistanceX = rightToRight
+        snappedX = true
+      }
+      
+      // 3. 右边吸附到左边（紧贴）
+      const rightToLeft = Math.abs(movingRight - otherLeft)
+      if (rightToLeft < minDistanceX) {
+        const offsetX = movingLeft - movingObj.left
+        snapLeft = otherLeft - movingBounds.width - offsetX
+        minDistanceX = rightToLeft
+        snappedX = true
+      }
+      
+      // 4. 左边吸附到右边（紧贴）
+      const leftToRight = Math.abs(movingLeft - otherRight)
+      if (leftToRight < minDistanceX) {
+        const offsetX = movingLeft - movingObj.left
+        snapLeft = otherRight - offsetX
+        minDistanceX = leftToRight
+        snappedX = true
+      }
+
+      // 垂直方向吸附检测
+      // 1. 上边对齐上边
+      const topToTop = Math.abs(movingTop - otherTop)
+      if (topToTop < minDistanceY) {
+        const offsetY = movingTop - movingObj.top
+        snapTop = otherTop - offsetY
+        minDistanceY = topToTop
+        snappedY = true
+      }
+      
+      // 2. 下边对齐下边
+      const bottomToBottom = Math.abs(movingBottom - otherBottom)
+      if (bottomToBottom < minDistanceY) {
+        const offsetY = movingTop - movingObj.top
+        snapTop = otherBottom - movingBounds.height - offsetY
+        minDistanceY = bottomToBottom
+        snappedY = true
+      }
+      
+      // 3. 下边吸附到上边（紧贴）
+      const bottomToTop = Math.abs(movingBottom - otherTop)
+      if (bottomToTop < minDistanceY) {
+        const offsetY = movingTop - movingObj.top
+        snapTop = otherTop - movingBounds.height - offsetY
+        minDistanceY = bottomToTop
+        snappedY = true
+      }
+      
+      // 4. 上边吸附到下边（紧贴）
+      const topToBottom = Math.abs(movingTop - otherBottom)
+      if (topToBottom < minDistanceY) {
+        const offsetY = movingTop - movingObj.top
+        snapTop = otherBottom - offsetY
+        minDistanceY = topToBottom
+        snappedY = true
       }
     }
 
@@ -526,7 +555,7 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20, previewMode = f
       }
     })
 
-    // 监听拼图块移动中的事件 - 智能磁性吸附
+    // 监听拼图块移动中的事件 - 智能磁性吸附（节流优化版）
     canvas.on("object:moving", (e) => {
       const obj = e.target
       if (!obj) return
@@ -551,12 +580,17 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20, previewMode = f
         // 使用 ref 中的最新参数值
         const snapEnabled = magneticSnapParamsRef.current.enabled
 
+        // 性能优化：节流吸附检测，使用SNAP_THROTTLE_MS控制频率
+        const timeSinceLastSnapCheck = currentTime - dragStateRef.current.lastSnapCheckTime
+        const shouldCheckSnap = timeSinceLastSnapCheck > SNAP_THROTTLE_MS
+
         // 只在慢速拖动且启用吸附时进行磁性吸附检测
-        if (snapEnabled && velocity < VELOCITY_THRESHOLD) {
+        if (snapEnabled && velocity < VELOCITY_THRESHOLD && shouldCheckSnap) {
+          dragStateRef.current.lastSnapCheckTime = currentTime
           const snapResult = calculateMagneticSnap(obj)
 
           if (snapResult) {
-            // 应用吸附位置
+            // 直接应用吸附位置，确保图片真正贴合到边界
             obj.set({
               left: snapResult.left,
               top: snapResult.top,
@@ -566,7 +600,7 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20, previewMode = f
           } else {
             dragStateRef.current.isSnapped = false
           }
-        } else {
+        } else if (!snapEnabled || velocity >= VELOCITY_THRESHOLD) {
           // 快速拖动或未启用吸附时，允许自由移动和重叠
           dragStateRef.current.isSnapped = false
         }
