@@ -85,7 +85,6 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20, previewMode = f
     const maxImages = 20
     const pieceSize = 150 // 增大拼图块尺寸以提高图片质量
     const gap = 10
-    // const baseSize = 1200 // 增大基础尺寸以适应更大的拼图块
 
     // 计算网格大小
     const gridSize = Math.ceil(Math.sqrt(maxImages))
@@ -94,19 +93,19 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20, previewMode = f
     const minWidth = gridSize * (pieceSize + gap) + 100 // +100 为边距
     const minHeight = gridSize * (pieceSize + gap) + 100
 
-    // 基于视口和比例计算最大允许尺寸
-    const viewportWidth = window.innerWidth * 0.8 // 使用视口宽度的80%
-    const viewportHeight = window.innerHeight * 0.7 // 使用视口高度的70%
+    // 扩大可用空间 - 使用更大比例的视口空间，并增加最大尺寸限制
+    const viewportWidth = window.innerWidth * 0.95 // 从80%提升到95%
+    const viewportHeight = window.innerHeight * 0.85 // 从70%提升到85%
 
-    // 根据选择的比例计算实际尺寸，确保严格按照所选比例
+    // 根据选择的比例计算实际尺寸，大幅提高最大尺寸限制
     switch (aspectRatio) {
       case "1:1":
-        // 正方形 - 严格1:1比例
-        const squareSize = Math.min(Math.max(minWidth, minHeight), Math.min(viewportWidth, viewportHeight), 900)
+        // 正方形 - 严格1:1比例，最大尺寸从900提升到2400
+        const squareSize = Math.min(Math.max(minWidth, minHeight), Math.min(viewportWidth, viewportHeight), 2400)
         return { width: squareSize, height: squareSize }
       case "16:9":
-        // 宽屏 - 严格16:9比例
-        const targetWidth16x9 = Math.min(viewportWidth, 1200)
+        // 宽屏 - 严格16:9比例，最大宽度从1200提升到3200
+        const targetWidth16x9 = Math.min(viewportWidth, 3200)
         const targetHeight16x9 = Math.round((targetWidth16x9 * 9) / 16)
         // 确保高度足够显示所有拼图
         if (targetHeight16x9 < minHeight) {
@@ -114,8 +113,8 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20, previewMode = f
         }
         return { width: targetWidth16x9, height: targetHeight16x9 }
       case "4:3":
-        // 标准屏 - 严格4:3比例
-        const targetWidth4x3 = Math.min(viewportWidth, 1000)
+        // 标准屏 - 严格4:3比例，最大宽度从1000提升到2800
+        const targetWidth4x3 = Math.min(viewportWidth, 2800)
         const targetHeight4x3 = Math.round((targetWidth4x3 * 3) / 4)
         // 确保高度足够显示所有拼图
         if (targetHeight4x3 < minHeight) {
@@ -123,8 +122,8 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20, previewMode = f
         }
         return { width: targetWidth4x3, height: targetHeight4x3 }
       case "9:16":
-        // 竖屏 - 严格9:16比例
-        const targetHeight9x16 = Math.min(viewportHeight, 1200)
+        // 竖屏 - 严格9:16比例，最大高度从1200提升到3200
+        const targetHeight9x16 = Math.min(viewportHeight, 3200)
         const targetWidth9x16 = Math.round((targetHeight9x16 * 9) / 16)
         // 确保宽度足够显示所有拼图
         if (targetWidth9x16 < minWidth) {
@@ -132,8 +131,8 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20, previewMode = f
         }
         return { width: targetWidth9x16, height: targetHeight9x16 }
       default:
-        // 默认使用正方形
-        const defaultSize = Math.min(Math.max(minWidth, minHeight), Math.min(viewportWidth, viewportHeight), 900)
+        // 默认使用正方形，最大尺寸2400
+        const defaultSize = Math.min(Math.max(minWidth, minHeight), Math.min(viewportWidth, viewportHeight), 2400)
         return { width: defaultSize, height: defaultSize }
     }
   }
