@@ -54,7 +54,7 @@ export default function App() {
       <GlobalHeader/>
       <div style={{
         flex: 1,
-        overflow: 'hidden',
+        overflow: 'auto',
         minHeight: 0
       }}>
         <Outlet/>

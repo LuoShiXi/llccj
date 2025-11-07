@@ -3,7 +3,6 @@
 // 导入必要的 React 钩子、Fabric.js 库、UI 组件和图标
 import React, { useState, useRef, useEffect, useCallback, useImperativeHandle } from "react"
 import * as fabric from "fabric"
-import CropOverlay from "./CropOverlay"
 
 // 全局样式组件，使用标准的React样式方法
 const GlobalStyles = () => {
@@ -43,11 +42,12 @@ const GlobalStyles = () => {
  * @param {Object} props - 组件属性
  * @param {Array} props.images - 传入的图片数组，用于创建拼图块
  * @param {Function} props.onComplete - 拼图完成时的回调函数
+ * @param {Function} props.onImageDoubleClick - 图片双击回调函数
  * @param {number} props.maxImages - 最大支持的图片数量，默认为20
  * @param {boolean} props.magneticSnapEnabled - 是否启用磁性吸附，默认为true
  * @param {number} props.magneticSnapDistance - 磁性吸附距离，默认为10
  */
-function PuzzleCanvas({ images = [], onComplete, maxImages = 20, previewMode = false, magneticSnapEnabled = true, magneticSnapDistance = 10 }, ref) {
+function PuzzleCanvas({ images = [], onComplete, onImageDoubleClick, maxImages = 20, previewMode = false, magneticSnapEnabled = true, magneticSnapDistance = 10 }, ref) {
   // canvas DOM 元素的引用
   const canvasRef = useRef(null)
   // Fabric.js Canvas 实例的引用
@@ -62,12 +62,6 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20, previewMode = f
   const [scale, setScale] = useState(1)
   // 强制重新加载图片的触发器
   const [forceReloadImages, setForceReloadImages] = useState(0)
-  // 裁剪功能相关状态
-  const [isCropMode, setIsCropMode] = useState(false)
-  const [cropTarget, setCropTarget] = useState(null)
-  const [cropArea, setCropArea] = useState({ x: 0, y: 0, width: 0, height: 0 })
-  // 新增:选中图片对象和操作按钮位置
-  const [selectedObj, setSelectedObj] = useState(null)
 
   // 颜色数组，用于生成拼图块的占位颜色
   const colors = ["#3b82f6", "#ef4444", "#10b981", "#f59e0b", "#8b5cf6", "#ec4899", "#14b8a6", "#6366f1"]
@@ -220,13 +214,6 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20, previewMode = f
         
         console.log(`[PuzzleCanvas] positionedPiecesRef 当前内容:`, Object.keys(positionedPiecesRef.current))
         
-        // 重置裁剪模式和选中状态
-        if (isCropMode) {
-          setIsCropMode(false)
-          setCropTarget(null)
-        }
-        setSelectedObj(null)
-        
         // 清除画布（但保留了位置引用）
         canvas.clear()
         
@@ -260,7 +247,7 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20, previewMode = f
         setScale(1)
       }
     }
-  }, [aspectRatio, isCropMode])
+  }, [aspectRatio])
 
   // 计算合适的缩放比例，确保画布内容完整显示并保持正确比例
   const calculateScale = useCallback(() => {
@@ -392,6 +379,7 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20, previewMode = f
       puzzlePieces.push({
         id: `piece-${index + 1}`,
         imageId: imageId, // 使用URL作为唯一标识
+        imageIndex: index, // 保存在 images 数组中的索引
         originalX: positions[index].originalX,
         originalY: positions[index].originalY,
         currentX: finalX,
@@ -568,7 +556,7 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20, previewMode = f
       preserveObjectStacking: true,
       // 提高图像渲染质量
       enableRetinaScaling: true,
-      // 禁用自动裁剪以保持图像完整性
+      // 保持图像完整性
       clipToCanvas: false,
       // 提高渲染质量的关键设置
       statefulCache: false,
@@ -937,251 +925,6 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20, previewMode = f
     }
   }
 
-  // 简化选中事件监听，仅处理选择清除
-  useEffect(() => {
-    const canvas = fabricCanvasRef.current
-    if (!canvas) return
-    const handleCleared = () => {
-      setSelectedObj(null)
-    }
-    canvas.on("selection:cleared", handleCleared)
-    return () => {
-      canvas.off("selection:cleared", handleCleared)
-    }
-  }, [])
-
-  // 切换裁剪模式
-  const toggleCropMode = (fabricObj) => {
-    if (!fabricObj || !(fabricObj instanceof fabric.FabricImage)) return
-
-    if (isCropMode && cropTarget === fabricObj) {
-      exitCropMode()
-      return
-    }
-
-    if (isCropMode) {
-      exitCropMode()
-    }
-
-    const canvas = fabricCanvasRef.current
-    if (canvas) {
-      canvas.selection = false
-      canvas.forEachObject((obj) => {
-        obj.selectable = false
-        obj.evented = false
-        obj.hasControls = false
-        obj.hasBorders = false
-      })
-      canvas.discardActiveObject()
-      canvas.renderAll()
-    }
-
-    setCropTarget(fabricObj)
-    setIsCropMode(true)
-
-    // Get bounding rect and set crop area
-    const boundingRect = fabricObj.getBoundingRect(true, true)
-
-    setCropArea({
-      x: boundingRect.left,
-      y: boundingRect.top,
-      width: boundingRect.width,
-      height: boundingRect.height,
-    })
-  }
-
-  // 退出裁剪模式
-  const exitCropMode = () => {
-    setIsCropMode(false)
-    setCropTarget(null)
-
-    const canvas = fabricCanvasRef.current
-    if (canvas) {
-      canvas.selection = true
-      canvas.forEachObject((obj) => {
-        obj.selectable = true
-        obj.evented = true
-        obj.hasControls = true
-        obj.hasBorders = true
-      })
-      canvas.renderAll()
-    }
-  }
-
-  // 取消裁剪 - 不应用更改
-  const cancelCrop = () => {
-    exitCropMode()
-  }
-
-  // 应用裁剪 - 优化版，提高裁剪后图片清晰度
-  const applyCrop = async () => {
-    if (!isCropMode || !cropTarget) return
-
-    try {
-      const imgSrc = cropTarget.getSrc()
-      if (!imgSrc) return
-
-      const tempImg = new Image()
-      tempImg.crossOrigin = "anonymous"
-
-      await new Promise((resolve, reject) => {
-        tempImg.onload = resolve
-        tempImg.onerror = reject
-        tempImg.src = imgSrc
-      })
-
-      const imgBoundingRect = cropTarget.getBoundingRect(true, true)
-
-      const relativeX = cropArea.x - imgBoundingRect.left
-      const relativeY = cropArea.y - imgBoundingRect.top
-
-      // 计算原始缩放比例
-      const scaleToOriginal = tempImg.naturalWidth / imgBoundingRect.width
-
-      // 计算裁剪区域在原始图像中的坐标和尺寸
-      const cropX = relativeX * scaleToOriginal
-      const cropY = relativeY * scaleToOriginal
-      const cropW = cropArea.width * scaleToOriginal
-      const cropH = cropArea.height * scaleToOriginal
-
-      // 边界检查，确保不超出原始图像范围
-      const safeCropX = Math.max(0, Math.floor(cropX))
-      const safeCropY = Math.max(0, Math.floor(cropY))
-      const safeCropW = Math.min(tempImg.naturalWidth - safeCropX, Math.max(1, Math.ceil(cropW)))
-      const safeCropH = Math.min(tempImg.naturalHeight - safeCropY, Math.max(1, Math.ceil(cropH)))
-
-      // 创建裁剪画布 - 使用OffscreenCanvas以获得更好性能和质量
-      const cropCanvas = document.createElement("canvas")
-      cropCanvas.width = safeCropW
-      cropCanvas.height = safeCropH
-
-      // 获取2D上下文，设置最佳质量参数
-      const cropCtx = cropCanvas.getContext("2d", {
-        alpha: true,
-        willReadFrequently: false,
-        desynchronized: false,
-      })
-      if (!cropCtx) return
-
-      // Set high-quality rendering
-      cropCtx.imageSmoothingEnabled = true
-      cropCtx.imageSmoothingQuality = "high"
-
-      // 执行高质量裁剪 - 使用原始图像尺寸，避免缩放时的质量损失
-      cropCtx.drawImage(tempImg, safeCropX, safeCropY, safeCropW, safeCropH, 0, 0, safeCropW, safeCropH)
-
-      // 创建Blob对象以获取更高质量的图像数据
-      // 首先尝试使用toBlob方法，如果失败再回退到toDataURL
-      let croppedDataUrl = null
-      try {
-        croppedDataUrl = await new Promise((resolve, reject) => {
-          cropCanvas.toBlob(
-            (blob) => {
-              if (blob) {
-                // 使用FileReader读取Blob为DataURL
-                const reader = new FileReader()
-                reader.onloadend = () => resolve(reader.result)
-                reader.onerror = reject
-                reader.readAsDataURL(blob)
-              } else {
-                resolve(cropCanvas.toDataURL("image/png", 1.0))
-              }
-            },
-            "image/png",
-            1.0, // 最高质量设置
-          )
-        })
-      } catch (error) {
-        // 回退到toDataURL方法
-        console.warn("toBlob方法失败，使用toDataURL回退:", error)
-        croppedDataUrl = cropCanvas.toDataURL("image/png", 1.0)
-      }
-
-      const fabricCanvas = fabricCanvasRef.current
-      if (!fabricCanvas) return
-
-      const originalPieceData = cropTarget.get("pieceData")
-
-      const left = cropArea.x
-      const top = cropArea.y
-
-      // 移除原图片
-      fabricCanvas.remove(cropTarget)
-
-      // 创建新的裁剪后的图片，优化渲染质量
-      fabric.FabricImage.fromURL(croppedDataUrl, {
-        crossOrigin: "anonymous",
-        left,
-        top,
-        originX: "left",
-        originY: "top",
-        // 禁用对象缓存，确保实时高质量渲染
-        objectCaching: false,
-        // 设置高质量渲染选项
-        filtering: "bilinear",
-        preserveObjectStacking: true,
-      })
-        .then((img) => {
-          if (img && img.getElement()) {
-            const targetDisplayWidth = cropArea.width
-            const targetDisplayHeight = cropArea.height
-
-            const croppedNaturalWidth = img.width
-            const croppedNaturalHeight = img.height
-
-            const scaleX = targetDisplayWidth / croppedNaturalWidth
-            const scaleY = targetDisplayHeight / croppedNaturalHeight
-
-            // 优化图片对象的渲染设置
-            img.set({
-              scaleX: scaleX,
-              scaleY: scaleY,
-              // 暂时禁用缓存以获得更高质量
-              objectCaching: false,
-              // 设置高质量渲染选项
-              filtering: "bilinear",
-              preserveObjectStacking: true,
-            })
-
-            const piece = {
-              ...originalPieceData,
-              currentX: left,
-              currentY: top,
-              width: targetDisplayWidth,
-              height: targetDisplayHeight,
-            }
-
-            setupPuzzlePiece(img, piece, fabricCanvas)
-            setSelectedObj(img)
-          }
-
-          setIsCropMode(false)
-          setCropTarget(null)
-
-          if (fabricCanvas) {
-            fabricCanvas.selection = true
-            fabricCanvas.forEachObject((obj) => {
-              obj.selectable = true
-              obj.evented = true
-              obj.hasControls = !previewMode
-              obj.hasBorders = !previewMode
-              // 确保所有对象都使用高质量渲染
-              obj.set("objectCaching", false)
-              obj.set("filtering", "bilinear")
-            })
-            fabricCanvas.renderAll()
-          }
-        })
-        .catch((err) => {
-          console.error("创建裁剪后图片时出错:", err)
-          exitCropMode()
-        })
-    } catch (error) {
-      console.error("裁剪图片时出错:", error)
-      exitCropMode()
-    }
-  }
-
   // 顶层定义 setupPuzzlePiece，所有逻辑都可访问 - 优化版，保留原始分辨率
   function setupPuzzlePiece(fabricObj, piece, canvas) {
     if (!fabricObj || !piece || !canvas) return
@@ -1279,21 +1022,9 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20, previewMode = f
         preserveObjectStacking: true,
         imageSmoothing: true,
         // 额外优化：确保图像比例正确
-        clipPath: null, // 确保无裁剪
+        clipPath: null,
         excludeFromExport: false,
       })
-
-      if (!previewMode) {
-        // 添加双击事件，进入裁剪模式
-        fabricObj.on("mousedblclick", () => {
-          toggleCropMode(fabricObj)
-        })
-
-        // 选中图片时设置为当前选中对象
-        fabricObj.on("selected", () => {
-          setSelectedObj(fabricObj)
-        })
-      }
 
       // 确保图像按照原比例正确显示并提高渲染质量
       const imgElement = fabricObj.getElement()
@@ -1327,7 +1058,7 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20, previewMode = f
       top: piece.currentY,
       selectable: !previewMode,
       cornerStyle: "circle",
-      cornerColor: "#6366f1", // 统一使用裁剪模式相同的颜色
+      cornerColor: "#6366f1",
       cornerSize: 8,
       transparentCorners: false,
       shadow: new fabric.Shadow({
@@ -1352,6 +1083,39 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20, previewMode = f
     fabricObj.set("lastValidLeft", piece.currentX)
     fabricObj.set("lastValidTop", piece.currentY)
     fabricObj.set("pieceData", piece)
+
+    // 添加双击事件监听
+    fabricObj.set("_lastClickTime", 0)
+    fabricObj.on("mousedown", (e) => {
+      const currentTime = new Date().getTime()
+      const lastTime = fabricObj.get("_lastClickTime") || 0
+      const timeDiff = currentTime - lastTime
+      
+      if (timeDiff < 300 && timeDiff > 0) {
+        // 双击检测成功
+        console.log("检测到双击事件")
+        if (onImageDoubleClick) {
+          // 从 pieceData 中获取 imageIndex（更可靠）
+          const pieceData = fabricObj.get("pieceData")
+          if (pieceData && pieceData.imageIndex !== undefined) {
+            console.log("双击画布图片 (使用保存的索引):", pieceData.imageIndex, pieceData.imageId)
+            onImageDoubleClick(pieceData.imageId, pieceData.imageIndex)
+          } else {
+            // 回退方案：从 images 数组查找
+            const imageIndex = images.indexOf(pieceData.imageId)
+            if (imageIndex !== -1) {
+              console.log("双击画布图片 (查找索引):", imageIndex, pieceData.imageId)
+              onImageDoubleClick(pieceData.imageId, imageIndex)
+            } else {
+              console.warn("无法找到图片索引")
+            }
+          }
+        }
+        fabricObj.set("_lastClickTime", 0) // 重置
+      } else {
+        fabricObj.set("_lastClickTime", currentTime)
+      }
+    })
 
     // 保存fabric对象引用到loadedImagesRef中
     loadedImagesRef.current[piece.imageId] = {
@@ -1404,12 +1168,211 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20, previewMode = f
     }
   }, [])
 
+  // 更新图片的方法
+  const updateImage = useCallback((imageIndex, oldImageUrl, newImageUrl, cropInfo) => {
+    const canvas = fabricCanvasRef.current
+    if (!canvas) {
+      console.error("canvas 不存在")
+      return
+    }
+
+    // 使用传入的 oldImageUrl（更可靠，因为可能已经被裁剪过）
+    if (!oldImageUrl) {
+      console.error("oldImageUrl 参数为空, imageIndex:", imageIndex)
+      return
+    }
+
+    console.log("更新图片:", imageIndex, "从", oldImageUrl, "到", newImageUrl)
+    console.log("裁剪信息:", cropInfo)
+
+    // ⭐ 关键修复：立即更新 loadedImagesRef 的 key，防止 useEffect 误判为新图片
+    // 这样即使 images prop 变化触发 useEffect，也不会重复加载
+    const oldLoadedInfo = loadedImagesRef.current[oldImageUrl]
+    if (oldLoadedInfo) {
+      // 先占位新 URL，防止被 useEffect 当作"新图片"加载
+      loadedImagesRef.current[newImageUrl] = {
+        ...oldLoadedInfo,
+        fabricObject: null, // 临时设为 null，后面会更新
+      }
+      delete loadedImagesRef.current[oldImageUrl]
+      console.log("已同步更新 loadedImagesRef key:", oldImageUrl, "->", newImageUrl)
+    }
+
+    // 查找画布上对应的对象
+    const objects = canvas.getObjects()
+    console.log("画布上的对象数量:", objects.length)
+    
+    const targetObj = objects.find(obj => {
+      const pieceData = obj.get("pieceData")
+      if (pieceData) {
+        console.log("检查对象 imageId:", pieceData.imageId, "是否等于", oldImageUrl)
+      }
+      return pieceData && pieceData.imageId === oldImageUrl
+    })
+
+    if (!targetObj) {
+      console.warn("未找到要更新的图片对象, oldImageUrl:", oldImageUrl)
+      console.log("所有对象的 imageId:", objects.map(obj => obj.get("pieceData")?.imageId))
+      return
+    }
+
+    console.log("找到目标对象，准备更新")
+
+    // 保存当前对象的变换信息和其他属性
+    const savedState = {
+      left: targetObj.left,
+      top: targetObj.top,
+      scaleX: targetObj.scaleX,
+      scaleY: targetObj.scaleY,
+      angle: targetObj.angle || 0,
+      originalWidth: targetObj.get("originalWidth"),
+      originalHeight: targetObj.get("originalHeight"),
+    }
+    
+    // 计算当前对象的实际显示尺寸
+    const currentDisplayWidth = savedState.originalWidth * savedState.scaleX
+    const currentDisplayHeight = savedState.originalHeight * savedState.scaleY
+    
+    console.log("原对象显示尺寸:", currentDisplayWidth, "x", currentDisplayHeight)
+
+    const pieceData = targetObj.get("pieceData")
+
+    // 加载新图片
+    fabric.FabricImage.fromURL(newImageUrl, { crossOrigin: "anonymous" })
+      .then((newImg) => {
+        if (!newImg) {
+          console.error("新图片加载失败")
+          return
+        }
+
+        console.log("新图片加载成功，设置属性")
+        console.log("新图片原始尺寸:", newImg.width, "x", newImg.height)
+
+        // 设置原始尺寸信息
+        newImg.set({
+          originalWidth: newImg.width,
+          originalHeight: newImg.height,
+        })
+
+        // 计算新的缩放比例以保持与原对象相同的显示尺寸
+        let newScaleX, newScaleY
+        
+        if (cropInfo && cropInfo.displayWidth && cropInfo.displayHeight) {
+          // 如果有裁剪信息，使用裁剪前的显示尺寸
+          console.log("使用裁剪前的显示尺寸:", cropInfo.displayWidth, "x", cropInfo.displayHeight)
+          newScaleX = cropInfo.displayWidth / newImg.width
+          newScaleY = cropInfo.displayHeight / newImg.height
+        } else {
+          // 否则保持原缩放比例
+          newScaleX = savedState.scaleX
+          newScaleY = savedState.scaleY
+        }
+        
+        console.log("新图片缩放比例:", newScaleX, "x", newScaleY)
+        console.log("新图片将显示为:", newImg.width * newScaleX, "x", newImg.height * newScaleY)
+
+        // 设置与原对象相同的属性
+        newImg.set({
+          left: savedState.left,
+          top: savedState.top,
+          scaleX: newScaleX,
+          scaleY: newScaleY,
+          angle: savedState.angle,
+          selectable: true,
+          hasControls: true,
+          hasBorders: true,
+          lockUniScaling: false,
+          lockScalingFlip: true,
+          lockRotation: false,
+          cornerSize: 10,
+          transparentCorners: false,
+          cornerColor: "#3b82f6",
+          borderColor: "#3b82f6",
+          borderScaleFactor: 2,
+          objectCaching: false,
+          filtering: "bilinear",
+          noScaleCache: true,
+          imageSmoothingEnabled: true,
+          imageSmoothingQuality: "high",
+          cornerStyle: "circle",
+          shadow: new fabric.Shadow({
+            color: "rgba(0,0,0,0.2)",
+            blur: 8,
+            offsetX: 2,
+            offsetY: 2,
+          }),
+        })
+
+        // 更新 pieceData，使用新的 imageId，但保持 imageIndex
+        newImg.set("pieceData", {
+          ...pieceData,
+          imageId: newImageUrl,
+          imageUrl: newImageUrl,
+          imageIndex: imageIndex, // 保持原始索引，这样裁剪后还能再次双击
+        })
+
+        // 添加双击事件监听（与 setupPuzzlePiece 中一样）
+        newImg.set("_lastClickTime", 0)
+        newImg.on("mousedown", (e) => {
+          const currentTime = new Date().getTime()
+          const lastTime = newImg.get("_lastClickTime") || 0
+          const timeDiff = currentTime - lastTime
+          
+          if (timeDiff < 300 && timeDiff > 0) {
+            console.log("检测到双击事件 (更新后的图片)")
+            if (onImageDoubleClick) {
+              // 使用保存的 imageIndex
+              const pieceData = newImg.get("pieceData")
+              if (pieceData && pieceData.imageIndex !== undefined) {
+                console.log("双击画布图片 (使用保存的索引):", pieceData.imageIndex, newImageUrl)
+                onImageDoubleClick(newImageUrl, pieceData.imageIndex)
+              } else {
+                console.warn("无法找到图片索引")
+              }
+            }
+            newImg.set("_lastClickTime", 0)
+          } else {
+            newImg.set("_lastClickTime", currentTime)
+          }
+        })
+
+        // 移除旧对象
+        canvas.remove(targetObj)
+
+        // 添加新对象
+        canvas.add(newImg)
+
+        // 更新 loadedImagesRef（之前已经创建了占位，现在更新 fabricObject）
+        loadedImagesRef.current[newImageUrl] = {
+          fabricObject: newImg,
+          left: savedState.left,
+          top: savedState.top,
+          hasPositioned: oldLoadedInfo?.hasPositioned || false,
+        }
+
+        // 更新 positionedPiecesRef
+        if (positionedPiecesRef.current[oldImageUrl]) {
+          positionedPiecesRef.current[newImageUrl] = {
+            ...positionedPiecesRef.current[oldImageUrl],
+          }
+          delete positionedPiecesRef.current[oldImageUrl]
+        }
+
+        canvas.renderAll()
+        console.log("图片更新完成，渲染画布")
+      })
+      .catch((err) => {
+        console.error("加载新图片失败:", err)
+      })
+  }, [onImageDoubleClick])
+
   useImperativeHandle(
     ref,
     () => ({
       exportHighResImage,
+      updateImage,
     }),
-    [exportHighResImage],
+    [exportHighResImage, updateImage],
   )
 
   // 渲染拼图画布组件
@@ -1419,7 +1382,7 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20, previewMode = f
       {/* 移除最大宽度限制，使用全屏布局，让容器占满可用空间 */}
       <div className="w-full h-full flex flex-col overflow-hidden">
         {/* 画布比例选择器 - 移回到组件内部 */}
-        {!previewMode && !isCropMode && (
+        {!previewMode && (
           <div className="p-4 bg-white border-b border-gray-200">
             <div className="flex items-center gap-4">
               <label htmlFor="aspectRatioSelect" className="text-sm font-medium text-gray-700">
@@ -1443,7 +1406,7 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20, previewMode = f
         {/* 支持缩放的画布容器 - 全屏显示，确保严格按比例缩放 */}
         <div className="flex-1 flex items-center justify-center bg-gray-100 p-2 overflow-auto">
           <div
-            className="puzzle-canvas-container border-2 border-border rounded-lg overflow-hidden bg-gray-50 flex items-center justify-center"
+            className="puzzle-canvas-container rounded-lg overflow-hidden bg-gray-50 flex items-center justify-center"
             style={{
               width: getCanvasSize().width * scale,
               height: getCanvasSize().height * scale,
@@ -1452,6 +1415,8 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20, previewMode = f
               position: "relative",
               transformOrigin: "center",
               transition: "width 0.3s ease, height 0.3s ease",
+              outline: "2px solid hsl(var(--border))",
+              outlineOffset: "0px",
             }}
           >
             <canvas
@@ -1460,40 +1425,9 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20, previewMode = f
               style={{
                 width: "100%",
                 height: "100%",
-                objectFit: "contain",
+                display: "block",
               }}
             />
-            {/* 操作提示：双击图片进入裁剪模式 */}
-            {selectedObj && !isCropMode && !previewMode && (
-              <div
-                style={{
-                  position: "absolute",
-                  bottom: 10,
-                  left: "50%",
-                  transform: "translateX(-50%)",
-                  zIndex: 10,
-                  background: "rgba(255,255,255,0.95)",
-                  borderRadius: 4,
-                  padding: "4px 8px",
-                  fontSize: "12px",
-                  color: "#666",
-                }}
-              >
-                双击图片进入裁剪模式
-              </div>
-            )}
-
-            {/* 裁剪模式下显示裁剪覆盖层 */}
-            {isCropMode && cropTarget && (
-              <CropOverlay
-                cropArea={cropArea}
-                setCropArea={setCropArea}
-                canvasSize={getCanvasSize()}
-                scale={scale}
-                onApply={applyCrop}
-                onCancel={cancelCrop}
-              />
-            )}
           </div>
         </div>
       </div>

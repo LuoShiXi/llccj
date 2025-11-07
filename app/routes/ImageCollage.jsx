@@ -2,6 +2,7 @@
 
 import { useState, useRef, useCallback, useMemo, useEffect } from "react"
 import PuzzleCanvas from "./PuzzleCanvas"
+import ImageCropper from "../components/ImageCropper"
 import { Button } from "../components/ui/Button"
 import { Card } from "../components/ui/Card"
 import { Plus, Trash2, Download, ImageIcon, ChevronLeft, ChevronRight, Settings } from "lucide-react"
@@ -22,6 +23,13 @@ const ImageCollage = () => {
   const [rightPanelOpen, setRightPanelOpen] = useState(true) // 右侧面板展开状态
   const fileInputRef = useRef(null) // 文件输入引用
   const puzzleCanvasRef = useRef(null) // Add ref to access PuzzleCanvas export function
+  
+  // 裁剪器状态
+  const [cropperState, setCropperState] = useState({
+    isOpen: false,
+    imageSrc: null,
+    imageIndex: null,
+  })
   
   // 根据屏幕大小初始化面板状态
   useEffect(() => {
@@ -125,6 +133,59 @@ const ImageCollage = () => {
   // 使用 useCallback 缓存 onComplete 回调，避免每次渲染都创建新函数
   const handlePuzzleComplete = useCallback(() => {
     setPuzzleCompleted(true)
+  }, [])
+
+  // 处理画布上图片双击事件
+  const handleCanvasImageDoubleClick = useCallback((imageSrc, index) => {
+    console.log("双击画布图片:", index, imageSrc)
+    setCropperState({
+      isOpen: true,
+      imageSrc: imageSrc,
+      imageIndex: index,
+    })
+  }, [])
+
+  // 处理裁剪完成
+  const handleCropComplete = useCallback((croppedImageUrl, cropInfo) => {
+    console.log("裁剪完成，更新图片", cropperState, cropInfo)
+    if (cropperState.imageIndex !== null && puzzleCanvasRef.current) {
+      console.log("调用 updateImage:", cropperState.imageIndex, croppedImageUrl)
+      
+      // 更新 selectedImageUrls 数组中的 URL
+      const newUrls = [...selectedImageUrls]
+      newUrls[cropperState.imageIndex] = croppedImageUrl
+      
+      // ⭐ 关键修复：同步更新 images 数组中的 URL，防止添加新图片时被重置
+      // 找到对应的图片 ID
+      const selectedId = selectedImageIds[cropperState.imageIndex]
+      if (selectedId) {
+        console.log("更新 images 数组中的图片 URL, id:", selectedId)
+        setImages(prevImages => 
+          prevImages.map(img => 
+            img.id === selectedId 
+              ? { ...img, url: croppedImageUrl }  // 更新为裁剪后的 URL
+              : img
+          )
+        )
+      }
+      
+      // 调用 PuzzleCanvas 的方法更新图片，传递裁剪信息和原始 imageSrc
+      puzzleCanvasRef.current.updateImage(
+        cropperState.imageIndex, 
+        cropperState.imageSrc, // 原始 URL（可能是 blob 或 data）
+        croppedImageUrl,        // 新 URL（data URL）
+        cropInfo
+      )
+    }
+  }, [cropperState, selectedImageUrls, selectedImageIds])
+
+  // 关闭裁剪器
+  const handleCloseCropper = useCallback(() => {
+    setCropperState({
+      isOpen: false,
+      imageSrc: null,
+      imageIndex: null,
+    })
   }, [])
 
   return (
@@ -264,6 +325,7 @@ const ImageCollage = () => {
               ref={puzzleCanvasRef}
               images={selectedImageUrls}
               onComplete={handlePuzzleComplete}
+              onImageDoubleClick={handleCanvasImageDoubleClick}
               maxImages={maxImages}
               previewMode={false}
               magneticSnapEnabled={magneticSnapEnabled}
@@ -391,7 +453,7 @@ const ImageCollage = () => {
                         </li>
                         <li className="flex items-start gap-1.5">
                           <span className="text-blue-500 mt-0.5">•</span>
-                          <span>双击画布上的图片可进入裁剪模式</span>
+                          <span>双击画布上的图片可以裁剪编辑</span>
                         </li>
                         <li className="flex items-start gap-1.5">
                           <span className="text-blue-500 mt-0.5">•</span>
@@ -441,6 +503,14 @@ const ImageCollage = () => {
           <ChevronLeft size={16} />
         </button>
       )}
+
+      {/* 图片裁剪组件 */}
+      <ImageCropper
+        imageSrc={cropperState.imageSrc}
+        isOpen={cropperState.isOpen}
+        onClose={handleCloseCropper}
+        onCropComplete={handleCropComplete}
+      />
     </div>
   )
 }
