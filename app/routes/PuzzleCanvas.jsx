@@ -52,10 +52,6 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20, previewMode = f
   const canvasRef = useRef(null)
   // Fabric.js Canvas 实例的引用
   const fabricCanvasRef = useRef(null)
-  // 拼图是否完成的状态
-  const [isComplete, setIsComplete] = useState(false)
-  // 当前正在拖动的拼图块
-  const [draggedPiece, setDraggedPiece] = useState(null)
   // 保存已定位图片的位置信息（使用ref避免触发重新渲染）
   const positionedPiecesRef = useRef({})
   // 保存当前所有已加载图片的引用及其位置信息
@@ -64,45 +60,14 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20, previewMode = f
   const [aspectRatio, setAspectRatio] = useState("1:1")
   // 画布缩放比例
   const [scale, setScale] = useState(1)
-  // 保存原始图片数据的引用
-  const originalImagesRef = useRef({})
   // 强制重新加载图片的触发器
   const [forceReloadImages, setForceReloadImages] = useState(0)
-
-  // 设置画布缩放 - 优化版，确保在缩放时保持图像质量
-  const setCanvasScale = useCallback((newScale) => {
-    if (newScale < 0.1) newScale = 0.1
-    if (newScale > 5) newScale = 5
-    setScale(newScale)
-
-    // 确保在缩放后重新渲染并保持高质量
-    const canvas = fabricCanvasRef.current
-    if (canvas) {
-      // 临时禁用对象缓存以获得更好的缩放质量
-      canvas.forEachObject((obj) => {
-        obj.set("objectCaching", false)
-      })
-      canvas.renderAll({ quality: 1.0 })
-
-      // 缩放后恢复缓存状态以保持性能
-      setTimeout(() => {
-        canvas.forEachObject((obj) => {
-          obj.set("objectCaching", false) // 保持禁用缓存以获得更好的质量
-        })
-        canvas.renderAll({ quality: 1.0 })
-      }, 0)
-    }
-  }, [])
   // 裁剪功能相关状态
   const [isCropMode, setIsCropMode] = useState(false)
   const [cropTarget, setCropTarget] = useState(null)
   const [cropArea, setCropArea] = useState({ x: 0, y: 0, width: 0, height: 0 })
-  const cropOverlayRef = useRef(null)
   // 新增:选中图片对象和操作按钮位置
   const [selectedObj, setSelectedObj] = useState(null)
-  // 新增:裁剪弹窗状态
-  const [showCropModal, setShowCropModal] = useState(false)
-  const cropCanvasRef = useRef(null)
 
   // 颜色数组，用于生成拼图块的占位颜色
   const colors = ["#3b82f6", "#ef4444", "#10b981", "#f59e0b", "#8b5cf6", "#ec4899", "#14b8a6", "#6366f1"]
@@ -120,7 +85,7 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20, previewMode = f
     const maxImages = 20
     const pieceSize = 150 // 增大拼图块尺寸以提高图片质量
     const gap = 10
-    const baseSize = 1200 // 增大基础尺寸以适应更大的拼图块
+    // const baseSize = 1200 // 增大基础尺寸以适应更大的拼图块
 
     // 计算网格大小
     const gridSize = Math.ceil(Math.sqrt(maxImages))
@@ -312,9 +277,9 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20, previewMode = f
       const savedPosition = positionedPiecesRef.current[imageId]
       const hasSavedPosition = savedPosition && (savedPosition.left !== undefined && savedPosition.top !== undefined)
 
-      // 计算画布中心坐标
-      const canvasCenterX = Math.round(canvasSize.width / 2 - pieceSize / 2)
-      const canvasCenterY = Math.round(canvasSize.height / 2 - pieceSize / 2)
+      // // 计算画布中心坐标
+      // const canvasCenterX = Math.round(canvasSize.width / 2 - pieceSize / 2)
+      // const canvasCenterY = Math.round(canvasSize.height / 2 - pieceSize / 2)
 
       // 创建拼图块数据对象并添加到数组中
       puzzlePieces.push({
@@ -334,14 +299,10 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20, previewMode = f
     return puzzlePieces
   }, [images, maxImages, colors])
 
-  // 拼图块之间的最小距离（用于碰撞检测）
-  const MIN_DISTANCE = 20
   // 拼图块吸附到正确位置的距离阈值
   const SNAP_DISTANCE = 30
-  // 拖动速度阈值，超过此速度不进行吸附（降低到200px/s，更容易触发吸附）
-  const VELOCITY_THRESHOLD = 200
-  // 吸附节流时间（毫秒）- 降低到20ms，提供流畅体验的同时避免过度计算
-  const SNAP_THROTTLE_MS = 20
+  // 拖动速度阈值，超过此速度不进行吸附（提高到150px/s，让吸附更频繁触发）
+  const VELOCITY_THRESHOLD = 150
 
   // 用于跟踪拖动状态
   const dragStateRef = useRef({
@@ -350,7 +311,6 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20, previewMode = f
     lastTime: 0,
     velocity: 0,
     isSnapped: false,
-    lastSnapCheckTime: 0, // 添加上次检查吸附的时间
   })
 
   // 用 ref 存储吸附参数，确保实时读取最新值
@@ -368,7 +328,7 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20, previewMode = f
   }, [magneticSnapEnabled, magneticSnapDistance])
 
   /**
-   * 计算与其他对象的磁性吸附位置 - 修复版，确保真正吸附到边界
+   * 计算与其他对象的磁性吸附位置 - 优化版
    * @param {Object} movingObj - 正在移动的对象
    * @returns {Object|null} 吸附位置 {left, top, snappedX, snappedY} 或 null
    */
@@ -382,13 +342,6 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20, previewMode = f
     const snapDistance = magneticSnapParamsRef.current.distance
 
     const movingBounds = movingObj.getBoundingRect()
-    
-    // 计算当前对象在画布上的实际边界
-    const movingLeft = movingBounds.left
-    const movingRight = movingBounds.left + movingBounds.width
-    const movingTop = movingBounds.top
-    const movingBottom = movingBounds.top + movingBounds.height
-    
     let snapLeft = movingObj.left
     let snapTop = movingObj.top
     let snappedX = false
@@ -396,102 +349,83 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20, previewMode = f
     let minDistanceX = snapDistance
     let minDistanceY = snapDistance
 
-    // 性能优化：只检查附近的对象
-    const maxCheckDistance = snapDistance * 3
-
     for (const otherObj of objects) {
       if (otherObj === movingObj) continue
 
       const otherBounds = otherObj.getBoundingRect()
-      
-      // 计算目标对象的实际边界
-      const otherLeft = otherBounds.left
-      const otherRight = otherBounds.left + otherBounds.width
-      const otherTop = otherBounds.top
-      const otherBottom = otherBounds.top + otherBounds.height
-
-      // 快速距离检测
-      const centerDistanceX = Math.abs((movingLeft + movingRight) / 2 - (otherLeft + otherRight) / 2)
-      const centerDistanceY = Math.abs((movingTop + movingBottom) / 2 - (otherTop + otherBottom) / 2)
-      
-      if (centerDistanceX > maxCheckDistance + movingBounds.width && 
-          centerDistanceY > maxCheckDistance + movingBounds.height) {
-        continue
-      }
 
       // 水平方向吸附检测
-      // 1. 左边对齐左边
-      const leftToLeft = Math.abs(movingLeft - otherLeft)
-      if (leftToLeft < minDistanceX) {
-        // 计算需要移动到的left值（考虑边界rect和对象left的偏移）
-        const offsetX = movingLeft - movingObj.left
-        snapLeft = otherLeft - offsetX
-        minDistanceX = leftToLeft
-        snappedX = true
-      }
-      
-      // 2. 右边对齐右边
-      const rightToRight = Math.abs(movingRight - otherRight)
-      if (rightToRight < minDistanceX) {
-        const offsetX = movingLeft - movingObj.left
-        snapLeft = otherRight - movingBounds.width - offsetX
-        minDistanceX = rightToRight
-        snappedX = true
-      }
-      
-      // 3. 右边吸附到左边（紧贴）
-      const rightToLeft = Math.abs(movingRight - otherLeft)
-      if (rightToLeft < minDistanceX) {
-        const offsetX = movingLeft - movingObj.left
-        snapLeft = otherLeft - movingBounds.width - offsetX
-        minDistanceX = rightToLeft
-        snappedX = true
-      }
-      
-      // 4. 左边吸附到右边（紧贴）
-      const leftToRight = Math.abs(movingLeft - otherRight)
-      if (leftToRight < minDistanceX) {
-        const offsetX = movingLeft - movingObj.left
-        snapLeft = otherRight - offsetX
-        minDistanceX = leftToRight
-        snappedX = true
-      }
+      const snapOptions = [
+        // 左边对齐左边
+        {
+          distance: Math.abs(movingBounds.left - otherBounds.left),
+          offset: otherBounds.left,
+          type: 'left-to-left'
+        },
+        // 右边对齐右边
+        {
+          distance: Math.abs((movingBounds.left + movingBounds.width) - (otherBounds.left + otherBounds.width)),
+          offset: otherBounds.left + otherBounds.width - movingBounds.width,
+          type: 'right-to-right'
+        },
+        // 右边吸附到左边（相邻）
+        {
+          distance: Math.abs((movingBounds.left + movingBounds.width) - otherBounds.left),
+          offset: otherBounds.left - movingBounds.width,
+          type: 'right-to-left'
+        },
+        // 左边吸附到右边（相邻）
+        {
+          distance: Math.abs(movingBounds.left - (otherBounds.left + otherBounds.width)),
+          offset: otherBounds.left + otherBounds.width,
+          type: 'left-to-right'
+        },
+      ]
 
       // 垂直方向吸附检测
-      // 1. 上边对齐上边
-      const topToTop = Math.abs(movingTop - otherTop)
-      if (topToTop < minDistanceY) {
-        const offsetY = movingTop - movingObj.top
-        snapTop = otherTop - offsetY
-        minDistanceY = topToTop
-        snappedY = true
+      const snapOptionsY = [
+        // 上边对齐上边
+        {
+          distance: Math.abs(movingBounds.top - otherBounds.top),
+          offset: otherBounds.top,
+          type: 'top-to-top'
+        },
+        // 下边对齐下边
+        {
+          distance: Math.abs((movingBounds.top + movingBounds.height) - (otherBounds.top + otherBounds.height)),
+          offset: otherBounds.top + otherBounds.height - movingBounds.height,
+          type: 'bottom-to-bottom'
+        },
+        // 下边吸附到上边（相邻）
+        {
+          distance: Math.abs((movingBounds.top + movingBounds.height) - otherBounds.top),
+          offset: otherBounds.top - movingBounds.height,
+          type: 'bottom-to-top'
+        },
+        // 上边吸附到下边（相邻）
+        {
+          distance: Math.abs(movingBounds.top - (otherBounds.top + otherBounds.height)),
+          offset: otherBounds.top + otherBounds.height,
+          type: 'top-to-bottom'
+        },
+      ]
+
+      // 找最近的水平吸附
+      for (const snap of snapOptions) {
+        if (snap.distance < minDistanceX) {
+          snapLeft = snap.offset
+          minDistanceX = snap.distance
+          snappedX = true
+        }
       }
-      
-      // 2. 下边对齐下边
-      const bottomToBottom = Math.abs(movingBottom - otherBottom)
-      if (bottomToBottom < minDistanceY) {
-        const offsetY = movingTop - movingObj.top
-        snapTop = otherBottom - movingBounds.height - offsetY
-        minDistanceY = bottomToBottom
-        snappedY = true
-      }
-      
-      // 3. 下边吸附到上边（紧贴）
-      const bottomToTop = Math.abs(movingBottom - otherTop)
-      if (bottomToTop < minDistanceY) {
-        const offsetY = movingTop - movingObj.top
-        snapTop = otherTop - movingBounds.height - offsetY
-        minDistanceY = bottomToTop
-        snappedY = true
-      }
-      
-      // 4. 上边吸附到下边（紧贴）
-      const topToBottom = Math.abs(movingTop - otherBottom)
-      if (topToBottom < minDistanceY) {
-        const offsetY = movingTop - movingObj.top
-        snapTop = otherBottom - offsetY
-        minDistanceY = topToBottom
-        snappedY = true
+
+      // 找最近的垂直吸附
+      for (const snap of snapOptionsY) {
+        if (snap.distance < minDistanceY) {
+          snapTop = snap.offset
+          minDistanceY = snap.distance
+          snappedY = true
+        }
       }
     }
 
@@ -555,12 +489,10 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20, previewMode = f
       }
     })
 
-    // 监听拼图块移动中的事件 - 智能磁性吸附（节流优化版）
+    // 监听拼图块移动中的事件 - 智能磁性吸附
     canvas.on("object:moving", (e) => {
       const obj = e.target
       if (!obj) return
-
-      setDraggedPiece(obj)
 
       // 计算拖动速度
       const currentTime = Date.now()
@@ -580,17 +512,12 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20, previewMode = f
         // 使用 ref 中的最新参数值
         const snapEnabled = magneticSnapParamsRef.current.enabled
 
-        // 性能优化：节流吸附检测，使用SNAP_THROTTLE_MS控制频率
-        const timeSinceLastSnapCheck = currentTime - dragStateRef.current.lastSnapCheckTime
-        const shouldCheckSnap = timeSinceLastSnapCheck > SNAP_THROTTLE_MS
-
         // 只在慢速拖动且启用吸附时进行磁性吸附检测
-        if (snapEnabled && velocity < VELOCITY_THRESHOLD && shouldCheckSnap) {
-          dragStateRef.current.lastSnapCheckTime = currentTime
+        if (snapEnabled && velocity < VELOCITY_THRESHOLD) {
           const snapResult = calculateMagneticSnap(obj)
 
           if (snapResult) {
-            // 直接应用吸附位置，确保图片真正贴合到边界
+            // 应用吸附位置
             obj.set({
               left: snapResult.left,
               top: snapResult.top,
@@ -600,7 +527,7 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20, previewMode = f
           } else {
             dragStateRef.current.isSnapped = false
           }
-        } else if (!snapEnabled || velocity >= VELOCITY_THRESHOLD) {
+        } else {
           // 快速拖动或未启用吸附时，允许自由移动和重叠
           dragStateRef.current.isSnapped = false
         }
@@ -674,7 +601,6 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20, previewMode = f
       dragStateRef.current.velocity = 0
       dragStateRef.current.isSnapped = false
 
-      setDraggedPiece(null)
       canvas.renderAll()
     })
 
@@ -746,11 +672,6 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20, previewMode = f
     const allPieces = generatePiecesFromImages()
     const piecesToAdd = allPieces.filter(piece => toAdd.includes(piece.imageId))
 
-    // 重置完成状态（如果添加了新图片）
-    if (piecesToAdd.length > 0) {
-      setIsComplete(false)
-    }
-
     // 遍历需要添加的拼图块，创建视觉元素
     piecesToAdd.forEach((piece) => {
       // 先创建占位色块，避免图片加载慢的问题
@@ -761,13 +682,6 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20, previewMode = f
       img.onload = () => {
         // 检查是否已取消，防止添加过期的图片
         if (isCancelled) return
-
-        // Store original image data
-        originalImagesRef.current[piece.imageId] = {
-          image: img,
-          naturalWidth: img.naturalWidth,
-          naturalHeight: img.naturalHeight,
-        }
 
         // Create fabric image from the loaded image
         fabric.FabricImage.fromURL(piece.imageUrl, { crossOrigin: "anonymous" })
@@ -848,214 +762,10 @@ function PuzzleCanvas({ images = [], onComplete, maxImages = 20, previewMode = f
 
     // 当所有拼图块都位于正确位置时，标记拼图完成
     if (correctPieces === objects.length && objects.length > 0) {
-      setIsComplete(true)
       // 如果提供了 onComplete 回调，调用它
       if (typeof onComplete === "function") {
         onComplete()
       }
-    }
-  }
-
-  // 新增：图片裁剪弹窗逻辑
-  const openCropModal = (fabricObj) => {
-    setCropTarget(fabricObj)
-    setShowCropModal(true)
-  }
-  const handleCropConfirm = async () => {
-    if (!cropTarget || !cropCanvasRef.current) {
-      setShowCropModal(false)
-      return
-    }
-    try {
-      const cropper = cropCanvasRef.current?.cropper
-      if (!cropper) {
-        setShowCropModal(false)
-        return
-      }
-
-      // 使用Cropper.js 2.0.1 API获取准确的裁剪数据
-      // 1. 获取图片源URL
-      const imgSrc = cropTarget.getSrc()
-      if (!imgSrc) {
-        setShowCropModal(false)
-        return
-      }
-
-      // 2. 创建新的Image对象用于绘制
-      const tempImg = new Image()
-      tempImg.crossOrigin = "anonymous"
-
-      // 3. 使用Promise处理图片加载
-      await new Promise((resolve, reject) => {
-        tempImg.onload = resolve
-        tempImg.onerror = reject
-        tempImg.src = imgSrc
-      })
-
-      // 4. 获取裁剪数据 - 添加兼容性处理
-      let cropX = 0,
-        cropY = 0,
-        croppedWidth = 0,
-        croppedHeight = 0
-
-      try {
-        // 优先尝试使用getCropBoxData等API（适用于cropperjs 2.0.1）
-        if (
-          typeof cropper.getCropBoxData === "function" &&
-          typeof cropper.getCanvasData === "function" &&
-          typeof cropper.getImageData === "function"
-        ) {
-          const cropBoxData = cropper.getCropBoxData()
-          const canvasData = cropper.getCanvasData()
-          const imageData = cropper.getImageData()
-
-          // 计算裁剪区域在原始图片中的精确位置和大小
-          const scaleX = imageData.naturalWidth / imageData.width
-          const scaleY = imageData.naturalHeight / imageData.height
-
-          // 计算实际裁剪位置（相对于原始图片）
-          cropX = Math.max(0, Math.floor((cropBoxData.left - canvasData.left - imageData.left) * scaleX))
-          cropY = Math.max(0, Math.floor((cropBoxData.top - canvasData.top - imageData.top) * scaleY))
-          croppedWidth = Math.floor(cropBoxData.width * scaleX)
-          croppedHeight = Math.floor(cropBoxData.height * scaleY)
-        } else {
-          // 回退到之前的方法（getCropperSelection）
-          const selection = cropper.getCropperSelection()
-          if (!selection) {
-            setShowCropModal(false)
-            return
-          }
-
-          const rect = selection.getBoundingClientRect()
-          const sourceWidth = tempImg.naturalWidth
-          const sourceHeight = tempImg.naturalHeight
-
-          const container = document.querySelector(".cropper-container")
-          if (!container) {
-            setShowCropModal(false)
-            return
-          }
-
-          const containerRect = container.getBoundingClientRect()
-          const scaleX = sourceWidth / containerRect.width
-          const scaleY = sourceHeight / containerRect.height
-
-          cropX = Math.max(0, Math.floor((rect.left - containerRect.left) * scaleX))
-          cropY = Math.max(0, Math.floor((rect.top - containerRect.top) * scaleY))
-          croppedWidth = Math.floor(rect.width * scaleX)
-          croppedHeight = Math.floor(rect.height * scaleY)
-        }
-
-        // 确保裁剪尺寸有效
-        if (croppedWidth <= 0 || croppedHeight <= 0) {
-          console.error("无效的裁剪尺寸", croppedWidth, croppedHeight)
-          setShowCropModal(false)
-          return
-        }
-      } catch (error) {
-        console.error("获取裁剪数据时出错", error)
-        setShowCropModal(false)
-        return
-      }
-
-      // 5. 创建新的canvas并绘制裁剪区域
-      const tempCanvas = document.createElement("canvas")
-      const ctx = tempCanvas.getContext("2d")
-      if (!ctx) {
-        setShowCropModal(false)
-        return
-      }
-
-      // 设置canvas尺寸为裁剪区域大小
-      tempCanvas.width = croppedWidth
-      tempCanvas.height = croppedHeight
-
-      // 绘制裁剪区域 - 使用精确计算的裁剪位置和大小
-      ctx.drawImage(
-        tempImg,
-        Math.max(0, Math.floor(cropX)),
-        Math.max(0, Math.floor(cropY)),
-        croppedWidth,
-        croppedHeight,
-        0,
-        0,
-        croppedWidth,
-        croppedHeight,
-      )
-
-      // 获取裁剪后的数据URL
-      const croppedDataUrl = tempCanvas.toDataURL("image/png")
-
-      const canvas = fabricCanvasRef.current
-      if (!canvas) {
-        setShowCropModal(false)
-        return
-      }
-
-      const originalPieceData = cropTarget.get("pieceData")
-      const left = cropTarget.left
-      const top = cropTarget.top
-
-      // 移除原图片
-      canvas.remove(cropTarget)
-
-      // 创建新的裁剪后图片对象
-      fabric.FabricImage.fromURL(croppedDataUrl, {
-        crossOrigin: "anonymous",
-        left,
-        top,
-        originX: "left",
-        originY: "top",
-      })
-        .then((img) => {
-          if (img && img.getElement()) {
-            // 关键修改：保持裁剪前后视觉尺寸一致
-            // 获取裁剪前图片在画布上的实际显示尺寸
-            const originalDisplayWidth = cropTarget.scaleX * cropTarget.width
-            const originalDisplayHeight = cropTarget.scaleY * cropTarget.height
-
-            // 获取裁剪后图片的原始宽高
-            const cropImgNaturalWidth = img.width
-            const cropImgNaturalHeight = img.height
-
-            // 计算裁剪后图片需要的缩放比例，使其视觉尺寸与裁剪前保持一致
-            // 保持宽高比，确保不发生拉伸
-            const scaleFactor = Math.min(
-              originalDisplayWidth / cropImgNaturalWidth,
-              originalDisplayHeight / cropImgNaturalHeight,
-            )
-
-            // 更新拼图块数据，保持原始显示尺寸
-            const piece = {
-              ...originalPieceData,
-              currentX: left,
-              currentY: top,
-              width: originalDisplayWidth,
-              height: originalDisplayHeight,
-            }
-
-            // 按实际裁剪比例缩放，保持原图比例
-            const scaleX = piece.width / croppedWidth
-            const scaleY = piece.height / croppedHeight
-
-            img.set({
-              scaleX: scaleX,
-              scaleY: scaleY,
-            })
-
-            // 设置拼图块并添加到画布
-            setupPuzzlePiece(img, piece, canvas)
-            setSelectedObj(img)
-          }
-          setShowCropModal(false)
-        })
-        .catch((err) => {
-          console.error("创建裁剪后图片时出错:", err)
-          setShowCropModal(false)
-        })
-    } catch (error) {
-      console.error("裁剪图片时出错:", error)
-      setShowCropModal(false)
     }
   }
 
