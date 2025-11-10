@@ -13,8 +13,12 @@ import AspectRatioSelector from "../components/AspectRatioSelector"
  * @param {number} props.maxImages - 最大支持的图片数量，默认为20
  * @param {boolean} props.magneticSnapEnabled - 是否启用磁性吸附，默认为true
  * @param {number} props.magneticSnapDistance - 磁性吸附距离，默认为10
+ * @param {string} props.backgroundColor - 背景颜色值（RGB格式或"transparent"）
+ * @param {string} props.backgroundImage - 背景图片URL
+ * @param {number} props.backgroundImageOpacity - 背景图片透明度（0-1），默认为1
+ * @param {number} props.backgroundImageScale - 背景图片缩放比例（0.1-3），默认为1
  */
-function PuzzleCanvas({ images = [], onImageDoubleClick, maxImages = 20, previewMode = false, magneticSnapEnabled = true, magneticSnapDistance = 10 }, ref) {
+function PuzzleCanvas({ images = [], onImageDoubleClick, maxImages = 20, previewMode = false, magneticSnapEnabled = true, magneticSnapDistance = 10, backgroundColor = "rgb(248, 250, 252)", backgroundImage = null, backgroundImageOpacity = 1, backgroundImageScale = 1 }, ref) {
   // canvas DOM 元素的引用
   const canvasRef = useRef(null)
   // Fabric.js Canvas 实例的引用
@@ -29,6 +33,8 @@ function PuzzleCanvas({ images = [], onImageDoubleClick, maxImages = 20, preview
   const [scale, setScale] = useState(1)
   // 强制重新加载图片的触发器
   const [forceReloadImages, setForceReloadImages] = useState(0)
+  // 背景图片对象引用
+  const backgroundImageRef = useRef(null)
 
   // 可用的画布比例选项
   const aspectRatioOptions = [
@@ -418,10 +424,19 @@ function PuzzleCanvas({ images = [], onImageDoubleClick, maxImages = 20, preview
     // 获取当前画布尺寸并创建画布
     const canvasSize = getCanvasSize()
 
+    // 确定背景颜色
+    let bgColor = backgroundColor
+    if (bgColor === "transparent") {
+      bgColor = null // fabric.js 中 null 表示透明
+    } else if (!bgColor) {
+      bgColor = "#f8fafc"
+    }
+    // 如果是 RGB 格式或其他颜色格式，保持不变
+
     const canvas = new fabric.Canvas(canvasRef.current, {
       width: canvasSize.width,
       height: canvasSize.height,
-      backgroundColor: previewMode ? "transparent" : "#f8fafc", // Changed from #f0f4 to #f8fafc
+      backgroundColor: bgColor,
       selection: !previewMode,
       // 优化渲染设置
       renderOnAddRemove: true,
@@ -442,6 +457,7 @@ function PuzzleCanvas({ images = [], onImageDoubleClick, maxImages = 20, preview
 
     fabricCanvasRef.current = canvas
     loadedImagesRef.current = {}
+    backgroundImageRef.current = null
     // 注意：不在这里清空 positionedPiecesRef，以保留图片位置信息
     // positionedPiecesRef.current = {}
 
@@ -598,6 +614,161 @@ function PuzzleCanvas({ images = [], onImageDoubleClick, maxImages = 20, preview
       window.removeEventListener("resize", handleResize)
     }
   }, [aspectRatio, previewMode])
+
+  // 处理背景图片变化的副作用
+  useEffect(() => {
+    const canvas = fabricCanvasRef.current
+    if (!canvas) return
+
+    // 移除旧的背景图片
+    if (backgroundImageRef.current) {
+      canvas.remove(backgroundImageRef.current)
+      backgroundImageRef.current = null
+    }
+
+    // 如果有新的背景图片，加载并设置为背景
+    if (backgroundImage) {
+      // 先设置背景为透明，这样背景图片才能显示
+      canvas.backgroundColor = null
+      
+      // 获取当前的缩放和透明度值（从闭包中捕获）
+      const currentScale = backgroundImageScale
+      const currentOpacity = backgroundImageOpacity
+      
+      fabric.FabricImage.fromURL(backgroundImage, { crossOrigin: "anonymous" })
+        .then((img) => {
+          if (!img || !canvas) return
+
+          // 设置背景图片尺寸为画布尺寸
+          const canvasSize = getCanvasSize()
+          const baseScaleX = canvasSize.width / img.width
+          const baseScaleY = canvasSize.height / img.height
+          
+          // 关键修改：使用 Math.min 而不是 Math.max
+          // 这样可以确保背景图完整显示在画布内，不会溢出
+          // 如果需要填充整个画布，用户可以通过缩放滑块调整
+          const baseScale = Math.min(baseScaleX, baseScaleY)
+          
+          // 应用用户设置的缩放比例
+          const finalScaleX = baseScale * currentScale
+          const finalScaleY = baseScale * currentScale
+          
+          // 使用画布中心作为背景图的定位点
+          const centerX = canvasSize.width / 2
+          const centerY = canvasSize.height / 2
+
+          img.set({
+            left: centerX,
+            top: centerY,
+            scaleX: finalScaleX,
+            scaleY: finalScaleY,
+            selectable: false,
+            evented: false,
+            excludeFromExport: false,
+            opacity: currentOpacity,
+            originX: 'center',
+            originY: 'center',
+          })
+
+          // 将背景图片添加到画布
+          canvas.add(img)
+          // 使用 sendObjectToBack 将背景图片移动到最底层
+          canvas.sendObjectToBack(img)
+          backgroundImageRef.current = img
+          canvas.renderAll()
+        })
+        .catch((err) => {
+          console.error("Failed to load background image:", err)
+        })
+    } else {
+      // 如果没有背景图片，更新背景颜色
+      let bgColor = backgroundColor
+      if (bgColor === "transparent") {
+        bgColor = null
+      } else if (!bgColor) {
+        bgColor = "#f8fafc"
+      }
+      // 如果是 RGB 格式或其他颜色格式，保持不变
+      canvas.backgroundColor = bgColor
+      canvas.renderAll()
+    }
+  }, [backgroundImage, backgroundColor, aspectRatio])
+
+  // 处理背景图片透明度变化（独立的 useEffect，避免重新加载图片）
+  useEffect(() => {
+    const canvas = fabricCanvasRef.current
+    const bgImg = backgroundImageRef.current
+    
+    if (!canvas || !bgImg || !backgroundImage) return
+
+    // 更新背景图片的透明度
+    bgImg.set({ opacity: backgroundImageOpacity })
+    canvas.renderAll()
+  }, [backgroundImageOpacity, backgroundImage])
+  
+  // 处理背景图片缩放比例变化（独立的 useEffect，避免重新加载图片）
+  useEffect(() => {
+    const canvas = fabricCanvasRef.current
+    const bgImg = backgroundImageRef.current
+    
+    if (!canvas || !bgImg || !backgroundImage) return
+
+    try {
+      // 重新计算缩放后的尺寸和位置
+      const canvasSize = getCanvasSize()
+      const imgWidth = bgImg.width
+      const imgHeight = bgImg.height
+      
+      if (!imgWidth || !imgHeight) {
+        console.warn("Background image dimensions not available")
+        return
+      }
+      
+      const baseScaleX = canvasSize.width / imgWidth
+      const baseScaleY = canvasSize.height / imgHeight
+      
+      // 使用 Math.min 确保背景图不会溢出画布
+      const baseScale = Math.min(baseScaleX, baseScaleY)
+      
+      // 应用用户设置的缩放比例
+      const finalScaleX = baseScale * backgroundImageScale
+      const finalScaleY = baseScale * backgroundImageScale
+      
+      // 使用画布中心作为背景图的定位点
+      const centerX = canvasSize.width / 2
+      const centerY = canvasSize.height / 2
+      
+      // 更新背景图片的缩放和位置
+      bgImg.set({
+        left: centerX,
+        top: centerY,
+        scaleX: finalScaleX,
+        scaleY: finalScaleY,
+        originX: 'center',
+        originY: 'center',
+      })
+      
+      canvas.renderAll()
+    } catch (error) {
+      console.error("Error updating background image scale:", error)
+    }
+  }, [backgroundImageScale, backgroundImage])
+
+  // 处理背景颜色变化的副作用（当没有背景图片时）
+  useEffect(() => {
+    const canvas = fabricCanvasRef.current
+    if (!canvas || backgroundImage) return // 如果有背景图片，不更新背景颜色
+
+    let bgColor = backgroundColor
+    if (bgColor === "transparent") {
+      bgColor = null
+    } else if (!bgColor) {
+      bgColor = "#f8fafc"
+    }
+    // 如果是 RGB 格式或其他颜色格式，保持不变
+    canvas.backgroundColor = bgColor
+    canvas.renderAll()
+  }, [backgroundColor, backgroundImage])
 
   /**
    * 处理图片更新的副作用钩子
@@ -808,6 +979,12 @@ function PuzzleCanvas({ images = [], onImageDoubleClick, maxImages = 20, preview
 
     // 添加到画布并渲染
     canvas.add(fabricObj)
+    
+    // 确保背景图片始终在最底层
+    if (backgroundImageRef.current) {
+      canvas.sendObjectToBack(backgroundImageRef.current)
+    }
+    
     // 强制高质量渲染
     // 禁用抗锯齿以避免模糊效果
     canvas.getContext().imageSmoothingEnabled = true
@@ -824,22 +1001,60 @@ function PuzzleCanvas({ images = [], onImageDoubleClick, maxImages = 20, preview
         return null
       }
 
-      // 导出前关闭所有对象的缓存，防止模糊
+      // 如果有背景图，在导出时统一处理裁剪
+      const bgImg = backgroundImageRef.current
+      if (bgImg) {
+        // 检查背景图是否溢出画布
+        const displayedWidth = bgImg.width * bgImg.scaleX
+        const displayedHeight = bgImg.height * bgImg.scaleY
+        const isOverflowing = displayedWidth > canvas.width || displayedHeight > canvas.height
+        
+        if (isOverflowing) {
+          // 保存画布原始状态
+          const originalCanvasClipPath = canvas.clipPath
+          
+          // 在画布级别设置裁剪区域（精确使用画布尺寸）
+          canvas.clipPath = new fabric.Rect({
+            left: 0,
+            top: 0,
+            width: canvas.width,
+            height: canvas.height,
+            absolutePositioned: true,
+          })
+          
+          canvas.renderAll()
+          
+          // 导出
+          const dataUrl = canvas.toDataURL({
+            format: 'png',
+            multiplier: 4,
+            quality: 1,
+            enableRetinaScaling: true,
+          })
+          
+          // 恢复画布原始状态
+          canvas.clipPath = originalCanvasClipPath
+          canvas.renderAll()
+          
+          return dataUrl
+        }
+      }
+      
+      // 禁用对象缓存以确保导出清晰
       canvas.getObjects().forEach((obj) => {
         if (obj && typeof obj.set === 'function') {
           obj.set('objectCaching', false)
         }
       })
 
-      // 强制重新渲染以应用缓存设置
       canvas.renderAll()
 
-      // 使用fabric.js的toDataURL方法进行高分辨率导出
+      // 导出（统一使用 PNG 格式）
       const dataUrl = canvas.toDataURL({
         format: 'png',
-        multiplier: 4, // 4倍分辨率
-        quality: 1,    // 最高质量
-        enableRetinaScaling: true
+        multiplier: 4,
+        quality: 1,
+        enableRetinaScaling: true,
       })
 
       return dataUrl
@@ -847,7 +1062,7 @@ function PuzzleCanvas({ images = [], onImageDoubleClick, maxImages = 20, preview
       console.error("Error during export:", error)
       return null
     }
-  }, [])
+  }, [backgroundColor, aspectRatio])
 
   // 更新图片的方法
   const updateImage = useCallback((imageIndex, oldImageUrl, newImageUrl, cropInfo) => {
@@ -992,6 +1207,11 @@ function PuzzleCanvas({ images = [], onImageDoubleClick, maxImages = 20, preview
 
         // 添加新对象
         canvas.add(newImg)
+        
+        // 确保背景图片始终在最底层
+        if (backgroundImageRef.current) {
+          canvas.sendObjectToBack(backgroundImageRef.current)
+        }
 
         // 更新 loadedImagesRef（之前已经创建了占位，现在更新 fabricObject）
         loadedImagesRef.current[newImageUrl] = {

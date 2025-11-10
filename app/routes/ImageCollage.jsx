@@ -23,6 +23,11 @@ const ImageCollage = () => {
   const [leftPanelOpen, setLeftPanelOpen] = useState(true) // 左侧面板展开状态
   const [rightPanelOpen, setRightPanelOpen] = useState(true) // 右侧面板展开状态
   const puzzleCanvasRef = useRef(null) // Add ref to access PuzzleCanvas export function
+  // 背景设置状态
+  const [backgroundColor, setBackgroundColor] = useState("rgb(248, 250, 252)") // 背景颜色，默认为浅灰色
+  const [backgroundImage, setBackgroundImage] = useState(null) // 背景图片URL
+  const [backgroundImageOpacity, setBackgroundImageOpacity] = useState(1) // 背景图片透明度，默认为1（不透明）
+  const [backgroundImageScale, setBackgroundImageScale] = useState(1) // 背景图片缩放比例，默认为1（原始大小）
   
   // 裁剪器状态
   const [cropperState, setCropperState] = useState({
@@ -144,7 +149,7 @@ const ImageCollage = () => {
   const handleCropComplete = useCallback((croppedImageUrl, cropInfo) => {
     console.log("裁剪完成，更新图片", cropperState, cropInfo)
     if (cropperState.imageIndex !== null && puzzleCanvasRef.current) {
-      console.log("调用 updateImage:", cropperState.imageIndex, croppedImageUrl)
+      console.log("调用 updateImage:", cropperState.imageIndex)
       
       // 更新 selectedImageUrls 数组中的 URL
       const newUrls = [...selectedImageUrls]
@@ -217,6 +222,10 @@ const ImageCollage = () => {
               previewMode={false}
               magneticSnapEnabled={magneticSnapEnabled}
               magneticSnapDistance={magneticSnapDistance}
+              backgroundColor={backgroundColor}
+              backgroundImage={backgroundImage}
+              backgroundImageOpacity={backgroundImageOpacity}
+              backgroundImageScale={backgroundImageScale}
             />
           </div>
         </Card>
@@ -231,6 +240,14 @@ const ImageCollage = () => {
           onMagneticSnapDistanceChange={setMagneticSnapDistance}
           onDownload={downloadImage}
           selectedImageUrls={selectedImageUrls}
+          backgroundColor={backgroundColor}
+          backgroundImage={backgroundImage}
+          backgroundImageOpacity={backgroundImageOpacity}
+          backgroundImageScale={backgroundImageScale}
+          onBackgroundColorChange={setBackgroundColor}
+          onBackgroundImageChange={setBackgroundImage}
+          onBackgroundImageOpacityChange={setBackgroundImageOpacity}
+          onBackgroundImageScaleChange={setBackgroundImageScale}
         />
       </div>
       
