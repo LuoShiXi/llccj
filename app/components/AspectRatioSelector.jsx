@@ -1,0 +1,46 @@
+"use client"
+
+/**
+ * 画布比例选择器组件
+ * @param {Object} props
+ * @param {string} props.aspectRatio - 当前选择的比例
+ * @param {Function} props.onAspectRatioChange - 比例改变的回调
+ * @param {Array} props.aspectRatioOptions - 可选的比例选项数组
+ * @param {boolean} props.previewMode - 是否为预览模式（预览模式下不显示）
+ */
+export default function AspectRatioSelector({
+  aspectRatio = "1:1",
+  onAspectRatioChange,
+  aspectRatioOptions = [
+    { key: "1:1", label: "1:1 (正方形)" },
+    { key: "16:9", label: "16:9 (宽屏)" },
+    { key: "4:3", label: "4:3 (标准)" },
+    { key: "9:16", label: "9:16 (竖屏)" },
+  ],
+  previewMode = false,
+}) {
+  if (previewMode) return null
+
+  return (
+    <div className="p-4 bg-white border-b border-gray-200">
+      <div className="flex items-center gap-4">
+        <label htmlFor="aspectRatioSelect" className="text-sm font-medium text-gray-700">
+          画布比例:
+        </label>
+        <select
+          id="aspectRatioSelect"
+          value={aspectRatio}
+          onChange={(e) => onAspectRatioChange(e.target.value)}
+          className="rounded-md border border-gray-300 bg-white py-1.5 px-3 text-base focus:border-blue-500 focus:outline-none focus:ring-blue-500 sm:text-sm"
+        >
+          {aspectRatioOptions.map((option) => (
+            <option key={option.key} value={option.key}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+      </div>
+    </div>
+  )
+}
+
