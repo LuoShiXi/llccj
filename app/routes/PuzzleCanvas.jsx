@@ -1086,7 +1086,7 @@ function PuzzleCanvas({ images = [], onComplete, onImageDoubleClick, maxImages =
 
     // 添加双击事件监听
     fabricObj.set("_lastClickTime", 0)
-    fabricObj.on("mousedown", (e) => {
+    fabricObj.on("mousedown", () => {
       const currentTime = new Date().getTime()
       const lastTime = fabricObj.get("_lastClickTime") || 0
       const timeDiff = currentTime - lastTime
@@ -1313,7 +1313,7 @@ function PuzzleCanvas({ images = [], onComplete, onImageDoubleClick, maxImages =
 
         // 添加双击事件监听（与 setupPuzzlePiece 中一样）
         newImg.set("_lastClickTime", 0)
-        newImg.on("mousedown", (e) => {
+        newImg.on("mousedown", () => {
           const currentTime = new Date().getTime()
           const lastTime = newImg.get("_lastClickTime") || 0
           const timeDiff = currentTime - lastTime
