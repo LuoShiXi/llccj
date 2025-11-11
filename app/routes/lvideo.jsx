@@ -120,7 +120,7 @@ export default function LVideo() {
     const localFile = await loadFile({
       'image/*': ['.png', '.gif', '.jpeg', '.jpg'],
     })
-    const opts = /\.gif$/.test(localFile.name)
+    const opts = localFile.name.endsWith('.gif')
       ? {type: 'image/gif', stream: localFile.stream()}
       : localFile.stream()
     const spr = new VisibleSprite(new ImgClip(opts))

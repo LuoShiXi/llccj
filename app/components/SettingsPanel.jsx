@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useRef } from "react"
+import { useRef } from "react"
 import { Card } from "./ui/Card"
 import { Button } from "./ui/Button"
 import { Download, ChevronRight, Image as ImageIcon, X } from "lucide-react"
@@ -54,7 +54,7 @@ export default function SettingsPanel({
           p-2 sm:p-3
           max-h-[70vh] lg:max-h-full
           lg:relative
-          fixed lg:static bottom-0 left-0 right-0 lg:bottom-auto lg:left-auto lg:right-auto
+          fixed bottom-0 left-0 right-0 lg:bottom-auto lg:left-auto lg:right-auto
           z-50
           rounded-t-2xl lg:rounded-xl
         "
