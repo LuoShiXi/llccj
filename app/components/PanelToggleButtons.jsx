@@ -16,25 +16,28 @@ export default function PanelToggleButtons({
   onLeftPanelToggle,
   onRightPanelToggle,
 }) {
+  // 只在两个面板都关闭时显示打开按钮
+  if (leftPanelOpen || rightPanelOpen) {
+    return null
+  }
+  
   return (
-    <div className="lg:hidden fixed top-4 right-4 z-30 flex gap-2">
+    <div className="lg:hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-[60] flex gap-2">
       <button
         onClick={onLeftPanelToggle}
-        className={`p-2 rounded-full shadow-lg transition-all ${
-          leftPanelOpen ? 'bg-blue-500 text-white' : 'bg-white text-gray-700'
-        }`}
-        title="切换图片库"
+        className="px-4 py-2.5 bg-white border-2 border-sky-300 text-sky-700 rounded-full shadow-xl hover:bg-sky-50 transition-all flex items-center gap-2 font-medium text-sm backdrop-blur-sm"
+        title="打开图片库"
       >
-        <ImageIcon size={20} />
+        <ImageIcon size={18} />
+        <span>图片库</span>
       </button>
       <button
         onClick={onRightPanelToggle}
-        className={`p-2 rounded-full shadow-lg transition-all ${
-          rightPanelOpen ? 'bg-purple-500 text-white' : 'bg-white text-gray-700'
-        }`}
-        title="切换设置面板"
+        className="px-4 py-2.5 bg-white border-2 border-emerald-300 text-emerald-700 rounded-full shadow-xl hover:bg-emerald-50 transition-all flex items-center gap-2 font-medium text-sm backdrop-blur-sm"
+        title="打开设置"
       >
-        <Settings size={20} />
+        <Settings size={18} />
+        <span>设置</span>
       </button>
     </div>
   )

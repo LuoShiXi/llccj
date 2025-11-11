@@ -4,6 +4,8 @@
 import React, { useState, useRef, useEffect, useCallback, useImperativeHandle } from "react"
 import * as fabric from "fabric"
 import AspectRatioSelector from "../components/AspectRatioSelector"
+import { Button } from "../components/ui/Button"
+import { Download } from "lucide-react"
 
 /**
  * 拼图画布组件
@@ -17,8 +19,10 @@ import AspectRatioSelector from "../components/AspectRatioSelector"
  * @param {string} props.backgroundImage - 背景图片URL（固定比例填充画布）
  * @param {number} props.backgroundImageScale - 背景图片缩放比例（0.1-3.0，默认1.0）
  * @param {number} props.backgroundImageOpacity - 背景图片透明度（0-1，默认1.0）
+ * @param {Function} props.onDownload - 下载图片的回调函数
+ * @param {Array} props.selectedImageUrls - 选中的图片URL数组
  */
-function PuzzleCanvas({ images = [], onImageDoubleClick, maxImages = 20, previewMode = false, magneticSnapEnabled = true, magneticSnapDistance = 10, backgroundColor = "rgb(248, 250, 252)", backgroundImage = null, backgroundImageScale = 1.0, backgroundImageOpacity = 1.0 }, ref) {
+function PuzzleCanvas({ images = [], onImageDoubleClick, maxImages = 20, previewMode = false, magneticSnapEnabled = true, magneticSnapDistance = 10, backgroundColor = "rgb(248, 250, 252)", backgroundImage = null, backgroundImageScale = 1.0, backgroundImageOpacity = 1.0, onDownload, selectedImageUrls = [] }, ref) {
   // canvas DOM 元素的引用
   const canvasRef = useRef(null)
   // Fabric.js Canvas 实例的引用
@@ -827,6 +831,35 @@ function PuzzleCanvas({ images = [], onImageDoubleClick, maxImages = 20, preview
       // 注意：不删除 positionedPiecesRef，以便将来重新添加时恢复位置
     })
 
+    // 生成所有拼图块数据（提前生成，避免重复声明）
+    const allPieces = generatePiecesFromImages()
+
+    // 更新所有现有图片的 sortIndex，以便重新排序
+    currentImageIds.forEach(imageId => {
+      const piece = allPieces.find(p => p.imageId === imageId)
+      if (piece) {
+        const loadedImg = loadedImagesRef.current[imageId]
+        if (loadedImg && loadedImg.fabricObject) {
+          loadedImg.fabricObject.set('sortIndex', piece.imageIndex)
+        }
+      }
+    })
+
+    // 调整现有图片的层级：索引越小的图片，显示层级越高（显示在最前面）
+    const allObjects = canvas.getObjects()
+    // 按 sortIndex 排序，索引小的在前
+    allObjects.sort((a, b) => {
+      const indexA = a.get('sortIndex') ?? Infinity
+      const indexB = b.get('sortIndex') ?? Infinity
+      return indexA - indexB
+    })
+    // 按相反顺序调整层级：先调整索引大的（显示在后面），最后调整索引小的（显示在最前面）
+    // 这样索引小的图片会显示在最前面
+    for (let i = allObjects.length - 1; i >= 0; i--) {
+      canvas.bringObjectToFront(allObjects[i])
+    }
+    canvas.renderAll()
+
     // 找出需要添加的图片（在新列表中但不在画布上）
     const toAdd = newImageIds.filter(id => !currentImageIds.includes(id))
 
@@ -836,23 +869,47 @@ function PuzzleCanvas({ images = [], onImageDoubleClick, maxImages = 20, preview
     }
 
     // 生成需要添加的拼图块数据
-    const allPieces = generatePiecesFromImages()
     const piecesToAdd = allPieces.filter(piece => toAdd.includes(piece.imageId))
 
     // 遍历需要添加的拼图块，创建视觉元素
-    piecesToAdd.forEach((piece) => {
-      fabric.FabricImage.fromURL(piece.imageUrl, { crossOrigin: "anonymous" })
+    const addPromises = piecesToAdd.map((piece) => {
+      return fabric.FabricImage.fromURL(piece.imageUrl, { crossOrigin: "anonymous" })
         .then((fabricImg) => {
           // 检查是否已取消，防止添加过期的图片
-          if (isCancelled) return
+          if (isCancelled) return null
 
           if (fabricImg && fabricImg.getElement()) {
             setupPuzzlePiece(fabricImg, piece, canvas)
+            return fabricImg
           }
+          return null
         })
         .catch((err) => {
           console.error("Failed to load image:", err)
+          return null
         })
+    })
+
+    // 等待所有图片加载完成后，统一调整层级
+    Promise.all(addPromises).then(() => {
+      if (isCancelled) return
+      
+      // 调整所有图片的层级：索引越小的图片，显示层级越高（显示在最前面）
+      const allObjects = canvas.getObjects()
+      // 按 sortIndex 排序，索引小的在前
+      allObjects.sort((a, b) => {
+        const indexA = a.get('sortIndex') ?? Infinity
+        const indexB = b.get('sortIndex') ?? Infinity
+        return indexA - indexB
+      })
+      
+      // 按相反顺序调整层级：先调整索引大的（显示在后面），最后调整索引小的（显示在最前面）
+      // 这样索引小的图片会显示在最前面
+      for (let i = allObjects.length - 1; i >= 0; i--) {
+        canvas.bringObjectToFront(allObjects[i])
+      }
+      
+      canvas.renderAll()
     })
 
     // Cleanup function: 当依赖变化或组件卸载时，取消所有未完成的异步操作
@@ -860,7 +917,6 @@ function PuzzleCanvas({ images = [], onImageDoubleClick, maxImages = 20, preview
       isCancelled = true
     }
   }, [images, forceReloadImages])
-
 
   // 顶层定义 setupPuzzlePiece，所有逻辑都可访问 - 优化版，保留原始分辨率
   function setupPuzzlePiece(fabricObj, piece, canvas) {
@@ -999,6 +1055,15 @@ function PuzzleCanvas({ images = [], onImageDoubleClick, maxImages = 20, preview
     canvas.add(fabricObj)
 
     // 注意：背景图片作为 canvas.backgroundImage 会自动显示在所有对象的最底层，无需手动调整层级
+
+    // 根据图片索引调整层级：索引越小的图片，显示层级越高（显示在前面）
+    // 在 Fabric.js 中，后添加的对象会显示在前面，所以我们需要按相反顺序调整
+    // 先调整索引大的（显示在后面），再调整索引小的（显示在前面）
+    const imageIndex = piece.imageIndex
+    if (imageIndex !== undefined) {
+      // 设置一个临时属性用于排序
+      fabricObj.set('sortIndex', imageIndex)
+    }
 
     // 强制高质量渲染
     // 禁用抗锯齿以避免模糊效果
@@ -1257,26 +1322,32 @@ function PuzzleCanvas({ images = [], onImageDoubleClick, maxImages = 20, preview
   // 渲染拼图画布组件
   return (
     <div className="w-full h-full flex flex-col overflow-hidden">
-      {/* 画布比例选择器 */}
-      <AspectRatioSelector
-        aspectRatio={aspectRatio}
-        onAspectRatioChange={handleAspectRatioChange}
-        aspectRatioOptions={aspectRatioOptions}
-        previewMode={previewMode}
-      />
-      {/* 画布操作说明 - 小字显示 */}
-      {!previewMode && (
-        <div className="px-3 py-1.5 bg-blue-50/80 border-b border-blue-100 backdrop-blur-sm">
-          <div className="flex items-center gap-1 text-xs text-blue-700">
-            <span className="font-medium">💡 提示：</span>
-            <span>拖动图片到画布 • 缩放旋转调整 • 双击图片裁剪</span>
-          </div>
-        </div>
-      )}
+      {/* 画布比例选择器和下载按钮 - 同一行 */}
+      <div className="flex items-center justify-between px-2 sm:px-3 py-2 border-b border-gray-200 gap-2">
+        <AspectRatioSelector
+          aspectRatio={aspectRatio}
+          onAspectRatioChange={handleAspectRatioChange}
+          aspectRatioOptions={aspectRatioOptions}
+          previewMode={previewMode}
+        />
+        {!previewMode && selectedImageUrls.length > 0 && onDownload && (
+          <Button
+            onClick={onDownload}
+            className="bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white shadow-lg hover:shadow-xl transition-all duration-200 flex items-center justify-center gap-2 py-2 px-4 text-sm font-semibold rounded-lg flex-shrink-0"
+            disabled={!selectedImageUrls.length}
+          >
+            <Download size={16} />
+            <span className="hidden sm:inline">下载高清作品</span>
+            <span className="sm:hidden">下载</span>
+          </Button>
+        )}
+      </div>
       {/* 支持缩放的画布容器 - 全屏显示，确保严格按比例缩放 */}
-      <div className="flex-1 flex items-center justify-center bg-gray-100 p-2 overflow-auto">
+      <div 
+        className="flex-1 flex items-center justify-center overflow-auto bg-gray-50 relative"
+      >
         <div
-          className="puzzle-canvas-container rounded-lg overflow-hidden bg-gray-50 flex items-center justify-center"
+          className="puzzle-canvas-container overflow-hidden flex items-center justify-center bg-white shadow-lg"
           style={{
             width: getCanvasSize().width * scale,
             height: getCanvasSize().height * scale,
@@ -1285,8 +1356,16 @@ function PuzzleCanvas({ images = [], onImageDoubleClick, maxImages = 20, preview
             position: "relative",
             transformOrigin: "center",
             transition: "width 0.3s ease, height 0.3s ease",
-            outline: "2px solid hsl(var(--border))",
-            outlineOffset: "0px",
+            border: "1px solid #e5e7eb",
+            borderRadius: "2px",
+            backgroundImage: `
+              linear-gradient(45deg, #f0f0f0 25%, transparent 25%),
+              linear-gradient(-45deg, #f0f0f0 25%, transparent 25%),
+              linear-gradient(45deg, transparent 75%, #f0f0f0 75%),
+              linear-gradient(-45deg, transparent 75%, #f0f0f0 75%)
+            `,
+            backgroundSize: '20px 20px',
+            backgroundPosition: '0 0, 0 10px, 10px -10px, -10px 0px',
           }}
         >
           <canvas
@@ -1299,6 +1378,18 @@ function PuzzleCanvas({ images = [], onImageDoubleClick, maxImages = 20, preview
             }}
           />
         </div>
+        {/* 浮动提示信息 - 显示在画布底部 */}
+        {!previewMode && (
+          <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-10">
+            <div className="bg-white/90 backdrop-blur-sm border border-blue-200 rounded-full px-4 py-2 shadow-lg">
+              <div className="flex items-center gap-1.5 text-xs text-blue-600">
+                <span>💡</span>
+                <span className="hidden sm:inline">拖动图片到画布 • 缩放旋转调整 • 双击图片裁剪</span>
+                <span className="sm:hidden">拖动 • 缩放 • 双击裁剪</span>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   )

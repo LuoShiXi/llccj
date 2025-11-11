@@ -2,8 +2,7 @@
 
 import { useRef } from "react"
 import { Card } from "./ui/Card"
-import { Button } from "./ui/Button"
-import { Download, ChevronRight, Image as ImageIcon, X } from "lucide-react"
+import { Image as ImageIcon, X } from "lucide-react"
 
 /**
  * 设置面板组件 - 右侧面板
@@ -14,8 +13,6 @@ import { Download, ChevronRight, Image as ImageIcon, X } from "lucide-react"
  * @param {number} props.magneticSnapDistance - 磁性吸附距离
  * @param {Function} props.onMagneticSnapToggle - 切换磁性吸附的回调
  * @param {Function} props.onMagneticSnapDistanceChange - 改变磁性吸附距离的回调
- * @param {Function} props.onDownload - 下载图片的回调
- * @param {Array} props.selectedImageUrls - 选中的图片URL数组
  * @param {string} props.backgroundColor - 背景颜色值（RGB格式，如 "rgb(255,255,255)" 或 "transparent"）
  * @param {string} props.backgroundImage - 背景图片URL（固定比例填充画布）
  * @param {number} props.backgroundImageScale - 背景图片缩放比例（0.1-3.0）
@@ -32,8 +29,6 @@ export default function SettingsPanel({
   magneticSnapDistance = 10,
   onMagneticSnapToggle,
   onMagneticSnapDistanceChange,
-  onDownload,
-  selectedImageUrls = [],
   backgroundColor = "rgb(248, 250, 252)",
   backgroundImage = null,
   backgroundImageScale = 1.0,
@@ -58,7 +53,7 @@ export default function SettingsPanel({
         className="
           w-full lg:w-[220px] xl:w-[260px]
           transition-all duration-300 ease-in-out
-          bg-white border border-gray-200 shadow-lg flex flex-col overflow-hidden
+          bg-white border border-gray-200 shadow-xl flex flex-col overflow-hidden
           p-2 sm:p-3
           max-h-[70vh] lg:max-h-full
           lg:relative
@@ -69,42 +64,33 @@ export default function SettingsPanel({
       >
         {/* 移动端拖动指示器 */}
         <div className="lg:hidden flex justify-center pt-2 pb-3">
-          <div className="w-12 h-1 bg-gray-300 rounded-full"></div>
+          <div className="w-12 h-1 bg-gray-400 rounded-full"></div>
         </div>
-
-        {/* 折叠按钮 - 大屏显示 */}
-        {onClose && (
-          <button
-            onClick={onClose}
-            className="hidden lg:flex absolute -left-4 top-1/2 -translate-y-1/2 z-20 w-8 h-16 bg-white border border-gray-300 rounded-l-lg items-center justify-center hover:bg-gray-50 shadow-md transition-all"
-          >
-            <ChevronRight size={16} />
-          </button>
-        )}
 
         <div className="flex flex-col gap-2.5 h-full overflow-y-auto">
           {/* 背景设置面板 */}
-          <div className="bg-gradient-to-br from-indigo-50 to-cyan-50 border border-indigo-200 rounded-lg p-2.5 flex-shrink-0">
+          <div className="bg-gradient-to-br from-sky-50 to-blue-50 border border-sky-200 rounded-lg p-2.5 flex-shrink-0">
             <div className="flex items-center gap-2 mb-2">
-              <div className="w-7 h-7 bg-indigo-500 rounded-lg flex items-center justify-center flex-shrink-0">
+              <div className="w-7 h-7 bg-sky-500 rounded-lg flex items-center justify-center flex-shrink-0 shadow-sm">
                 <span className="text-white text-base">🎨</span>
               </div>
-              <p className="text-sm font-semibold text-indigo-900">画布背景</p>
+              <p className="text-sm font-semibold text-sky-900">画布背景</p>
             </div>
 
             {/* 背景类型选择 */}
             <div className="space-y-2">
               {/* RGB颜色选择 */}
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-indigo-900 block">背景颜色</label>
                 {backgroundImage && (
-                  <p className="text-xs text-amber-600 bg-amber-50 border border-amber-200 rounded px-2 py-1">
+                    <p className="text-xs text-amber-600 bg-amber-50 rounded px-2 py-1">
                     💡 有背景图片时无法设置背景颜色，请先删除背景图片
                   </p>
                 )}
                 <div className="flex items-center gap-2">
-                  <div className="relative flex-1">
+                  <label className="text-xs font-medium text-sky-900 whitespace-nowrap">背景颜色</label>
+                  <div className="relative flex-1 flex items-center">
                     <input
+                      ref={colorPickerRef}
                       type="color"
                       value={backgroundColor === "transparent" ? "#f8fafc" : backgroundColor.startsWith("rgb") ? rgbToHex(backgroundColor) : backgroundColor}
                       onChange={(e) => {
@@ -114,48 +100,53 @@ export default function SettingsPanel({
                           onBackgroundColorChange(`rgb(${rgb.r}, ${rgb.g}, ${rgb.b})`)
                         }
                       }}
-                      className="w-full h-8 rounded-lg cursor-pointer border-2 border-indigo-200 disabled:opacity-50 disabled:cursor-not-allowed"
+                      className="absolute opacity-0 w-0 h-0 pointer-events-none"
                       disabled={backgroundImage !== null}
                     />
+                    <div
+                      onClick={() => {
+                        if (!backgroundImage && colorPickerRef.current) {
+                          colorPickerRef.current.click()
+                        }
+                      }}
+                      className="flex-1 h-8 rounded-lg cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed border-2 border-gray-300 hover:border-sky-400 transition-colors flex items-center justify-center"
+                      style={{
+                        backgroundColor: backgroundColor === "transparent" ? "transparent" : backgroundColor.startsWith("rgb") ? backgroundColor : backgroundColor,
+                        backgroundImage: backgroundColor === "transparent" 
+                          ? "linear-gradient(45deg, #f0f0f0 25%, transparent 25%), linear-gradient(-45deg, #f0f0f0 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #f0f0f0 75%), linear-gradient(-45deg, transparent 75%, #f0f0f0 75%)"
+                          : "none",
+                        backgroundSize: backgroundColor === "transparent" ? "8px 8px" : "auto",
+                        backgroundPosition: backgroundColor === "transparent" ? "0 0, 0 4px, 4px -4px, -4px 0px" : "0 0"
+                      }}
+                      disabled={backgroundImage !== null}
+                    >
+                      {backgroundColor === "transparent" && (
+                        <span className="text-xs text-gray-500 font-medium">透明</span>
+                      )}
+                    </div>
                   </div>
                   {backgroundColor !== "transparent" && (
-                    <>
-                      {/* 隐藏的颜色选择器 */}
-                      <input
-                        ref={colorPickerRef}
-                        type="color"
-                        value={backgroundColor.startsWith("rgb") ? rgbToHex(backgroundColor) : backgroundColor}
-                        onChange={(e) => {
-                          const newHex = e.target.value
-                          const rgb = hexToRgb(newHex)
-                          if (rgb) {
-                            onBackgroundColorChange(`rgb(${rgb.r}, ${rgb.g}, ${rgb.b})`)
-                          }
-                        }}
-                        className="hidden"
-                        disabled={backgroundImage !== null}
-                      />
-                      <button
-                        onClick={() => {
-                          if (backgroundImage) {
-                            return // 如果有背景图片，不触发
-                          }
-                          colorPickerRef.current?.click()
-                        }}
-                        disabled={backgroundImage !== null}
-                        className="px-2 py-1 text-xs bg-indigo-100 hover:bg-indigo-200 text-indigo-700 rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-indigo-100"
-                        title={backgroundImage ? "请先删除背景图片" : "打开颜色选择器"}
-                      >
-                        自定义
-                      </button>
-                    </>
+                    <button
+                      onClick={() => {
+                        if (backgroundImage) {
+                          return // 如果有背景图片，不触发
+                        }
+                        // 直接触发颜色选择器
+                        colorPickerRef.current?.click()
+                      }}
+                      disabled={backgroundImage !== null}
+                      className="px-2 py-1 text-xs bg-sky-100 hover:bg-sky-200 text-sky-700 rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-sky-100 whitespace-nowrap"
+                      title={backgroundImage ? "请先删除背景图片" : "打开颜色选择器"}
+                    >
+                      自定义
+                    </button>
                   )}
                 </div>
               </div>
 
               {/* 透明背景选项 */}
-              <div className="flex items-center justify-between pb-1.5 border-b border-indigo-200">
-                <label htmlFor="transparentBg" className="text-xs font-medium text-indigo-900 cursor-pointer">
+              <div className="flex items-center justify-between pb-1.5">
+                <label htmlFor="transparentBg" className="text-xs font-medium text-sky-900 cursor-pointer">
                   透明背景
                 </label>
                 <button
@@ -170,13 +161,13 @@ export default function SettingsPanel({
                       }
                     }
                   }}
-                  className={`relative inline-flex h-5 w-9 lg:h-6 lg:w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 ${
-                    backgroundColor === "transparent" ? "bg-indigo-600" : "bg-gray-300"
+                  className={`relative inline-flex h-5 w-9 lg:h-6 lg:w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-sky-500 focus:ring-offset-2 ${
+                    backgroundColor === "transparent" ? "bg-sky-500" : "bg-gray-300"
                   }`}
                   disabled={backgroundImage !== null}
                 >
                   <span
-                    className={`inline-block h-3.5 w-3.5 lg:h-4 lg:w-4 transform rounded-full bg-white transition-transform ${
+                    className={`inline-block h-3.5 w-3.5 lg:h-4 lg:w-4 transform rounded-full bg-white transition-transform shadow-sm ${
                       backgroundColor === "transparent" ? "translate-x-5 lg:translate-x-6" : "translate-x-1"
                     }`}
                   />
@@ -185,10 +176,10 @@ export default function SettingsPanel({
 
               {/* 上传图片作为背景 */}
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-indigo-900 block">背景图片</label>
+                <label className="text-xs font-medium text-sky-900 block">背景图片</label>
                 {backgroundImage ? (
                   <div className="relative space-y-1.5">
-                    <div className="relative w-full h-24 rounded-lg overflow-hidden border-2 border-indigo-200">
+                    <div className="relative w-full h-24 rounded-lg overflow-hidden border border-gray-300">
                       <img
                         src={backgroundImage}
                         alt="背景图片"
@@ -201,18 +192,18 @@ export default function SettingsPanel({
                             onBackgroundColorChange("rgb(248, 250, 252)")
                           }
                         }}
-                        className="absolute top-1 right-1 w-6 h-6 bg-red-500 hover:bg-red-600 text-white rounded-full flex items-center justify-center transition-colors"
+                        className="absolute top-1 right-1 w-6 h-6 bg-red-500 hover:bg-red-600 text-white rounded-full flex items-center justify-center transition-colors shadow-md"
                       >
                         <X size={14} />
                       </button>
                     </div>
-                    <p className="text-xs text-indigo-600">固定比例填充画布 • 点击右上角删除</p>
+                    <p className="text-xs text-sky-700 font-medium">固定比例填充画布 • 点击右上角删除</p>
                     
                     {/* 背景图缩放控制 */}
                     <div className="space-y-1.5 mt-2">
                       <div className="flex items-center justify-between">
-                        <label className="text-xs font-medium text-indigo-900">缩放比例</label>
-                        <span className="text-xs font-bold text-indigo-600">{(backgroundImageScale * 100).toFixed(0)}%</span>
+                        <label className="text-xs font-medium text-sky-900">缩放比例</label>
+                        <span className="text-xs font-bold text-sky-600">{(backgroundImageScale * 100).toFixed(0)}%</span>
                       </div>
                       <input
                         type="range"
@@ -221,9 +212,9 @@ export default function SettingsPanel({
                         step="0.1"
                         value={backgroundImageScale}
                         onChange={(e) => onBackgroundImageScaleChange?.(Number(e.target.value))}
-                        className="w-full h-2 bg-indigo-200 rounded-lg appearance-none cursor-pointer accent-indigo-600"
+                        className="w-full h-2 bg-sky-200 rounded-lg appearance-none cursor-pointer accent-sky-500"
                       />
-                      <div className="flex justify-between text-xs text-indigo-600">
+                      <div className="flex justify-between text-xs text-sky-600">
                         <span>10%</span>
                         <span>300%</span>
                       </div>
@@ -232,8 +223,8 @@ export default function SettingsPanel({
                     {/* 背景图透明度控制 */}
                     <div className="space-y-1.5 mt-2">
                       <div className="flex items-center justify-between">
-                        <label className="text-xs font-medium text-indigo-900">透明度</label>
-                        <span className="text-xs font-bold text-indigo-600">{(backgroundImageOpacity * 100).toFixed(0)}%</span>
+                        <label className="text-xs font-medium text-sky-900">透明度</label>
+                        <span className="text-xs font-bold text-sky-600">{(backgroundImageOpacity * 100).toFixed(0)}%</span>
                       </div>
                       <input
                         type="range"
@@ -242,9 +233,9 @@ export default function SettingsPanel({
                         step="0.01"
                         value={backgroundImageOpacity}
                         onChange={(e) => onBackgroundImageOpacityChange?.(Number(e.target.value))}
-                        className="w-full h-2 bg-indigo-200 rounded-lg appearance-none cursor-pointer accent-indigo-600"
+                        className="w-full h-2 bg-sky-200 rounded-lg appearance-none cursor-pointer accent-sky-500"
                       />
-                      <div className="flex justify-between text-xs text-indigo-600">
+                      <div className="flex justify-between text-xs text-sky-600">
                         <span>0%</span>
                         <span>100%</span>
                       </div>
@@ -273,7 +264,7 @@ export default function SettingsPanel({
                     />
                     <button
                       onClick={() => fileInputRef.current?.click()}
-                      className="w-full py-2 px-3 bg-indigo-100 hover:bg-indigo-200 text-indigo-700 rounded-lg transition-colors flex items-center justify-center gap-2 text-xs lg:text-sm"
+                      className="w-full py-2 px-3 bg-sky-100 hover:bg-sky-200 text-sky-700 rounded-lg transition-colors flex items-center justify-center gap-2 text-xs lg:text-sm font-medium"
                     >
                       <ImageIcon size={16} />
                       上传背景图片
@@ -285,28 +276,28 @@ export default function SettingsPanel({
           </div>
 
           {/* 吸附控制面板 */}
-          <div className="bg-gradient-to-br from-purple-50 to-pink-50 border border-purple-200 rounded-lg p-2.5 flex-shrink-0">
+          <div className="bg-gradient-to-br from-emerald-50 to-teal-50 border border-emerald-200 rounded-lg p-2.5 flex-shrink-0">
             <div className="flex items-center gap-2 mb-2">
-              <div className="w-7 h-7 bg-purple-500 rounded-lg flex items-center justify-center flex-shrink-0">
+              <div className="w-7 h-7 bg-emerald-500 rounded-lg flex items-center justify-center flex-shrink-0 shadow-sm">
                 <span className="text-white text-base">🧲</span>
               </div>
-              <p className="text-sm font-semibold text-purple-900">磁性吸附</p>
+              <p className="text-sm font-semibold text-emerald-900">磁性吸附</p>
             </div>
 
             {/* 吸附开关 */}
-            <div className="flex items-center justify-between mb-2 pb-1.5 border-b border-purple-200">
-              <label htmlFor="snapToggle" className="text-xs font-medium text-purple-900 cursor-pointer">
+            <div className="flex items-center justify-between mb-2 pb-1.5">
+              <label htmlFor="snapToggle" className="text-xs font-medium text-emerald-900 cursor-pointer">
                 启用吸附
               </label>
               <button
                 id="snapToggle"
                 onClick={onMagneticSnapToggle}
-                className={`relative inline-flex h-5 w-9 lg:h-6 lg:w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-purple-500 focus:ring-offset-2 ${
-                  magneticSnapEnabled ? "bg-purple-600" : "bg-gray-300"
+                className={`relative inline-flex h-5 w-9 lg:h-6 lg:w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 ${
+                  magneticSnapEnabled ? "bg-emerald-500" : "bg-gray-300"
                 }`}
               >
                 <span
-                  className={`inline-block h-3.5 w-3.5 lg:h-4 lg:w-4 transform rounded-full bg-white transition-transform ${
+                  className={`inline-block h-3.5 w-3.5 lg:h-4 lg:w-4 transform rounded-full bg-white transition-transform shadow-sm ${
                     magneticSnapEnabled ? "translate-x-5 lg:translate-x-6" : "translate-x-1"
                   }`}
                 />
@@ -317,10 +308,10 @@ export default function SettingsPanel({
             {magneticSnapEnabled && (
               <div className="space-y-1">
                 <div className="flex items-center justify-between">
-                  <label htmlFor="snapDistance" className="text-xs font-medium text-purple-900">
+                  <label htmlFor="snapDistance" className="text-xs font-medium text-emerald-900">
                     吸附距离
                   </label>
-                  <span className="text-xs font-bold text-purple-600">{magneticSnapDistance}px</span>
+                  <span className="text-xs font-bold text-emerald-600">{magneticSnapDistance}px</span>
                 </div>
                 <input
                   id="snapDistance"
@@ -330,9 +321,9 @@ export default function SettingsPanel({
                   step="1"
                   value={magneticSnapDistance}
                   onChange={(e) => onMagneticSnapDistanceChange(Number(e.target.value))}
-                  className="w-full h-2 bg-purple-200 rounded-lg appearance-none cursor-pointer accent-purple-600"
+                  className="w-full h-2 bg-emerald-200 rounded-lg appearance-none cursor-pointer accent-emerald-500"
                 />
-                <div className="flex justify-between text-xs text-purple-600">
+                <div className="flex justify-between text-xs text-emerald-600">
                   <span>5px</span>
                   <span>30px</span>
                 </div>
@@ -340,16 +331,6 @@ export default function SettingsPanel({
             )}
           </div>
 
-          {selectedImageUrls.length > 0 && (
-            <Button
-              onClick={onDownload}
-              className="w-full bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white shadow-lg hover:shadow-xl transition-all duration-200 flex items-center justify-center gap-2 py-2.5 text-sm font-semibold rounded-lg"
-              disabled={!selectedImageUrls.length}
-            >
-              <Download size={16} />
-              下载高清作品
-            </Button>
-          )}
         </div>
       </Card>
     </>

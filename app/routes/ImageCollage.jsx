@@ -6,8 +6,6 @@ import ImageCropper from "../components/ImageCropper"
 import ImageLibrary from "../components/ImageLibrary"
 import SettingsPanel from "../components/SettingsPanel"
 import PanelToggleButtons from "../components/PanelToggleButtons"
-import { Card } from "../components/ui/Card"
-import { ChevronLeft, ChevronRight } from "lucide-react"
 
 // 图片拼贴应用，使用PuzzleCanvas组件处理拼图逻辑
 const ImageCollage = () => {
@@ -79,17 +77,27 @@ const ImageCollage = () => {
     setImages((prevImages) => prevImages.filter((img) => img.id !== id))
   }, [])
 
+  // 图片重新排序处理函数
+  const handleImageReorder = useCallback((fromIndex, toIndex) => {
+    setImages((prevImages) => {
+      const newImages = [...prevImages]
+      const [movedImage] = newImages.splice(fromIndex, 1)
+      newImages.splice(toIndex, 0, movedImage)
+      return newImages
+    })
+  }, [])
+
   // 使用 useRef 保存 selectedImageUrls，只有真正变化时才更新引用
   const selectedImageUrlsRef = useRef([])
 
-  // 计算新的 URL 列表
+  // 计算新的 URL 列表 - 按照 images 数组的顺序，而不是 selectedImageIds 的顺序
   const newUrls = useMemo(() => {
-    return selectedImageIds
-      .map((id) => {
-        const img = images.find((img) => img.id === id)
-        return img ? img.url : null
-      })
-      .filter(Boolean)
+    // 创建一个 selectedImageIds 的 Set，用于快速查找
+    const selectedIdsSet = new Set(selectedImageIds)
+    // 按照 images 数组的顺序，只包含选中的图片
+    return images
+      .filter((img) => selectedIdsSet.has(img.id))
+      .map((img) => img.url)
   }, [selectedImageIds, images])
 
   // 深度比较：只有当 URL 列表真正变化时才更新引用
@@ -189,7 +197,7 @@ const ImageCollage = () => {
   }, [])
 
   return (
-    <div className="w-full h-full bg-gradient-to-br from-slate-50 to-blue-50 p-2 sm:p-4 lg:p-6 relative">
+    <div className="w-full h-full bg-white p-2 sm:p-4 lg:p-6 relative">
       {/* 移动端悬浮切换按钮 */}
       <PanelToggleButtons
         leftPanelOpen={leftPanelOpen}
@@ -198,7 +206,7 @@ const ImageCollage = () => {
         onRightPanelToggle={() => setRightPanelOpen(!rightPanelOpen)}
       />
       
-      <div className="h-full flex flex-col lg:grid lg:grid-cols-[auto_1fr_auto] gap-2 sm:gap-4 lg:gap-6">
+      <div className="h-full flex flex-col lg:grid lg:grid-cols-[auto_1fr_auto] gap-1 sm:gap-2 lg:gap-4">
         {/* 左边操作面板 - 响应式可折叠 */}
         <ImageLibrary
           images={images}
@@ -209,26 +217,27 @@ const ImageCollage = () => {
           onImageSelect={handleImageSelect}
           onImageUpload={handleImageUpload}
           onDeleteImage={handleDeleteImage}
+          onImageReorder={handleImageReorder}
         />
 
         {/* 中间画布 - 占据主要空间 */}
-        <Card className="flex-1 min-h-0 p-2 sm:p-3 lg:p-4 bg-white border border-gray-200 shadow-lg flex flex-col overflow-hidden">
-          <div className="flex-1 rounded-lg lg:rounded-xl overflow-hidden border-2 border-gray-200 bg-gray-50">
-            <PuzzleCanvas
-              ref={puzzleCanvasRef}
-              images={selectedImageUrls}
-              onImageDoubleClick={handleCanvasImageDoubleClick}
-              maxImages={maxImages}
-              previewMode={false}
-              magneticSnapEnabled={magneticSnapEnabled}
-              magneticSnapDistance={magneticSnapDistance}
-              backgroundColor={backgroundColor}
-              backgroundImage={backgroundImage}
-              backgroundImageScale={backgroundImageScale}
-              backgroundImageOpacity={backgroundImageOpacity}
-            />
-          </div>
-        </Card>
+        <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
+          <PuzzleCanvas
+            ref={puzzleCanvasRef}
+            images={selectedImageUrls}
+            onImageDoubleClick={handleCanvasImageDoubleClick}
+            maxImages={maxImages}
+            previewMode={false}
+            magneticSnapEnabled={magneticSnapEnabled}
+            magneticSnapDistance={magneticSnapDistance}
+            backgroundColor={backgroundColor}
+            backgroundImage={backgroundImage}
+            backgroundImageScale={backgroundImageScale}
+            backgroundImageOpacity={backgroundImageOpacity}
+            onDownload={downloadImage}
+            selectedImageUrls={selectedImageUrls}
+          />
+        </div>
 
         {/* 右边操作面板 - 响应式可折叠 */}
         <SettingsPanel
@@ -238,8 +247,6 @@ const ImageCollage = () => {
           magneticSnapDistance={magneticSnapDistance}
           onMagneticSnapToggle={() => setMagneticSnapEnabled(!magneticSnapEnabled)}
           onMagneticSnapDistanceChange={setMagneticSnapDistance}
-          onDownload={downloadImage}
-          selectedImageUrls={selectedImageUrls}
           backgroundColor={backgroundColor}
           backgroundImage={backgroundImage}
           backgroundImageScale={backgroundImageScale}
@@ -250,25 +257,6 @@ const ImageCollage = () => {
           onBackgroundImageOpacityChange={setBackgroundImageOpacity}
         />
       </div>
-      
-      {/* 大屏幕上显示折叠按钮 - 当面板关闭时 */}
-      {!leftPanelOpen && (
-        <button
-          onClick={() => setLeftPanelOpen(true)}
-          className="hidden lg:flex fixed left-2 top-1/2 -translate-y-1/2 z-20 w-8 h-16 bg-white border border-gray-300 rounded-r-lg items-center justify-center hover:bg-gray-50 shadow-md transition-all"
-        >
-          <ChevronRight size={16} />
-        </button>
-      )}
-      
-      {!rightPanelOpen && (
-        <button
-          onClick={() => setRightPanelOpen(true)}
-          className="hidden lg:flex fixed right-2 top-1/2 -translate-y-1/2 z-20 w-8 h-16 bg-white border border-gray-300 rounded-l-lg items-center justify-center hover:bg-gray-50 shadow-md transition-all"
-        >
-          <ChevronLeft size={16} />
-        </button>
-      )}
 
       {/* 图片裁剪组件 */}
       <ImageCropper
