@@ -26,6 +26,8 @@ const ImageCollage = () => {
   // 背景设置状态
   const [backgroundColor, setBackgroundColor] = useState("rgb(248, 250, 252)") // 背景颜色，默认为浅灰色
   const [backgroundImage, setBackgroundImage] = useState(null) // 背景图片URL（固定比例填充画布）
+  const [backgroundImageScale, setBackgroundImageScale] = useState(1.0) // 背景图片缩放比例（0.1-3.0）
+  const [backgroundImageOpacity, setBackgroundImageOpacity] = useState(1.0) // 背景图片透明度（0-1）
   
   // 裁剪器状态
   const [cropperState, setCropperState] = useState({
@@ -128,7 +130,7 @@ const ImageCollage = () => {
 
     // Create download link
     const link = document.createElement("a")
-    link.download = `puzzle-collage-${Date.now()}.png`
+    link.download = `${Date.now()}.png`
     link.href = dataUrl
     link.click()
   }, [])
@@ -222,6 +224,8 @@ const ImageCollage = () => {
               magneticSnapDistance={magneticSnapDistance}
               backgroundColor={backgroundColor}
               backgroundImage={backgroundImage}
+              backgroundImageScale={backgroundImageScale}
+              backgroundImageOpacity={backgroundImageOpacity}
             />
           </div>
         </Card>
@@ -238,8 +242,12 @@ const ImageCollage = () => {
           selectedImageUrls={selectedImageUrls}
           backgroundColor={backgroundColor}
           backgroundImage={backgroundImage}
+          backgroundImageScale={backgroundImageScale}
+          backgroundImageOpacity={backgroundImageOpacity}
           onBackgroundColorChange={setBackgroundColor}
           onBackgroundImageChange={setBackgroundImage}
+          onBackgroundImageScaleChange={setBackgroundImageScale}
+          onBackgroundImageOpacityChange={setBackgroundImageOpacity}
         />
       </div>
       

@@ -18,8 +18,12 @@ import { Download, ChevronRight, Image as ImageIcon, X } from "lucide-react"
  * @param {Array} props.selectedImageUrls - 选中的图片URL数组
  * @param {string} props.backgroundColor - 背景颜色值（RGB格式，如 "rgb(255,255,255)" 或 "transparent"）
  * @param {string} props.backgroundImage - 背景图片URL（固定比例填充画布）
+ * @param {number} props.backgroundImageScale - 背景图片缩放比例（0.1-3.0）
+ * @param {number} props.backgroundImageOpacity - 背景图片透明度（0-1）
  * @param {Function} props.onBackgroundColorChange - 背景颜色改变的回调
  * @param {Function} props.onBackgroundImageChange - 背景图片改变的回调
+ * @param {Function} props.onBackgroundImageScaleChange - 背景图片缩放改变的回调
+ * @param {Function} props.onBackgroundImageOpacityChange - 背景图片透明度改变的回调
  */
 export default function SettingsPanel({
   isOpen = true,
@@ -32,8 +36,12 @@ export default function SettingsPanel({
   selectedImageUrls = [],
   backgroundColor = "rgb(248, 250, 252)",
   backgroundImage = null,
+  backgroundImageScale = 1.0,
+  backgroundImageOpacity = 1.0,
   onBackgroundColorChange,
   onBackgroundImageChange,
+  onBackgroundImageScaleChange,
+  onBackgroundImageOpacityChange,
 }) {
   const fileInputRef = useRef(null)
   const colorPickerRef = useRef(null)
@@ -199,6 +207,48 @@ export default function SettingsPanel({
                       </button>
                     </div>
                     <p className="text-xs text-indigo-600">固定比例填充画布 • 点击右上角删除</p>
+                    
+                    {/* 背景图缩放控制 */}
+                    <div className="space-y-1.5 mt-2">
+                      <div className="flex items-center justify-between">
+                        <label className="text-xs font-medium text-indigo-900">缩放比例</label>
+                        <span className="text-xs font-bold text-indigo-600">{(backgroundImageScale * 100).toFixed(0)}%</span>
+                      </div>
+                      <input
+                        type="range"
+                        min="0.1"
+                        max="3.0"
+                        step="0.1"
+                        value={backgroundImageScale}
+                        onChange={(e) => onBackgroundImageScaleChange?.(Number(e.target.value))}
+                        className="w-full h-2 bg-indigo-200 rounded-lg appearance-none cursor-pointer accent-indigo-600"
+                      />
+                      <div className="flex justify-between text-xs text-indigo-600">
+                        <span>10%</span>
+                        <span>300%</span>
+                      </div>
+                    </div>
+
+                    {/* 背景图透明度控制 */}
+                    <div className="space-y-1.5 mt-2">
+                      <div className="flex items-center justify-between">
+                        <label className="text-xs font-medium text-indigo-900">透明度</label>
+                        <span className="text-xs font-bold text-indigo-600">{(backgroundImageOpacity * 100).toFixed(0)}%</span>
+                      </div>
+                      <input
+                        type="range"
+                        min="0"
+                        max="1"
+                        step="0.01"
+                        value={backgroundImageOpacity}
+                        onChange={(e) => onBackgroundImageOpacityChange?.(Number(e.target.value))}
+                        className="w-full h-2 bg-indigo-200 rounded-lg appearance-none cursor-pointer accent-indigo-600"
+                      />
+                      <div className="flex justify-between text-xs text-indigo-600">
+                        <span>0%</span>
+                        <span>100%</span>
+                      </div>
+                    </div>
                   </div>
                 ) : (
                   <div>
