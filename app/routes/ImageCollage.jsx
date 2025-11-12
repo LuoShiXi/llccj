@@ -5,12 +5,12 @@ import PuzzleCanvas from "./PuzzleCanvas"
 import ImageCropper from "../components/ImageCropper"
 import ImageLibrary from "../components/ImageLibrary"
 import SettingsPanel from "../components/SettingsPanel"
-import PanelToggleButtons from "../components/PanelToggleButtons"
+import { ImageIcon, Settings } from "lucide-react"
 
 // 图片拼贴应用，使用PuzzleCanvas组件处理拼图逻辑
 const ImageCollage = () => {
   // 配置项
-  const maxImages = 20 // 最多支持的图片数量
+  const maxImages = 10 // 最多支持的图片数量
 
   // 状态管理
   const [images, setImages] = useState([]) // 所有上传的图片URL数组
@@ -20,6 +20,9 @@ const ImageCollage = () => {
   // 默认状态：大屏展开，小屏关闭
   const [leftPanelOpen, setLeftPanelOpen] = useState(true) // 左侧面板展开状态
   const [rightPanelOpen, setRightPanelOpen] = useState(true) // 右侧面板展开状态
+  // 移动端底部导航栏状态
+  const [mobileActiveTab, setMobileActiveTab] = useState('') // 'images' | 'settings'
+  const [settingsSheetOpen, setSettingsSheetOpen] = useState(false) // 设置面板打开状态
   const puzzleCanvasRef = useRef(null) // Add ref to access PuzzleCanvas export function
   // 背景设置状态
   const [backgroundColor, setBackgroundColor] = useState("rgb(248, 250, 252)") // 背景颜色，默认为浅灰色
@@ -198,13 +201,44 @@ const ImageCollage = () => {
 
   return (
     <div className="w-full h-full bg-white p-2 sm:p-4 lg:p-6 relative">
-      {/* 移动端悬浮切换按钮 */}
-      <PanelToggleButtons
-        leftPanelOpen={leftPanelOpen}
-        rightPanelOpen={rightPanelOpen}
-        onLeftPanelToggle={() => setLeftPanelOpen(!leftPanelOpen)}
-        onRightPanelToggle={() => setRightPanelOpen(!rightPanelOpen)}
-      />
+      {/* 移动端：浮动切换按钮组 - 只在设置面板关闭时显示 */}
+      {!settingsSheetOpen && (
+        <div className={`lg:hidden fixed left-2 z-[55] flex flex-col gap-3 transition-all duration-300 ${
+          mobileActiveTab === 'images' ? 'bottom-33' : 'bottom-2'
+        }`}>
+          <button
+            onClick={() => {
+              setMobileActiveTab('images')
+              setLeftPanelOpen(true)
+              setRightPanelOpen(false)
+            }}
+            className={`w-14 h-14 rounded-full shadow-xl flex items-center justify-center transition-all duration-200 active:scale-95 ${
+              mobileActiveTab === 'images'
+                ? 'bg-blue-500 text-white'
+                : 'bg-white text-gray-600 border-2 border-gray-200'
+            }`}
+            title="图片库"
+          >
+            <ImageIcon size={24} />
+          </button>
+          <button
+            onClick={() => {
+              setMobileActiveTab('settings')
+              setLeftPanelOpen(false)
+              setRightPanelOpen(true)
+              setSettingsSheetOpen(true)
+            }}
+            className={`w-14 h-14 rounded-full shadow-xl flex items-center justify-center transition-all duration-200 active:scale-95 ${
+              mobileActiveTab === 'settings'
+                ? 'bg-emerald-500 text-white'
+                : 'bg-white text-gray-600 border-2 border-gray-200'
+            }`}
+            title="设置"
+          >
+            <Settings size={24} />
+          </button>
+        </div>
+      )}
       
       <div className="h-full flex flex-col lg:grid lg:grid-cols-[auto_1fr_auto] gap-1 sm:gap-2 lg:gap-4">
         {/* 左边操作面板 - 响应式可折叠 */}
@@ -218,6 +252,7 @@ const ImageCollage = () => {
           onImageUpload={handleImageUpload}
           onDeleteImage={handleDeleteImage}
           onImageReorder={handleImageReorder}
+          mobileActiveTab={mobileActiveTab}
         />
 
         {/* 中间画布 - 占据主要空间 */}
@@ -255,6 +290,9 @@ const ImageCollage = () => {
           onBackgroundImageChange={setBackgroundImage}
           onBackgroundImageScaleChange={setBackgroundImageScale}
           onBackgroundImageOpacityChange={setBackgroundImageOpacity}
+          mobileActiveTab={mobileActiveTab}
+          isSheetOpen={settingsSheetOpen}
+          onSheetOpenChange={setSettingsSheetOpen}
         />
       </div>
 

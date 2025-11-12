@@ -3,6 +3,7 @@
 import { useRef } from "react"
 import { Card } from "./ui/Card"
 import { Image as ImageIcon, X } from "lucide-react"
+import MobileBottomSheet from "./MobileBottomSheet"
 
 /**
  * 设置面板组件 - 右侧面板
@@ -21,10 +22,13 @@ import { Image as ImageIcon, X } from "lucide-react"
  * @param {Function} props.onBackgroundImageChange - 背景图片改变的回调
  * @param {Function} props.onBackgroundImageScaleChange - 背景图片缩放改变的回调
  * @param {Function} props.onBackgroundImageOpacityChange - 背景图片透明度改变的回调
+ * @param {string} props.mobileActiveTab - 移动端当前激活的标签 ('images' | 'settings')
+ * @param {boolean} props.isSheetOpen - 移动端底部面板是否打开
+ * @param {Function} props.onSheetOpenChange - 移动端底部面板打开状态改变的回调
  */
 export default function SettingsPanel({
   isOpen = true,
-  onClose,
+  onClose: _onClose,
   magneticSnapEnabled = true,
   magneticSnapDistance = 10,
   onMagneticSnapToggle,
@@ -37,6 +41,9 @@ export default function SettingsPanel({
   onBackgroundImageChange,
   onBackgroundImageScaleChange,
   onBackgroundImageOpacityChange,
+  mobileActiveTab,
+  isSheetOpen = false,
+  onSheetOpenChange,
 }) {
   const fileInputRef = useRef(null)
   const colorPickerRef = useRef(null)
@@ -44,30 +51,14 @@ export default function SettingsPanel({
 
   return (
     <>
-      {/* 移动端遮罩层 */}
-      <div 
-        className="lg:hidden fixed inset-0 bg-black/30 z-40 backdrop-blur-sm"
-        onClick={onClose}
-      />
-      <Card 
-        className="
-          w-full lg:w-[220px] xl:w-[260px]
-          transition-all duration-300 ease-in-out
-          bg-white border border-gray-200 shadow-xl flex flex-col overflow-hidden
-          p-2 sm:p-3
-          max-h-[70vh] lg:max-h-full
-          lg:relative
-          fixed bottom-0 left-0 right-0 lg:bottom-auto lg:left-auto lg:right-auto
-          z-50
-          rounded-t-2xl lg:rounded-xl
-        "
-      >
-        {/* 移动端拖动指示器 */}
-        <div className="lg:hidden flex justify-center pt-2 pb-3">
-          <div className="w-12 h-1 bg-gray-400 rounded-full"></div>
-        </div>
-
-        <div className="flex flex-col gap-2.5 h-full overflow-y-auto">
+      {/* 移动端：可拖拽底部面板 */}
+      {mobileActiveTab === 'settings' && (
+        <MobileBottomSheet
+          isOpen={isSheetOpen}
+          onClose={() => onSheetOpenChange?.(false)}
+          title="设置"
+        >
+          <div className="flex flex-col gap-2.5">
           {/* 背景设置面板 */}
           <div className="bg-gradient-to-br from-sky-50 to-blue-50 border border-sky-200 rounded-lg p-2.5 flex-shrink-0">
             <div className="flex items-center gap-2 mb-2">
@@ -330,7 +321,222 @@ export default function SettingsPanel({
               </div>
             )}
           </div>
+          </div>
+        </MobileBottomSheet>
+      )}
 
+      {/* 桌面端：保持原有的侧边栏面板 */}
+      <Card 
+        className="
+          hidden lg:flex
+          w-[220px] xl:w-[260px]
+          bg-white border border-gray-200 shadow-xl flex-col overflow-hidden
+          p-2 sm:p-3
+          rounded-xl
+        "
+      >
+        <div className="flex flex-col gap-2.5 h-full overflow-y-auto">
+          {/* 背景设置面板 */}
+          <div className="bg-gradient-to-br from-sky-50 to-blue-50 border border-sky-200 rounded-lg p-2.5 flex-shrink-0">
+            <div className="flex items-center gap-2 mb-2">
+              <div className="w-7 h-7 bg-sky-500 rounded-lg flex items-center justify-center flex-shrink-0 shadow-sm">
+                <span className="text-white text-base">🎨</span>
+              </div>
+              <p className="text-sm font-semibold text-sky-900">画布背景</p>
+            </div>
+
+            {/* 背景类型选择 */}
+            <div className="space-y-2">
+              {/* RGB颜色选择 */}
+              <div className="space-y-1.5">
+                {backgroundImage && (
+                    <p className="text-xs text-amber-600 bg-amber-50 rounded px-2 py-1">
+                    💡 有背景图片时无法设置背景颜色，请先删除背景图片
+                  </p>
+                )}
+                <div className="flex items-center gap-2">
+                  <label className="text-xs font-medium text-sky-900 whitespace-nowrap">背景颜色</label>
+                  <div className="relative flex-1 flex items-center">
+                    <input
+                      ref={colorPickerRef}
+                      type="color"
+                      value={backgroundColor === "transparent" ? "#f8fafc" : backgroundColor.startsWith("rgb") ? rgbToHex(backgroundColor) : backgroundColor}
+                      onChange={(e) => {
+                        const hex = e.target.value
+                        const rgb = hexToRgb(hex)
+                        if (rgb) {
+                          onBackgroundColorChange(`rgb(${rgb.r}, ${rgb.g}, ${rgb.b})`)
+                        }
+                      }}
+                      disabled={!!backgroundImage}
+                      className="w-full h-8 rounded border border-sky-300 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                    />
+                  </div>
+                  {backgroundColor !== "transparent" && (
+                    <button
+                      onClick={() => onBackgroundColorChange("transparent")}
+                      disabled={!!backgroundImage}
+                      className="px-2 py-1 text-xs bg-white border border-sky-300 rounded hover:bg-sky-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                      title="设为透明"
+                    >
+                      透明
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* 透明背景选项 */}
+              {backgroundColor === "transparent" && (
+                <div className="bg-blue-50 border border-blue-200 rounded p-2">
+                  <p className="text-xs text-blue-700 mb-1">当前背景为透明</p>
+                  <button
+                    onClick={() => onBackgroundColorChange("rgb(248, 250, 252)")}
+                    disabled={!!backgroundImage}
+                    className="w-full px-2 py-1 text-xs bg-white border border-blue-300 rounded hover:bg-blue-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    恢复默认颜色
+                  </button>
+                </div>
+              )}
+
+              {/* 上传图片作为背景 */}
+              <div className="space-y-2">
+                <label className="block">
+                  <div className="border-2 border-dashed border-sky-300 rounded-lg p-2 cursor-pointer hover:bg-sky-50 transition-colors text-center">
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0]
+                        if (file) {
+                          const url = URL.createObjectURL(file)
+                          onBackgroundImageChange(url)
+                        }
+                        e.target.value = ""
+                      }}
+                      className="hidden"
+                    />
+                    <div className="text-xs text-sky-700 font-medium">
+                      {backgroundImage ? "更换背景图片" : "上传背景图片"}
+                    </div>
+                  </div>
+                </label>
+
+                {backgroundImage && (
+                  <div className="space-y-2">
+                    <div className="relative">
+                      <img src={backgroundImage} alt="背景" className="w-full h-20 object-cover rounded border border-sky-200" />
+                      <button
+                        onClick={() => {
+                          onBackgroundImageChange(null)
+                          if (backgroundImage.startsWith("blob:")) {
+                            URL.revokeObjectURL(backgroundImage)
+                          }
+                        }}
+                        className="absolute top-1 right-1 w-6 h-6 bg-red-500 hover:bg-red-600 rounded-full flex items-center justify-center text-white shadow-lg transition-all"
+                        title="删除背景图片"
+                      >
+                        <X size={12} />
+                      </button>
+                    </div>
+                    <p className="text-xs text-sky-700 font-medium">固定比例填充画布 • 点击右上角删除</p>
+                    
+                    {/* 背景图缩放控制 */}
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between">
+                        <label className="text-xs font-medium text-sky-900">缩放比例</label>
+                        <span className="text-xs text-sky-700 font-medium">{backgroundImageScale.toFixed(1)}x</span>
+                      </div>
+                      <input
+                        type="range"
+                        min="0.1"
+                        max="3.0"
+                        step="0.1"
+                        value={backgroundImageScale}
+                        onChange={(e) => onBackgroundImageScaleChange(parseFloat(e.target.value))}
+                        className="w-full h-2 bg-sky-200 rounded-lg appearance-none cursor-pointer accent-sky-500"
+                      />
+                      <div className="flex justify-between text-xs text-sky-600">
+                        <span>0.1x</span>
+                        <span>3.0x</span>
+                      </div>
+                    </div>
+
+                    {/* 背景图透明度控制 */}
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between">
+                        <label className="text-xs font-medium text-sky-900">透明度</label>
+                        <span className="text-xs text-sky-700 font-medium">{Math.round(backgroundImageOpacity * 100)}%</span>
+                      </div>
+                      <input
+                        type="range"
+                        min="0"
+                        max="1"
+                        step="0.01"
+                        value={backgroundImageOpacity}
+                        onChange={(e) => onBackgroundImageOpacityChange(parseFloat(e.target.value))}
+                        className="w-full h-2 bg-sky-200 rounded-lg appearance-none cursor-pointer accent-sky-500"
+                      />
+                      <div className="flex justify-between text-xs text-sky-600">
+                        <span>0%</span>
+                        <span>100%</span>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* 吸附控制面板 */}
+          <div className="bg-gradient-to-br from-emerald-50 to-green-50 border border-emerald-200 rounded-lg p-2.5 flex-shrink-0">
+            <div className="flex items-center gap-2 mb-2">
+              <div className="w-7 h-7 bg-emerald-500 rounded-lg flex items-center justify-center flex-shrink-0 shadow-sm">
+                <span className="text-white text-base">🧲</span>
+              </div>
+              <p className="text-sm font-semibold text-emerald-900">磁性吸附</p>
+            </div>
+
+            {/* 吸附开关 */}
+            <div className="flex items-center justify-between mb-3">
+              <label className="text-xs font-medium text-emerald-900">启用吸附</label>
+              <button
+                onClick={onMagneticSnapToggle}
+                className={`relative w-11 h-6 rounded-full transition-colors ${
+                  magneticSnapEnabled ? 'bg-emerald-500' : 'bg-gray-300'
+                }`}
+              >
+                <div className={`absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow-md transition-transform ${
+                  magneticSnapEnabled ? 'translate-x-5' : 'translate-x-0'
+                }`} />
+              </button>
+            </div>
+
+            {/* 吸附距离调整 */}
+            {magneticSnapEnabled && (
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <label htmlFor="snapDistance" className="text-xs font-medium text-emerald-900">吸附距离</label>
+                  <span className="text-xs text-emerald-700 font-medium">{magneticSnapDistance}px</span>
+                </div>
+                <input
+                  id="snapDistance"
+                  type="range"
+                  min="5"
+                  max="50"
+                  step="5"
+                  value={magneticSnapDistance}
+                  onChange={(e) => onMagneticSnapDistanceChange(parseInt(e.target.value))}
+                  className="w-full h-2 bg-emerald-200 rounded-lg appearance-none cursor-pointer accent-emerald-500"
+                />
+                <div className="flex justify-between text-xs text-emerald-600">
+                  <span>5px</span>
+                  <span>50px</span>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       </Card>
     </>

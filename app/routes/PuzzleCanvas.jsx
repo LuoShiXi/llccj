@@ -1378,9 +1378,9 @@ function PuzzleCanvas({ images = [], onImageDoubleClick, maxImages = 20, preview
             }}
           />
         </div>
-        {/* 浮动提示信息 - 显示在画布底部 */}
+        {/* 浮动提示信息 - 显示在画布顶部 */}
         {!previewMode && (
-          <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-10">
+          <div className="absolute top-4 left-1/2 -translate-x-1/2 z-10">
             <div className="bg-white/90 backdrop-blur-sm border border-blue-200 rounded-full px-4 py-2 shadow-lg">
               <div className="flex items-center gap-1.5 text-xs text-blue-600">
                 <span>💡</span>
