@@ -24,6 +24,7 @@ const ImageCollage = () => {
   const [mobileActiveTab, setMobileActiveTab] = useState('') // 'images' | 'settings'
   const [settingsSheetOpen, setSettingsSheetOpen] = useState(false) // 设置面板打开状态
   const puzzleCanvasRef = useRef(null) // Add ref to access PuzzleCanvas export function
+  const fileInputRef = useRef(null) // 文件输入框引用，用于上传图片
   // 背景设置状态
   const [backgroundColor, setBackgroundColor] = useState("rgb(248, 250, 252)") // 背景颜色，默认为浅灰色
   const [backgroundImage, setBackgroundImage] = useState(null) // 背景图片URL（固定比例填充画布）
@@ -61,6 +62,14 @@ const ImageCollage = () => {
       name: file.name,
     }))
     setImages((prevImages) => [...prevImages, ...newImages])
+    
+    // 上传后自动显示图片库（移动端）
+    if (window.innerWidth < 1024) { // lg breakpoint
+      setMobileActiveTab('images')
+      setLeftPanelOpen(true)
+      setRightPanelOpen(false)
+      setSettingsSheetOpen(false)
+    }
   }, [])
 
   // 选择图片处理函数
@@ -76,9 +85,22 @@ const ImageCollage = () => {
 
   // 删除图片处理函数
   const handleDeleteImage = useCallback((id, event) => {
-    event.stopPropagation()
+    if (event && event.stopPropagation) {
+      event.stopPropagation()
+    }
     setImages((prevImages) => prevImages.filter((img) => img.id !== id))
   }, [])
+
+  // 根据图片URL删除图片（用于画布选中删除）
+  const handleDeleteImageByUrl = useCallback((imageUrl) => {
+    const image = images.find((img) => img.url === imageUrl)
+    if (image) {
+      // 同时从选中列表中移除
+      setSelectedImageIds((prevIds) => prevIds.filter((id) => id !== image.id))
+      // 删除图片
+      handleDeleteImage(image.id, { stopPropagation: () => {} })
+    }
+  }, [images, handleDeleteImage])
 
   // 图片重新排序处理函数
   const handleImageReorder = useCallback((fromIndex, toIndex) => {
@@ -201,16 +223,23 @@ const ImageCollage = () => {
 
   return (
     <div className="w-full h-full bg-white p-2 sm:p-4 lg:p-6 relative">
-      {/* 移动端：浮动切换按钮组 - 只在设置面板关闭时显示 */}
-      {!settingsSheetOpen && (
-        <div className={`lg:hidden fixed left-2 z-[55] flex flex-col gap-3 transition-all duration-300 ${
-          mobileActiveTab === 'images' ? 'bottom-33' : 'bottom-2'
-        }`}>
+      {/* 移动端：浮动切换按钮组 */}
+      <div className={`lg:hidden fixed left-2 z-[55] flex flex-col gap-3 transition-all duration-300 ${
+        mobileActiveTab === 'images' ? 'bottom-24' : 'bottom-2'
+      }`}>
           <button
             onClick={() => {
-              setMobileActiveTab('images')
-              setLeftPanelOpen(true)
-              setRightPanelOpen(false)
+              if (mobileActiveTab === 'images') {
+                // 如果当前是图片库，则关闭
+                setMobileActiveTab('')
+                setLeftPanelOpen(false)
+              } else {
+                // 如果当前不是图片库，则打开图片库并关闭设置
+                setMobileActiveTab('images')
+                setLeftPanelOpen(true)
+                setRightPanelOpen(false)
+                setSettingsSheetOpen(false)
+              }
             }}
             className={`w-14 h-14 rounded-full shadow-xl flex items-center justify-center transition-all duration-200 active:scale-95 ${
               mobileActiveTab === 'images'
@@ -223,10 +252,18 @@ const ImageCollage = () => {
           </button>
           <button
             onClick={() => {
-              setMobileActiveTab('settings')
-              setLeftPanelOpen(false)
-              setRightPanelOpen(true)
-              setSettingsSheetOpen(true)
+              if (mobileActiveTab === 'settings') {
+                // 如果当前是设置，则关闭
+                setMobileActiveTab('')
+                setRightPanelOpen(false)
+                setSettingsSheetOpen(false)
+              } else {
+                // 如果当前不是设置，则打开设置并关闭图片库
+                setMobileActiveTab('settings')
+                setLeftPanelOpen(false)
+                setRightPanelOpen(true)
+                setSettingsSheetOpen(true)
+              }
             }}
             className={`w-14 h-14 rounded-full shadow-xl flex items-center justify-center transition-all duration-200 active:scale-95 ${
               mobileActiveTab === 'settings'
@@ -238,7 +275,6 @@ const ImageCollage = () => {
             <Settings size={24} />
           </button>
         </div>
-      )}
       
       <div className="h-full flex flex-col lg:grid lg:grid-cols-[auto_1fr_auto] gap-1 sm:gap-2 lg:gap-4">
         {/* 左边操作面板 - 响应式可折叠 */}
@@ -271,6 +307,9 @@ const ImageCollage = () => {
             backgroundImageOpacity={backgroundImageOpacity}
             onDownload={downloadImage}
             selectedImageUrls={selectedImageUrls}
+            onDeleteImage={handleDeleteImageByUrl}
+            onImageUpload={handleImageUpload}
+            fileInputRef={fileInputRef}
           />
         </div>
 

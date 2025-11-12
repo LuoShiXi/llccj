@@ -3,7 +3,7 @@
 import { useRef } from "react"
 import { Card } from "./ui/Card"
 import { Plus, Trash2, ImageIcon } from "lucide-react"
-
+import ImageThumbnailList from "./ImageThumbnailList"
 /**
  * 图片库组件 - 左侧面板
  * @param {Object} props
@@ -34,141 +34,26 @@ export default function ImageLibrary({
 
   return (
     <>
-      {/* 移动端：底部缩略图条 */}
       {mobileActiveTab === 'images' && (
-        <div className="lg:hidden fixed bottom-0 left-0 right-0 z-50 bg-white border-t border-gray-200 shadow-lg">
-          {/* 标题栏和上传按钮 */}
-          <div className="flex items-center justify-between px-4 py-2 bg-gray-50 border-b border-gray-200">
+        <div className="lg:hidden fixed bottom-0 left-0 right-0 z-50 bg-white shadow-lg">
+          {/* 标题栏 */}
+          <div className="flex items-center justify-center p-1 bg-gray-50">
             <span className="text-xs font-semibold text-gray-800">
               图片库 ({images.length}/{maxImages})
             </span>
-            <label className="flex items-center gap-1.5 px-3 py-1.5 bg-blue-500 hover:bg-blue-600 text-white rounded-lg cursor-pointer transition-all text-xs font-medium active:scale-95">
-              <input
-                type="file"
-                accept="image/*"
-                multiple
-                onChange={onImageUpload}
-                className="hidden"
-                ref={fileInputRef}
-              />
-              <Plus size={16} />
-              <span>上传</span>
-            </label>
           </div>
 
-          {/* 缩略图水平滚动列表 */}
-          {images.length > 0 ? (
-            <div className="flex gap-2 overflow-x-auto px-4 py-3 scrollbar-hide">
-            {images.map((img, index) => (
-              <div
-                key={img.id}
-                draggable
-                onDragStart={(e) => {
-                  e.dataTransfer.effectAllowed = 'move'
-                  e.dataTransfer.setData('text/plain', index.toString())
-                  if (e.currentTarget instanceof HTMLElement) {
-                    e.currentTarget.style.opacity = '0.6'
-                    e.currentTarget.style.cursor = 'grabbing'
-                  }
-                }}
-                onDragEnd={(e) => {
-                  if (e.currentTarget instanceof HTMLElement) {
-                    e.currentTarget.style.opacity = ''
-                    e.currentTarget.style.cursor = ''
-                  }
-                  const allItems = e.currentTarget.parentElement?.children || []
-                  Array.from(allItems).forEach((item) => {
-                    if (item instanceof HTMLElement) {
-                      item.style.borderColor = ''
-                      item.style.backgroundColor = ''
-                    }
-                  })
-                }}
-                onDragOver={(e) => {
-                  e.preventDefault()
-                  e.stopPropagation()
-                  e.dataTransfer.dropEffect = 'move'
-                  if (e.currentTarget instanceof HTMLElement) {
-                    e.currentTarget.style.borderColor = '#60a5fa'
-                    e.currentTarget.style.backgroundColor = 'rgba(219, 234, 254, 0.3)'
-                  }
-                }}
-                onDragLeave={(e) => {
-                  if (e.currentTarget instanceof HTMLElement) {
-                    e.currentTarget.style.borderColor = ''
-                    e.currentTarget.style.backgroundColor = ''
-                  }
-                }}
-                onDrop={(e) => {
-                  e.preventDefault()
-                  e.stopPropagation()
-                  if (e.currentTarget && e.currentTarget instanceof HTMLElement) {
-                    e.currentTarget.style.borderColor = ''
-                    e.currentTarget.style.backgroundColor = ''
-                    if (e.currentTarget.dataset) {
-                      e.currentTarget.dataset.justDragged = 'true'
-                      setTimeout(() => {
-                        if (e.currentTarget && e.currentTarget.dataset) {
-                          delete e.currentTarget.dataset.justDragged
-                        }
-                      }, 100)
-                    }
-                  }
-                  const fromIndex = parseInt(e.dataTransfer.getData('text/plain'))
-                  const toIndex = index
-                  if (fromIndex !== toIndex && !isNaN(fromIndex) && onImageReorder) {
-                    onImageReorder(fromIndex, toIndex)
-                  }
-                }}
-                className={`relative flex-shrink-0 w-16 h-16 rounded-lg overflow-hidden border cursor-grab active:cursor-grabbing transition-all duration-200 group
-                  ${
-                    selectedImageIds.includes(img.id)
-                      ? "border-blue-400 shadow-md"
-                      : "border-gray-300"
-                  }`}
-                onClick={(e) => {
-                  if (e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.justDragged === 'true') {
-                    return
-                  }
-                  onImageSelect(img.id)
-                }}
-              >
-                <img src={img.url || "/placeholder.svg"} alt={img.name} className="w-full h-full object-cover pointer-events-none select-none" draggable="false" />
-                {/* 移动端：始终显示删除按钮 */}
-                <div className="absolute top-0.5 right-0.5 z-10">
-                  <button
-                    className="w-5 h-5 bg-red-500/90 active:bg-red-600 rounded-full flex items-center justify-center text-white shadow-lg transition-all active:scale-90"
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      // 移动端删除前先确认
-                      if (window.confirm('确定要删除这张图片吗？')) {
-                        onDeleteImage(img.id, e)
-                      }
-                    }}
-                    title="删除图片"
-                  >
-                    <Trash2 size={10} />
-                  </button>
-                </div>
-                {selectedImageIds.includes(img.id) && (
-                  <div className="absolute inset-0 bg-blue-500/20 z-10"></div>
-                )}
-              </div>
-            ))}
-            </div>
-          ) : (
-            <div className="flex items-center justify-center py-6">
-              <div className="text-center">
-                <ImageIcon size={24} className="text-gray-300 mx-auto mb-1" />
-                <p className="text-xs text-gray-500 font-medium">还没有上传图片</p>
-              </div>
-            </div>
-          )}
+          {/* 缩略图列表组件（内联 JSX） */}
+          <ImageThumbnailList
+            images={images}
+            selectedImageIds={selectedImageIds}
+            onImageSelect={onImageSelect}
+            onImageReorder={onImageReorder}
+          />
         </div>
       )}
-
       {/* 桌面端：保持原有的侧边栏面板 */}
-      <Card 
+      <Card
         className="
           hidden lg:flex
           w-[240px] xl:w-[300px]
@@ -268,10 +153,9 @@ export default function ImageLibrary({
                     }
                   }}
                   className={`relative rounded-lg overflow-hidden border cursor-grab active:cursor-grabbing transition-all duration-200 group h-20
-                    ${
-                      selectedImageIds.includes(img.id)
-                        ? "border-blue-400 shadow-md"
-                        : "border-gray-300 hover:border-gray-400"
+                    ${selectedImageIds.includes(img.id)
+                      ? "border-blue-400 shadow-md"
+                      : "border-gray-300 hover:border-gray-400"
                     }`}
                   onClick={(e) => {
                     // 如果刚刚完成拖拽，不触发点击

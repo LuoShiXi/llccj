@@ -1,0 +1,94 @@
+import { useRef } from "react";
+import { ImageIcon } from "lucide-react";
+
+export default function ImageThumbnailList({
+  images,
+  selectedImageIds,
+  onImageSelect,
+  onImageReorder,
+}) {
+  const dragIndex = useRef(null);
+  const dragOverIndex = useRef(null);
+
+  const handleDragStart = (e, index) => {
+    dragIndex.current = index;
+    e.dataTransfer.effectAllowed = 'move';
+    e.currentTarget.style.opacity = '0.5';
+    e.currentTarget.style.cursor = 'grabbing';
+  };
+
+  const handleDragEnd = (e) => {
+    e.currentTarget.style.opacity = '';
+    e.currentTarget.style.cursor = '';
+    dragIndex.current = null;
+    dragOverIndex.current = null;
+  };
+
+  const handleDragOver = (e, index) => {
+    e.preventDefault();
+    if (dragOverIndex.current === index) return;
+    dragOverIndex.current = index;
+  };
+
+  const handleDrop = (e, index) => {
+    e.preventDefault();
+    const fromIndex = dragIndex.current;
+    if (fromIndex === null || fromIndex === index || !onImageReorder) return;
+
+    onImageReorder(fromIndex, index);
+    dragIndex.current = null;
+    dragOverIndex.current = null;
+  };
+
+  if (images.length === 0) {
+    return (
+      <div className="flex items-center justify-center py-6">
+        <div className="text-center">
+          <ImageIcon size={24} className="text-gray-300 mx-auto mb-1" />
+          <p className="text-xs text-gray-500 font-medium">还没有上传图片</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex gap-2 overflow-x-auto px-4 py-3 scrollbar-hide">
+      {images.map((img, index) => {
+        const isSelected = selectedImageIds.includes(img.id);
+        const isDragging = dragIndex.current === index;
+        const isDragOver = dragOverIndex.current === index;
+
+        return (
+          <div
+            key={img.id}
+            draggable
+            onDragStart={(e) => handleDragStart(e, index)}
+            onDragEnd={handleDragEnd}
+            onDragOver={(e) => handleDragOver(e, index)}
+            onDrop={(e) => handleDrop(e, index)}
+            onClick={() => onImageSelect(img.id)}
+            className={`
+              relative flex-shrink-0 w-16 h-16 rounded-lg overflow-hidden border-2 cursor-grab active:cursor-grabbing
+              transition-all duration-200 group
+              ${isSelected ? 'border-blue-500 shadow-lg ring-2 ring-blue-400 ring-offset-1' : 'border-gray-300'}
+              ${isDragging ? 'opacity-50 scale-95' : ''}
+            `.trim().replace(/\s+/g, ' ')}
+            style={{
+              backgroundColor: isDragOver ? 'rgba(219, 234, 254, 0.3)' : '',
+            }}
+          >
+            <img
+              src={img.url || "/placeholder.svg"}
+              alt={img.name}
+              className="w-full h-full object-cover pointer-events-none select-none"
+              draggable={false}
+            />
+            {isSelected && (
+              <div className="absolute inset-0 bg-blue-500/30 z-10 pointer-events-none" />
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}

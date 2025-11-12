@@ -5,7 +5,7 @@ import React, { useState, useRef, useEffect, useCallback, useImperativeHandle } 
 import * as fabric from "fabric"
 import AspectRatioSelector from "../components/AspectRatioSelector"
 import { Button } from "../components/ui/Button"
-import { Download } from "lucide-react"
+import { Download, Trash2, Plus } from "lucide-react"
 
 /**
  * 拼图画布组件
@@ -21,8 +21,11 @@ import { Download } from "lucide-react"
  * @param {number} props.backgroundImageOpacity - 背景图片透明度（0-1，默认1.0）
  * @param {Function} props.onDownload - 下载图片的回调函数
  * @param {Array} props.selectedImageUrls - 选中的图片URL数组
+ * @param {Function} props.onDeleteImage - 删除图片的回调函数 (imageUrl)
+ * @param {Function} props.onImageUpload - 上传图片的回调函数
+ * @param {React.RefObject} props.fileInputRef - 文件输入框的引用
  */
-function PuzzleCanvas({ images = [], onImageDoubleClick, maxImages = 20, previewMode = false, magneticSnapEnabled = true, magneticSnapDistance = 10, backgroundColor = "rgb(248, 250, 252)", backgroundImage = null, backgroundImageScale = 1.0, backgroundImageOpacity = 1.0, onDownload, selectedImageUrls = [] }, ref) {
+function PuzzleCanvas({ images = [], onImageDoubleClick, maxImages = 20, previewMode = false, magneticSnapEnabled = true, magneticSnapDistance = 10, backgroundColor = "rgb(248, 250, 252)", backgroundImage = null, backgroundImageScale = 1.0, backgroundImageOpacity = 1.0, onDownload, selectedImageUrls = [], onDeleteImage, onImageUpload, fileInputRef }, ref) {
   // canvas DOM 元素的引用
   const canvasRef = useRef(null)
   // Fabric.js Canvas 实例的引用
@@ -39,6 +42,8 @@ function PuzzleCanvas({ images = [], onImageDoubleClick, maxImages = 20, preview
   const [forceReloadImages, setForceReloadImages] = useState(0)
   // 背景图片对象引用
   const backgroundImageRef = useRef(null)
+  // 当前选中的图片ID（用于显示操作面板）
+  const [selectedImageId, setSelectedImageId] = useState(null)
 
   // 可用的画布比例选项
   const aspectRatioOptions = [
@@ -645,6 +650,44 @@ function PuzzleCanvas({ images = [], onImageDoubleClick, maxImages = 20, preview
 
     window.addEventListener("resize", handleResize)
 
+    // 监听画布选中对象的事件
+    const handleSelectionCreated = () => {
+      const activeObject = canvas.getActiveObject()
+      if (activeObject) {
+        const pieceData = activeObject.get("pieceData")
+        if (pieceData && pieceData.imageId) {
+          setSelectedImageId(pieceData.imageId)
+        }
+      }
+    }
+
+    const handleSelectionUpdated = () => {
+      const activeObject = canvas.getActiveObject()
+      if (activeObject) {
+        const pieceData = activeObject.get("pieceData")
+        if (pieceData && pieceData.imageId) {
+          setSelectedImageId(pieceData.imageId)
+        }
+      } else {
+        setSelectedImageId(null)
+      }
+    }
+
+    const handleSelectionCleared = () => {
+      setSelectedImageId(null)
+    }
+
+    canvas.on("selection:created", handleSelectionCreated)
+    canvas.on("selection:updated", handleSelectionUpdated)
+    canvas.on("selection:cleared", handleSelectionCleared)
+    canvas.on("mouse:down", (e) => {
+      // 如果点击的是空白区域，清除选中
+      if (!e.target) {
+        canvas.discardActiveObject()
+        canvas.renderAll()
+      }
+    })
+
     // 初始化完成后，设置 canvas 的显示尺寸
     requestAnimationFrame(() => {
       const currentScale = calculateScale()
@@ -845,7 +888,7 @@ function PuzzleCanvas({ images = [], onImageDoubleClick, maxImages = 20, preview
       }
     })
 
-    // 调整现有图片的层级：索引越小的图片，显示层级越高（显示在最前面）
+    // 调整现有图片的层级：索引越大的图片，显示层级越高（显示在最前面）
     const allObjects = canvas.getObjects()
     // 按 sortIndex 排序，索引小的在前
     allObjects.sort((a, b) => {
@@ -853,9 +896,9 @@ function PuzzleCanvas({ images = [], onImageDoubleClick, maxImages = 20, preview
       const indexB = b.get('sortIndex') ?? Infinity
       return indexA - indexB
     })
-    // 按相反顺序调整层级：先调整索引大的（显示在后面），最后调整索引小的（显示在最前面）
-    // 这样索引小的图片会显示在最前面
-    for (let i = allObjects.length - 1; i >= 0; i--) {
+    // 按顺序调整层级：先调整索引小的（显示在后面），最后调整索引大的（显示在最前面）
+    // 这样索引大的图片会显示在最前面
+    for (let i = 0; i < allObjects.length; i++) {
       canvas.bringObjectToFront(allObjects[i])
     }
     canvas.renderAll()
@@ -894,7 +937,7 @@ function PuzzleCanvas({ images = [], onImageDoubleClick, maxImages = 20, preview
     Promise.all(addPromises).then(() => {
       if (isCancelled) return
       
-      // 调整所有图片的层级：索引越小的图片，显示层级越高（显示在最前面）
+      // 调整所有图片的层级：索引越大的图片，显示层级越高（显示在最前面）
       const allObjects = canvas.getObjects()
       // 按 sortIndex 排序，索引小的在前
       allObjects.sort((a, b) => {
@@ -903,9 +946,9 @@ function PuzzleCanvas({ images = [], onImageDoubleClick, maxImages = 20, preview
         return indexA - indexB
       })
       
-      // 按相反顺序调整层级：先调整索引大的（显示在后面），最后调整索引小的（显示在最前面）
-      // 这样索引小的图片会显示在最前面
-      for (let i = allObjects.length - 1; i >= 0; i--) {
+      // 按顺序调整层级：先调整索引小的（显示在后面），最后调整索引大的（显示在最前面）
+      // 这样索引大的图片会显示在最前面
+      for (let i = 0; i < allObjects.length; i++) {
         canvas.bringObjectToFront(allObjects[i])
       }
       
@@ -1343,8 +1386,8 @@ function PuzzleCanvas({ images = [], onImageDoubleClick, maxImages = 20, preview
         )}
       </div>
       {/* 支持缩放的画布容器 - 全屏显示，确保严格按比例缩放 */}
-      <div 
-        className="flex-1 flex items-center justify-center overflow-auto bg-gray-50 relative"
+      <div
+        className="flex-1 flex items-center justify-center overflow-auto bg-gray-50 relative lg:pb-0 pb-32"
       >
         <div
           className="puzzle-canvas-container overflow-hidden flex items-center justify-center bg-white shadow-lg"
@@ -1384,9 +1427,58 @@ function PuzzleCanvas({ images = [], onImageDoubleClick, maxImages = 20, preview
             <div className="bg-white/90 backdrop-blur-sm border border-blue-200 rounded-full px-4 py-2 shadow-lg">
               <div className="flex items-center gap-1.5 text-xs text-blue-600">
                 <span>💡</span>
-                <span className="hidden sm:inline">拖动图片到画布 • 缩放旋转调整 • 双击图片裁剪</span>
+                <span className="hidden sm:inline">选中图片到画布 • 缩放旋转调整 • 双击图片裁剪</span>
                 <span className="sm:hidden">拖动 • 缩放 • 双击裁剪</span>
               </div>
+            </div>
+          </div>
+        )}
+        {/* 移动端：右侧浮动操作面板 */}
+        {!previewMode && (
+          <div className="lg:hidden fixed right-3 top-1/2 -translate-y-1/2 z-50 animate-slide-in-right">
+            <div className="bg-white/98 backdrop-blur-md rounded-3xl shadow-[0_8px_32px_rgba(0,0,0,0.12)] border border-gray-100/50 overflow-hidden flex flex-col">
+              {/* 上传按钮 - 始终显示 */}
+              {onImageUpload && fileInputRef && (
+                <label className="w-16 h-16 flex flex-col items-center justify-center gap-1 text-blue-500 hover:text-blue-600 active:text-blue-700 hover:bg-blue-50/80 active:bg-blue-100/80 transition-all duration-200 active:scale-95 cursor-pointer">
+                  <input
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    onChange={onImageUpload}
+                    className="hidden"
+                    ref={fileInputRef}
+                  />
+                  <div className="w-10 h-10 rounded-full bg-blue-50 flex items-center justify-center transition-all duration-200 hover:bg-blue-100 active:scale-90">
+                    <Plus size={18} strokeWidth={2} />
+                  </div>
+                  <span className="text-[10px] font-medium">上传</span>
+                </label>
+              )}
+              {/* 删除按钮 - 当选中图片时显示 */}
+              {selectedImageId && onDeleteImage && (
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    if (window.confirm('确定要删除这张图片吗？')) {
+                      // onDeleteImage 接受 imageUrl 作为参数
+                      onDeleteImage(selectedImageId)
+                      // 清除选中状态
+                      const canvas = fabricCanvasRef.current
+                      if (canvas) {
+                        canvas.discardActiveObject()
+                        canvas.renderAll()
+                      }
+                      setSelectedImageId(null)
+                    }
+                  }}
+                  className="w-16 h-16 flex flex-col items-center justify-center gap-1 text-red-500 hover:text-red-600 active:text-red-700 hover:bg-red-50/80 active:bg-red-100/80 transition-all duration-200 active:scale-95"
+                  title="删除"
+                >
+                  <div className="w-10 h-10 rounded-full bg-red-50 flex items-center justify-center transition-all duration-200 hover:bg-red-100 active:scale-90">
+                    <Trash2 size={18} strokeWidth={2} />
+                  </div>
+                </button>
+              )}
             </div>
           </div>
         )}
