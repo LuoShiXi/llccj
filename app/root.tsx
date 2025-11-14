@@ -5,6 +5,7 @@ import {
   Outlet,
   Scripts,
   ScrollRestoration,
+  useLocation,
 } from "react-router"
 
 import type { Route } from "./+types/root"
@@ -44,6 +45,14 @@ export function Layout({children}: { children: ReactNode }) {
 }
 
 export default function App() {
+  const location = useLocation();
+  const isHomePage = location.pathname === '/';
+  
+  // 首页使用自然滚动布局，其他页面使用固定高度布局
+  if (isHomePage) {
+    return <Outlet/>;
+  }
+
   return (
     <div style={{
       display: 'flex',
@@ -53,9 +62,12 @@ export default function App() {
     }}>
       <GlobalHeader/>
       <div style={{
+        display: 'flex',
+        flexDirection: 'column',
         flex: 1,
         overflow: 'auto',
-        minHeight: 0
+        minHeight: 0,
+        width: '100%'
       }}>
         <Outlet/>
       </div>

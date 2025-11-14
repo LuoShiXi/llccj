@@ -140,6 +140,7 @@ body {
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
 
   @apply bg-white dark:bg-gray-950;
 
@@ -213,4 +214,38 @@ body {
 
 .animate-slide-in-right {
   animation: slideInRight 0.2s ease-out;
+}
+
+/* 光线背景动画 */
+@keyframes lightRay {
+  0%, 100% {
+    opacity: 0.3;
+    transform: scale(1) translate(0, 0);
+  }
+  25% {
+    opacity: 0.6;
+    transform: scale(1.1) translate(20px, -20px);
+  }
+  50% {
+    opacity: 0.4;
+    transform: scale(0.9) translate(-15px, 15px);
+  }
+  75% {
+    opacity: 0.5;
+    transform: scale(1.05) translate(10px, -10px);
+  }
+}
+
+.light-ray-1 {
+  animation: lightRay 20s ease-in-out infinite;
+}
+
+.light-ray-2 {
+  animation: lightRay 25s ease-in-out infinite;
+  animation-delay: -5s;
+}
+
+.light-ray-3 {
+  animation: lightRay 30s ease-in-out infinite;
+  animation-delay: -10s;
 }

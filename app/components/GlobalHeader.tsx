@@ -7,7 +7,7 @@ export default function GlobalHeader() {
   const navigate = useNavigate();
 
   return (
-    <div className="w-full flex items-center justify-between border-b border-gray-200 bg-white shadow-sm px-6 py-3">
+    <div className="w-full flex items-center justify-between px-6 py-3 bg-white border-b border-gray-200 shadow-sm">
       <div className="flex items-center gap-6">
         <img
           src={logo}
@@ -25,6 +25,14 @@ export default function GlobalHeader() {
           </div>
         </div>
       </div>
+      <nav className="flex items-center gap-4">
+        <button
+          onClick={() => navigate("/")}
+          className="text-sm text-gray-700 hover:text-gray-900 transition-colors"
+        >
+          首页
+        </button>
+      </nav>
     </div>
   );
 }
