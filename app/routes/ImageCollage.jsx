@@ -7,6 +7,23 @@ import ImageLibrary from "../components/ImageLibrary"
 import SettingsPanel from "../components/SettingsPanel"
 import { ImageIcon, Settings } from "lucide-react"
 
+// SEO meta标签
+export function meta() {
+  return [
+    { 
+      title: "图片拼贴工具 - 在线图片编辑与合成 | 拼图" 
+    },
+    {
+      name: "description",
+      content: "专业在线图片拼贴工具，支持上传多张图片进行自由拼贴编辑。提供拖拽移动、缩放调整、旋转角度、双击裁剪等编辑功能，支持磁性吸附对齐、自定义背景颜色和背景图片、多倍分辨率导出高清作品。免费使用，无需注册，支持手机和电脑。"
+    },
+    {
+      name: "keywords",
+      content: "图片拼贴,图片编辑,图片合成,图片拼接,在线拼图工具,图片排版,图片设计,图片处理工具"
+    }
+  ];
+}
+
 // 图片拼贴应用，使用PuzzleCanvas组件处理拼图逻辑
 const ImageCollage = () => {
   // 配置项
@@ -30,6 +47,8 @@ const ImageCollage = () => {
   const [backgroundImage, setBackgroundImage] = useState(null) // 背景图片URL（固定比例填充画布）
   const [backgroundImageScale, setBackgroundImageScale] = useState(1.0) // 背景图片缩放比例（0.1-3.0）
   const [backgroundImageOpacity, setBackgroundImageOpacity] = useState(1.0) // 背景图片透明度（0-1）
+  // 分辨率选择状态
+  const [exportResolution, setExportResolution] = useState(4) // 默认4x超高清
   
   // 裁剪器状态
   const [cropperState, setCropperState] = useState({
@@ -153,8 +172,8 @@ const ImageCollage = () => {
       return
     }
 
-    // Call the export function from PuzzleCanvas
-    const dataUrl = puzzleCanvasRef.current.exportHighResImage()
+    // Call the export function from PuzzleCanvas with selected resolution
+    const dataUrl = puzzleCanvasRef.current.exportHighResImage(exportResolution)
 
     if (!dataUrl) {
       console.error("Failed to export image")
@@ -163,10 +182,10 @@ const ImageCollage = () => {
 
     // Create download link
     const link = document.createElement("a")
-    link.download = `${Date.now()}.png`
+    link.download = `拼图作品_${exportResolution}x_${Date.now()}.png`
     link.href = dataUrl
     link.click()
-  }, [])
+  }, [exportResolution])
 
   // 处理画布上图片双击事件
   const handleCanvasImageDoubleClick = useCallback((imageSrc, index) => {
@@ -310,6 +329,8 @@ const ImageCollage = () => {
             onDeleteImage={handleDeleteImageByUrl}
             onImageUpload={handleImageUpload}
             fileInputRef={fileInputRef}
+            exportResolution={exportResolution}
+            onExportResolutionChange={setExportResolution}
           />
         </div>
 

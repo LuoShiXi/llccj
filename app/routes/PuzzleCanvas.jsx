@@ -5,7 +5,7 @@ import React, { useState, useRef, useEffect, useCallback, useImperativeHandle } 
 import * as fabric from "fabric"
 import AspectRatioSelector from "../components/AspectRatioSelector"
 import { Button } from "../components/ui/Button"
-import { Download, Trash2, Plus } from "lucide-react"
+import { Download, Trash2, Plus, X } from "lucide-react"
 
 /**
  * 拼图画布组件
@@ -24,8 +24,10 @@ import { Download, Trash2, Plus } from "lucide-react"
  * @param {Function} props.onDeleteImage - 删除图片的回调函数 (imageUrl)
  * @param {Function} props.onImageUpload - 上传图片的回调函数
  * @param {React.RefObject} props.fileInputRef - 文件输入框的引用
+ * @param {number} props.exportResolution - 导出分辨率倍数（1, 2, 4, 6等）
+ * @param {Function} props.onExportResolutionChange - 分辨率改变回调函数
  */
-function PuzzleCanvas({ images = [], onImageDoubleClick, maxImages = 20, previewMode = false, magneticSnapEnabled = true, magneticSnapDistance = 10, backgroundColor = "rgb(248, 250, 252)", backgroundImage = null, backgroundImageScale = 1.0, backgroundImageOpacity = 1.0, onDownload, selectedImageUrls = [], onDeleteImage, onImageUpload, fileInputRef }, ref) {
+function PuzzleCanvas({ images = [], onImageDoubleClick, maxImages = 20, previewMode = false, magneticSnapEnabled = true, magneticSnapDistance = 10, backgroundColor = "rgb(248, 250, 252)", backgroundImage = null, backgroundImageScale = 1.0, backgroundImageOpacity = 1.0, onDownload, selectedImageUrls = [], onDeleteImage, onImageUpload, fileInputRef, exportResolution = 4, onExportResolutionChange }, ref) {
   // canvas DOM 元素的引用
   const canvasRef = useRef(null)
   // Fabric.js Canvas 实例的引用
@@ -44,6 +46,8 @@ function PuzzleCanvas({ images = [], onImageDoubleClick, maxImages = 20, preview
   const backgroundImageRef = useRef(null)
   // 当前选中的图片ID（用于显示操作面板）
   const [selectedImageId, setSelectedImageId] = useState(null)
+  // 提示信息显示状态
+  const [showTip, setShowTip] = useState(true)
 
   // 可用的画布比例选项
   const aspectRatioOptions = [
@@ -1115,7 +1119,7 @@ function PuzzleCanvas({ images = [], onImageDoubleClick, maxImages = 20, preview
     canvas.renderAll({ quality: 1.0 })
   }
 
-  const exportHighResImage = useCallback(() => {
+  const exportHighResImage = useCallback((multiplier = 4) => {
     try {
       // 获取fabric.js canvas实例
       const canvas = fabricCanvasRef.current
@@ -1168,7 +1172,7 @@ function PuzzleCanvas({ images = [], onImageDoubleClick, maxImages = 20, preview
       // 导出画布内容（clipToCanvas 和 clipPath 都会生效）
       const dataUrl = canvas.toDataURL({
         format: 'png',
-        multiplier: 4,
+        multiplier: multiplier,
         quality: 1,
         enableRetinaScaling: true,
       })
@@ -1374,15 +1378,30 @@ function PuzzleCanvas({ images = [], onImageDoubleClick, maxImages = 20, preview
           previewMode={previewMode}
         />
         {!previewMode && selectedImageUrls.length > 0 && onDownload && (
-          <Button
-            onClick={onDownload}
-            className="bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white shadow-lg hover:shadow-xl transition-all duration-200 flex items-center justify-center gap-2 py-2 px-4 text-sm font-semibold rounded-lg flex-shrink-0"
-            disabled={!selectedImageUrls.length}
-          >
-            <Download size={16} />
-            <span className="hidden sm:inline">下载高清作品</span>
-            <span className="sm:hidden">下载</span>
-          </Button>
+          <div className="flex items-center gap-2 flex-wrap">
+            {/* 分辨率选择器 */}
+            <select
+              value={exportResolution}
+              onChange={(e) => onExportResolutionChange && onExportResolutionChange(Number(e.target.value))}
+              className="px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border border-gray-300 rounded-lg bg-white hover:border-gray-400 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all flex-shrink-0"
+              title="选择导出分辨率"
+            >
+              <option value={1}>标准 (1x)</option>
+              <option value={2}>高清 (2x)</option>
+              <option value={4}>超高清 (4x)</option>
+              <option value={6}>极高清 (6x)</option>
+              <option value={8}>打印级 (8x)</option>
+            </select>
+            <Button
+              onClick={onDownload}
+              className="bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white shadow-lg hover:shadow-xl transition-all duration-200 flex items-center justify-center gap-2 py-2 px-3 sm:px-4 text-xs sm:text-sm font-semibold rounded-lg flex-shrink-0"
+              disabled={!selectedImageUrls.length}
+            >
+              <Download size={16} className="flex-shrink-0" />
+              <span className="hidden sm:inline">下载高清作品</span>
+              <span className="sm:hidden">下载</span>
+            </Button>
+          </div>
         )}
       </div>
       {/* 支持缩放的画布容器 - 全屏显示，确保严格按比例缩放 */}
@@ -1421,14 +1440,21 @@ function PuzzleCanvas({ images = [], onImageDoubleClick, maxImages = 20, preview
             }}
           />
         </div>
-        {/* 浮动提示信息 - 显示在画布顶部 */}
-        {!previewMode && (
-          <div className="absolute top-4 left-1/2 -translate-x-1/2 z-10">
+        {/* 浮动提示信息 - 显示在画布顶部，可点击关闭 */}
+        {!previewMode && showTip && (
+          <div className="absolute top-2 left-1/2 -translate-x-1/2 z-10">
             <div className="bg-white/90 backdrop-blur-sm border border-blue-200 rounded-full px-4 py-2 shadow-lg">
-              <div className="flex items-center gap-1.5 text-xs text-blue-600">
+              <div className="flex items-center gap-2 text-xs text-blue-600">
                 <span>💡</span>
-                <span className="hidden sm:inline">选中图片到画布 • 缩放旋转调整 • 双击图片裁剪</span>
-                <span className="sm:hidden">拖动 • 缩放 • 双击裁剪</span>
+                <span className="hidden sm:inline text-nowrap">选中图片到画布 • 缩放旋转调整 • 双击图片裁剪</span>
+                <span className="sm:hidden text-nowrap">拖动 • 缩放 • 双击裁剪</span>
+                <button
+                  onClick={() => setShowTip(false)}
+                  className="ml-1 p-0.5 hover:bg-blue-100 rounded-full transition-colors flex-shrink-0"
+                  aria-label="关闭提示"
+                >
+                  <X size={14} className="text-blue-600" />
+                </button>
               </div>
             </div>
           </div>

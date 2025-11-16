@@ -1,0 +1,25 @@
+# robots.txt for 拼图工具站
+# 允许所有搜索引擎爬虫访问
+
+User-agent: *
+Allow: /
+
+# 禁止访问的路径（根据实际情况调整）
+Disallow: /api/
+Disallow: /admin/
+Disallow: /_next/
+Disallow: /dist/
+
+# 百度爬虫特殊配置
+User-agent: Baiduspider
+Allow: /
+Crawl-delay: 1
+
+# 谷歌爬虫配置
+User-agent: Googlebot
+Allow: /
+Crawl-delay: 0
+
+# Sitemap 位置
+Sitemap: https://yourdomain.com/sitemap.xml
+

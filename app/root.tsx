@@ -1,6 +1,6 @@
 import {
   isRouteErrorResponse,
-  // Links,
+  Links,
   Meta,
   Outlet,
   Scripts,
@@ -11,32 +11,32 @@ import {
 import type { Route } from "./+types/root"
 import "~/static/css/app.css"
 import GlobalHeader from "~/components/GlobalHeader"
+import BaiduAutoPush from "~/components/BaiduAutoPush"
+import BaiduAnalytics from "~/components/BaiduAnalytics"
+import logo from "~/static/img/LOGO.png"
 import type { ReactNode } from "react"
 
-// export const links: Route.LinksFunction = () => [
-//   {rel: "preconnect", href: "https://fonts.googleapis.com"},
-//   {
-//     rel: "preconnect",
-//     href: "https://fonts.gstatic.com",
-//     crossOrigin: "anonymous",
-//   },
-//   {
-//     rel: "stylesheet",
-//     href: "https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap",
-//   },
-// ]
+export const links: Route.LinksFunction = () => [
+  {
+    rel: "icon",
+    type: "image/png",
+    href: logo,
+  },
+]
 
 export function Layout({children}: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="zh-CN">
     <head>
       <meta charSet="utf-8"/>
       <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=yes, viewport-fit=cover"/>
       <Meta/>
-      {/*<Links/>*/}
+      <Links/>
     </head>
     <body>
     {children}
+    <BaiduAnalytics />
+    <BaiduAutoPush />
     <ScrollRestoration/>
     <Scripts/>
     </body>
@@ -45,12 +45,12 @@ export function Layout({children}: { children: ReactNode }) {
 }
 
 export default function App() {
-  const location = useLocation();
-  const isHomePage = location.pathname === '/';
+  const location = useLocation()
+  const isHomePage = location.pathname === '/'
   
   // 首页使用自然滚动布局，其他页面使用固定高度布局
   if (isHomePage) {
-    return <Outlet/>;
+    return <Outlet/>
   }
 
   return (

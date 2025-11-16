@@ -2,13 +2,25 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router";
 import { Upload, Move, Download, ArrowUp, Github, MessageCircle, Sun, Moon } from "lucide-react";
 import { Button } from "~/components/ui/Button";
-// @ts-ignore - LightRays component
-import LightRays from "~/components/LightRays";
 import logo from '~/static/img/LOGO.png';
 import { getTheme, type ThemeMode } from "~/theme/homeTheme";
+import Galaxy from "~/components/bits/Galaxy";
+import Footer from "~/components/Footer";
 
 export function meta() {
-  return [{ title: "拼出你的创意 - 免费在线拼图工具" }];
+  return [
+    { 
+      title: "拼图 - 免费在线图片拼贴工具，无需注册" 
+    },
+    {
+      name: "description",
+      content: "免费在线图片拼贴工具，支持上传多张图片进行自由拼贴。提供拖拽移动、缩放调整、旋转角度、双击裁剪等编辑功能，支持磁性吸附对齐、自定义背景颜色和背景图片，可导出高清作品。完全免费，无需注册，支持手机和电脑使用。"
+    },
+    {
+      name: "keywords",
+      content: "图片拼贴,在线拼图工具,图片合成,图片编辑,图片拼接,免费拼图工具,图片排版,图片设计工具"
+    }
+  ];
 }
 
 // 数据定义
@@ -28,7 +40,14 @@ const tips = [
 export default function Home() {
   const navigate = useNavigate();
   const [showBackToTop, setShowBackToTop] = useState(false);
-  const [themeMode, setThemeMode] = useState<ThemeMode>('light');
+  const [themeMode, setThemeMode] = useState<ThemeMode>(() => {
+    // 从 localStorage 读取主题设置，如果没有则默认为 'light'
+    if (typeof window !== 'undefined') {
+      const savedTheme = localStorage.getItem('themeMode');
+      return (savedTheme === 'dark' || savedTheme === 'light') ? savedTheme : 'light';
+    }
+    return 'light';
+  });
   const theme = getTheme(themeMode);
 
   useEffect(() => {
@@ -37,32 +56,39 @@ export default function Home() {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
+  // 当主题模式改变时，保存到 localStorage 并触发自定义事件
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('themeMode', themeMode)
+      // 触发自定义事件，通知其他组件（如 Footer）主题已改变
+      window.dispatchEvent(new CustomEvent('themeChange', {
+        detail: { themeMode }
+      }))
+    }
+  }, [themeMode])
+
   const toggleTheme = () => {
-    setThemeMode(prev => prev === 'dark' ? 'light' : 'dark');
-  };
+    setThemeMode(prev => prev === 'dark' ? 'light' : 'dark')
+  }
 
   return (
     <div className="min-h-screen relative" style={{ background: theme.background.gradient }}>
       {/* 光线背景效果 */}
       <div
-        className="fixed inset-0 z-0"
+        className="fixed inset-0 z-10"
         style={{
           width: '100vw',
           height: '100vh',
           opacity: themeMode === 'light' ? 0 : 1
         }}
       >
-        <LightRays
-          raysOrigin="top-center"
-          raysColor={theme.rays.color}
-          raysSpeed={0.8}
-          lightSpread={0.6}
-          rayLength={2.5}
-          pulsating={false}
-          fadeDistance={1.0}
-          saturation={1.0}
-          followMouse={false}
-          mouseInfluence={0}
+        <Galaxy
+          mouseRepulsion={true}
+          mouseInteraction={true}
+          density={1.5}
+          glowIntensity={0.1}
+          saturation={0.8}
+          hueShift={240}
         />
       </div>
 
@@ -74,16 +100,12 @@ export default function Home() {
           <div className="container mx-auto flex items-center justify-between gap-4">
             {/* 左侧 Logo 和名称 */}
             <div
-              className="flex items-center gap-2 sm:gap-3 px-3 sm:px-4 py-2 backdrop-blur-md rounded-full border transition-all"
-              style={{
-                backgroundColor: theme.background.card,
-                borderColor: theme.border.default,
-              }}
+              className="flex items-center gap-2 sm:gap-3 px-3 sm:px-4 py-2 backdrop-blur-md rounded-full transition-all"
               onMouseEnter={(e) => {
                 e.currentTarget.style.backgroundColor = theme.background.cardHover;
               }}
               onMouseLeave={(e) => {
-                e.currentTarget.style.backgroundColor = theme.background.card;
+                e.currentTarget.style.backgroundColor = 'unset';
               }}
             >
               <img src={logo} alt="logo" className="w-5 h-5 sm:w-6 sm:h-6 cursor-pointer flex-shrink-0" onClick={() => navigate("/")} />
@@ -99,19 +121,6 @@ export default function Home() {
                 borderColor: theme.border.default,
               }}
             >
-              <button
-                onClick={() => navigate("/")}
-                className="px-3 sm:px-4 py-1.5 text-xs sm:text-sm font-medium rounded-full transition-all"
-                style={{ color: theme.text.primary }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.backgroundColor = theme.background.cardHover;
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.backgroundColor = 'transparent';
-                }}
-              >
-                首页
-              </button>
               <button
                 onClick={() => navigate("/img_collage")}
                 className="px-3 sm:px-4 py-1.5 text-xs sm:text-sm font-medium rounded-full transition-all"
@@ -144,9 +153,9 @@ export default function Home() {
         </header>
 
         {/* Hero 区域 */}
-        <section className="pt-32 sm:pt-40 pb-20 sm:pb-32 px-4 min-h-[85vh] flex items-center justify-center">
-          <div className="container mx-auto max-w-4xl text-center space-y-8 sm:space-y-12">
-            <div className="space-y-6 sm:space-y-8">
+        <section className="pt-28 sm:pt-36 pb-14 sm:pb-20 px-4 min-h-[70vh] flex items-center justify-center">
+          <div className="container mx-auto max-w-4xl text-center space-y-5 sm:space-y-7">
+            <div className="space-y-5 sm:space-y-6">
               <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-bold leading-tight" style={{ color: theme.text.primary }}>
                 <span
                   className="text-transparent bg-clip-text bg-gradient-to-r"
@@ -154,13 +163,13 @@ export default function Home() {
                     backgroundImage: `linear-gradient(to right, ${theme.gradient.from}, ${theme.gradient.to})`
                   }}
                 >
-                  在线免费拼图
+                  免费在线拼图
                 </span>
               </h1>
               <p className="text-xl sm:text-2xl md:text-3xl max-w-3xl mx-auto leading-relaxed" style={{ color: theme.text.secondary }}>
                 专业图片拼贴工具，拖拽拼接，一键导出高清作品
               </p>
-              <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-6 text-sm sm:text-base" style={{ color: theme.text.tertiary }}>
+              <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-5 text-sm sm:text-base" style={{ color: theme.text.tertiary }}>
                 <div className="flex items-center gap-2">
                   <span className="w-2 h-2 rounded-full" style={{ backgroundColor: theme.status.green }}></span>
                   <span>完全免费</span>
@@ -179,24 +188,7 @@ export default function Home() {
                 </div>
               </div>
             </div>
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4 pt-4">
-              <Button
-                onClick={() => navigate('/img_collage')}
-                className="w-full sm:w-auto px-6 sm:px-8 py-3 sm:py-4 text-base sm:text-lg rounded-full backdrop-blur-sm transition-all font-medium border"
-                style={{
-                  backgroundColor: theme.button.secondary,
-                  color: theme.button.secondaryText,
-                  borderColor: theme.button.secondaryBorder,
-                }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.backgroundColor = theme.button.secondaryHover;
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.backgroundColor = theme.button.secondary;
-                }}
-              >
-                了解更多
-              </Button>
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4 pt-1">
               <Button
                 onClick={() => navigate('/img_collage')}
                 className="w-full sm:w-auto px-8 sm:px-10 py-4 sm:py-5 text-base sm:text-lg rounded-full transition-all font-semibold shadow-lg hover:shadow-xl"
@@ -212,16 +204,16 @@ export default function Home() {
         </section>
 
         {/* 核心功能 */}
-        <section className="py-16 sm:py-20 md:py-24 px-4">
+        <section className="py-12 sm:py-16 md:py-20 px-4">
           <div className="container mx-auto max-w-6xl">
-            <h2 className="text-2xl sm:text-3xl font-bold text-center mb-12 sm:mb-16" style={{ color: theme.text.primary }}>核心功能</h2>
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
+            <h2 className="text-2xl sm:text-3xl font-bold text-center mb-10 sm:mb-14" style={{ color: theme.text.primary }}>核心功能</h2>
+            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
               {features.map((feature, i) => {
                 const Icon = feature.icon;
                 return (
                   <div
                     key={i}
-                    className="p-6 sm:p-8 rounded-2xl border transition-all text-center backdrop-blur-sm"
+                    className="p-5 sm:p-6 rounded-2xl border transition-all text-center backdrop-blur-sm"
                     style={{
                       backgroundColor: theme.background.card,
                       borderColor: theme.border.default,
@@ -236,7 +228,7 @@ export default function Home() {
                     }}
                   >
                     <div
-                      className="w-14 h-14 sm:w-16 sm:h-16 bg-gradient-to-br rounded-xl flex items-center justify-center mx-auto mb-4 sm:mb-6 border"
+                      className="w-14 h-14 sm:w-16 sm:h-16 bg-gradient-to-br rounded-xl flex items-center justify-center mx-auto mb-4 sm:mb-5 border"
                       style={{
                         backgroundImage: `linear-gradient(to bottom right, ${theme.background.icon}, ${theme.background.iconTo})`,
                         borderColor: theme.border.default,
@@ -254,14 +246,14 @@ export default function Home() {
         </section>
 
         {/* 拼图技巧 */}
-        <section className="py-16 sm:py-20 md:py-24 px-4">
+        <section className="py-12 sm:py-16 md:py-20 px-4">
           <div className="container mx-auto max-w-4xl">
-            <h2 className="text-2xl sm:text-3xl font-bold text-center mb-12 sm:mb-16" style={{ color: theme.text.primary }}>拼图小技巧</h2>
-            <div className="space-y-4 sm:space-y-6">
+            <h2 className="text-2xl sm:text-3xl font-bold text-center mb-10 sm:mb-14" style={{ color: theme.text.primary }}>拼图小技巧</h2>
+            <div className="space-y-4 sm:space-y-5">
               {tips.map((tip, i) => (
                 <div
                   key={i}
-                  className="flex items-start gap-4 sm:gap-6 p-5 sm:p-6 backdrop-blur-sm rounded-xl border transition-all"
+                  className="flex items-start gap-4 sm:gap-5 p-5 sm:p-6 backdrop-blur-sm rounded-xl border transition-all"
                   style={{
                     backgroundColor: theme.background.card,
                     borderColor: theme.border.default,
@@ -291,9 +283,9 @@ export default function Home() {
         </section>
 
         {/* 关于我 */}
-        <section className="py-16 sm:py-20 md:py-24 px-4">
-          <div className="container mx-auto max-w-2xl text-center space-y-6 sm:space-y-8">
-            <h2 className="text-2xl sm:text-3xl font-bold" style={{ color: theme.text.primary }}>关于我</h2>
+        <section className="py-12 sm:py-16 md:py-20 px-4">
+          <div className="container mx-auto max-w-2xl text-center space-y-5 sm:space-y-6">
+            <h4 className="text-2xl sm:text-3xl font-bold" style={{ color: theme.text.primary }}>关于我</h4>
             <div
               className="w-20 h-20 sm:w-24 sm:h-24 bg-gradient-to-br rounded-full flex items-center justify-center text-2xl sm:text-3xl font-bold mx-auto border backdrop-blur-sm"
               style={{
@@ -302,49 +294,11 @@ export default function Home() {
                 color: theme.text.primary,
               }}
             >
-              L
+              IMeL
             </div>
             <p className="text-base sm:text-lg leading-relaxed max-w-xl mx-auto px-4" style={{ color: theme.text.secondary }}>
               一个热爱创意设计的开发者，致力于打造简单易用的在线工具，让每个人都能轻松表达自己的创意。
             </p>
-            <div className="flex items-center justify-center gap-4 pt-2 sm:pt-4">
-              <a
-                href="https://github.com"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="w-11 h-11 sm:w-12 sm:h-12 rounded-full flex items-center justify-center border transition-all backdrop-blur-sm"
-                style={{
-                  backgroundColor: theme.background.card,
-                  borderColor: theme.border.strong,
-                  color: theme.text.primary,
-                }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.backgroundColor = theme.background.cardHover;
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.backgroundColor = theme.background.card;
-                }}
-              >
-                <Github size={20} className="sm:w-[22px] sm:h-[22px]" />
-              </a>
-              <a
-                href="#"
-                className="w-11 h-11 sm:w-12 sm:h-12 rounded-full flex items-center justify-center border transition-all backdrop-blur-sm"
-                style={{
-                  backgroundColor: theme.background.card,
-                  borderColor: theme.border.strong,
-                  color: theme.text.primary,
-                }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.backgroundColor = theme.background.cardHover;
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.backgroundColor = theme.background.card;
-                }}
-              >
-                <MessageCircle size={20} className="sm:w-[22px] sm:h-[22px]" />
-              </a>
-            </div>
           </div>
         </section>
 
@@ -369,6 +323,9 @@ export default function Home() {
             <ArrowUp size={20} className="sm:w-6 sm:h-6" />
           </button>
         )}
+
+        {/* 页脚 */}
+        <Footer/>
       </div>
     </div>
   );
