@@ -220,8 +220,6 @@ export default function Home() {
                 className="px-3 sm:px-4 py-1.5 text-xs sm:text-sm font-medium rounded-full transition-all touch-manipulation"
                 style={{
                   color: theme.text.primary,
-                  position: 'relative',
-                  zIndex: 20,
                 }}
                 onMouseEnter={(e) => {
                   e.currentTarget.style.backgroundColor = theme.background.cardHover;
@@ -241,8 +239,6 @@ export default function Home() {
                 className="px-3 sm:px-4 py-1.5 text-xs sm:text-sm font-medium rounded-full transition-all flex items-center gap-1 touch-manipulation"
                 style={{
                   color: theme.text.primary,
-                  position: 'relative',
-                  zIndex: 20,
                 }}
                 onMouseEnter={(e) => {
                   e.currentTarget.style.backgroundColor = theme.background.cardHover;
@@ -305,8 +301,6 @@ export default function Home() {
                 style={{
                   backgroundColor: theme.button.primary,
                   color: theme.button.primaryText,
-                  position: 'relative',
-                  zIndex: 20,
                 }}
               >
                 立即开始拼图

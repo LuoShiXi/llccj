@@ -79,36 +79,9 @@ export default function SettingsPanel({
                 )}
                 <div className="flex items-center gap-2">
                   <label className="text-xs font-medium text-sky-900 whitespace-nowrap">背景颜色</label>
-                  <div className="relative flex-1 flex items-center">
-                    <input
-                      ref={colorPickerRef}
-                      type="color"
-                      value={backgroundColor === "transparent" ? "#f8fafc" : backgroundColor.startsWith("rgb") ? rgbToHex(backgroundColor) : backgroundColor}
-                      onChange={(e) => {
-                        const hex = e.target.value
-                        const rgb = hexToRgb(hex)
-                        if (rgb) {
-                          onBackgroundColorChange(`rgb(${rgb.r}, ${rgb.g}, ${rgb.b})`)
-                        }
-                      }}
-                      className="absolute opacity-0 w-0 h-0 pointer-events-none"
-                      disabled={backgroundImage !== null}
-                    />
-                    <div
-                      onClick={(e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        if (!backgroundImage && colorPickerRef.current) {
-                          colorPickerRef.current.click()
-                        }
-                      }}
-                      onTouchEnd={(e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        if (!backgroundImage && colorPickerRef.current) {
-                          colorPickerRef.current.click()
-                        }
-                      }}
+                  <div className="relative flex-1 flex items-center gap-2">
+                    <label
+                      htmlFor="mobile-color-picker"
                       className="flex-1 h-8 rounded-lg cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed border-2 border-gray-300 hover:border-sky-400 transition-colors flex items-center justify-center touch-manipulation"
                       style={{
                         backgroundColor: backgroundColor === "transparent" ? "transparent" : backgroundColor.startsWith("rgb") ? backgroundColor : backgroundColor,
@@ -119,44 +92,57 @@ export default function SettingsPanel({
                         backgroundPosition: backgroundColor === "transparent" ? "0 0, 0 4px, 4px -4px, -4px 0px" : "0 0",
                         position: 'relative',
                         zIndex: 10,
+                        pointerEvents: backgroundImage ? 'none' : 'auto',
+                        userSelect: 'none',
+                        WebkitUserSelect: 'none',
                       }}
-                      disabled={backgroundImage !== null}
+                      onTouchStart={(e) => {
+                        if (!backgroundImage) {
+                          e.stopPropagation();
+                        }
+                      }}
+                      onTouchEnd={(e) => {
+                        if (!backgroundImage) {
+                          e.stopPropagation();
+                        }
+                      }}
+                      onClick={(e) => {
+                        if (!backgroundImage) {
+                          e.stopPropagation();
+                        }
+                      }}
                     >
                       {backgroundColor === "transparent" && (
                         <span className="text-xs text-gray-500 font-medium">透明</span>
                       )}
-                    </div>
-                  </div>
-                  {backgroundColor !== "transparent" && (
-                    <button
-                      onClick={(e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        if (backgroundImage) {
-                          return // 如果有背景图片，不触发
+                    </label>
+                    <input
+                      id="mobile-color-picker"
+                      ref={colorPickerRef}
+                      type="color"
+                      value={backgroundColor === "transparent" ? "#f8fafc" : backgroundColor.startsWith("rgb") ? rgbToHex(backgroundColor) : backgroundColor}
+                      onChange={(e) => {
+                        const hex = e.target.value
+                        const rgb = hexToRgb(hex)
+                        if (rgb) {
+                          onBackgroundColorChange(`rgb(${rgb.r}, ${rgb.g}, ${rgb.b})`)
                         }
-                        // 直接触发颜色选择器
-                        colorPickerRef.current?.click()
-                      }}
-                      onTouchEnd={(e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        if (backgroundImage) {
-                          return
-                        }
-                        colorPickerRef.current?.click()
                       }}
                       disabled={backgroundImage !== null}
-                      className="px-2 py-1 text-xs bg-sky-100 hover:bg-sky-200 text-sky-700 rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-sky-100 whitespace-nowrap touch-manipulation"
-                      style={{
-                        position: 'relative',
-                        zIndex: 10,
+                      style={{ 
+                        position: 'absolute',
+                        width: '1px',
+                        height: '1px',
+                        opacity: 0,
+                        overflow: 'hidden',
+                        clip: 'rect(0, 0, 0, 0)',
+                        whiteSpace: 'nowrap',
+                        border: 0,
+                        padding: 0,
+                        margin: 0
                       }}
-                      title={backgroundImage ? "请先删除背景图片" : "打开颜色选择器"}
-                    >
-                      自定义
-                    </button>
-                  )}
+                    />
+                  </div>
                 </div>
               </div>
 

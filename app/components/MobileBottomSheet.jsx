@@ -31,8 +31,10 @@ export default function MobileBottomSheet({
   }, [isOpen])
 
   const handleTouchStart = (e) => {
-    // 只允许在标题栏区域拖拽
-    if (e.target.closest('button')) return
+    // 只允许在标题栏区域拖拽，按钮和输入框不触发拖拽
+    if (e.target.closest('button') || e.target.closest('input') || e.target.closest('[role="button"]')) {
+      return
+    }
     setIsDragging(true)
     setStartY(e.touches[0].clientY)
     e.preventDefault()
@@ -69,14 +71,14 @@ export default function MobileBottomSheet({
     <>
       {/* 遮罩层 */}
       <div
-        className="fixed inset-0 bg-black/30 z-40 backdrop-blur-sm transition-opacity"
+        className="fixed inset-0 bg-black/30 z-[65] backdrop-blur-sm transition-opacity"
         onClick={onClose}
       />
 
       {/* 底部面板 */}
       <div
         ref={sheetRef}
-        className="lg:hidden fixed left-0 right-0 z-50 bg-white rounded-t-3xl shadow-2xl transition-all duration-300 ease-out flex flex-col"
+        className="lg:hidden fixed left-0 right-0 z-[70] bg-white rounded-t-3xl shadow-2xl transition-all duration-300 ease-out flex flex-col"
         style={{
           bottom: 0,
           maxHeight: '90vh',

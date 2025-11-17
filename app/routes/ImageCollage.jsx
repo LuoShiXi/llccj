@@ -395,7 +395,14 @@ const ImageCollage = () => {
           onBackgroundImageOpacityChange={setBackgroundImageOpacity}
           mobileActiveTab={mobileActiveTab}
           isSheetOpen={settingsSheetOpen}
-          onSheetOpenChange={setSettingsSheetOpen}
+          onSheetOpenChange={(open) => {
+            setSettingsSheetOpen(open)
+            if (!open) {
+              // 关闭面板时，同步取消设置按钮的选中状态
+              setMobileActiveTab('')
+              setRightPanelOpen(false)
+            }
+          }}
         />
       </div>
 

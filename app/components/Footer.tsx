@@ -44,12 +44,7 @@ export default function Footer() {
   }, [])
 
   return (
-    <footer
-      className="w-full mt-auto transition-colors"
-      style={{
-        backgroundColor: 'transparent',
-      }}
-    >
+    <footer className="w-full mt-auto transition-colors">
       <div className="flex flex-col items-center py-2">
         <div
           className="flex flex-row flex-nowrap gap-2 text-sm/6"
@@ -66,7 +61,7 @@ export default function Footer() {
         </div>
         <span
           className="text-sm"
-          style={{ color: themeMode === 'dark' ? 'rgba(107, 114, 128, 1)' : 'rgba(107, 114, 128, 1)' }}
+          style={{ color: 'rgba(107, 114, 128, 1)' }}
         >
           {' '}ICP备案/许可证号：<a
             href="https://beian.miit.gov.cn/"
