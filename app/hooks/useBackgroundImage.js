@@ -30,16 +30,17 @@ export function useBackgroundImage({
     if (!canvas) return
 
     // 移除旧的背景图片
-    if (backgroundImageRef.current) {
+    if (backgroundImageRef.current && !backgroundImage) {
       canvas.backgroundImage = null
       backgroundImageRef.current = null
-      canvas.renderAll()
     }
 
     // 如果有新的背景图片，加载并设置为背景
     if (backgroundImage) {
       // 先设置背景为透明，这样背景图片才能显示
-      canvas.backgroundColor = null
+      if (canvas.backgroundColor !== null) {
+        canvas.backgroundColor = null
+      }
 
       // 在 canvas 初始化完成后调用
       fabric.FabricImage.fromURL(backgroundImage, { crossOrigin: "anonymous" })
@@ -84,9 +85,6 @@ export function useBackgroundImage({
         })
     } else {
       // 如果没有背景图片，更新背景颜色
-      // 保存当前画布上的所有对象数量
-      const objectsCount = canvas.getObjects().length
-      
       let bgColor = backgroundColor
       if (bgColor === "transparent") {
         bgColor = null
@@ -97,16 +95,6 @@ export function useBackgroundImage({
       // 检查背景颜色是否真的变化了
       if (canvas.backgroundColor !== bgColor) {
         canvas.backgroundColor = bgColor
-        
-        // 确保所有对象仍然在画布上（防止意外丢失）
-        requestAnimationFrame(() => {
-          const objectsAfter = canvas.getObjects()
-          if (objectsAfter.length < objectsCount) {
-            console.warn('[useBackgroundImage] 检测到对象丢失，对象数量从', objectsCount, '减少到', objectsAfter.length)
-          }
-          canvas.renderAll()
-        })
-      } else {
         canvas.renderAll()
       }
     }
@@ -138,41 +126,9 @@ export function useBackgroundImage({
     canvas.renderAll()
   }, [fabricCanvasRef, backgroundImageScale, backgroundImageOpacity, aspectRatio, backgroundImage, getCanvasSize])
 
-  // 处理背景颜色变化的副作用（当没有背景图片时）
-  useEffect(() => {
-    const canvas = fabricCanvasRef?.current
-    if (!canvas || backgroundImage) return // 如果有背景图片，不更新背景颜色
-
-    // 保存当前画布上的所有对象
-    const existingObjects = canvas.getObjects()
-    const objectsCount = existingObjects.length
-
-    let bgColor = backgroundColor
-    if (bgColor === "transparent") {
-      bgColor = null
-    } else if (!bgColor) {
-      bgColor = "#f8fafc"
-    }
-    
-    // 检查背景颜色是否真的变化了
-    if (canvas.backgroundColor === bgColor) {
-      return // 没有变化，不需要更新
-    }
-    
-    // 如果是 RGB 格式或其他颜色格式，保持不变
-    canvas.backgroundColor = bgColor
-    
-    // 确保所有对象仍然在画布上（防止意外丢失）
-    requestAnimationFrame(() => {
-      const objectsAfter = canvas.getObjects()
-      if (objectsAfter.length < objectsCount) {
-        console.warn('[useBackgroundImage] 检测到对象丢失，尝试恢复')
-        // 这里应该由 useCanvas 或 useImageManagement 来处理对象恢复
-        // 我们只负责更新背景颜色
-      }
-      canvas.renderAll()
-    })
-  }, [fabricCanvasRef, backgroundColor, backgroundImage])
+  // ⚠️ 移除重复的背景颜色处理 useEffect
+  // 第一个 useEffect 已经完整处理了背景颜色和背景图片的逻辑
+  // 保留这个注释，说明为什么移除：避免重复处理导致渲染冲突
 
   return { backgroundImageRef }
 }

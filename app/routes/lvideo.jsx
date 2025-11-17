@@ -210,7 +210,7 @@ export default function LVideo() {
     })
     // 不再立即调用play()
     avCvsRef.current.on('activeSpriteChange', (s) => {
-      console.log(s)
+      // Active sprite changed
     })
   }
 

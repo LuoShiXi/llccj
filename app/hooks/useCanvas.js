@@ -56,71 +56,15 @@ export function useCanvas({
     // 如果画布已经存在，只更新必要的属性，不要重新初始化（避免清空已加载的图片）
     if (fabricCanvasRef.current && fabricCanvasRef.current.lowerCanvasEl) {
       const canvas = fabricCanvasRef.current
-      console.log('[useCanvas] 画布已存在，只更新属性，不重新初始化')
       
-      // 更新背景颜色（如果需要）
-      let bgColor = backgroundColor
-      if (bgColor === "transparent") {
-        bgColor = null // fabric.js 中 null 表示透明
-      } else if (!bgColor) {
-        bgColor = "#f8fafc"
-      }
-      const bgColorChanged = canvas.backgroundColor !== bgColor
-      if (bgColorChanged) {
-        canvas.backgroundColor = bgColor
-        console.log('[useCanvas] 更新背景颜色:', bgColor)
-      }
+      // ⚠️ 重要：不在这里更新背景颜色！背景颜色的更新完全由 useBackgroundImage 处理
+      // 避免在这里和 useBackgroundImage 中重复处理，导致渲染冲突
       
       // 更新选择模式（如果需要）
       if (canvas.selection !== !previewMode) {
         canvas.selection = !previewMode
       }
       
-      // 确保所有已加载的对象都在画布上
-      const existingObjects = canvas.getObjects()
-      const loadedObjects = Object.values(loadedImagesRef.current)
-        .map(img => img.fabricObject)
-        .filter(Boolean)
-        .filter(obj => obj && obj.getElement && obj.getElement()) // 确保对象仍然有效
-      
-      // 检查是否有对象丢失
-      let hasMissingObjects = false
-      const missingObjects = []
-      loadedObjects.forEach(obj => {
-        if (!existingObjects.includes(obj)) {
-          hasMissingObjects = true
-          missingObjects.push(obj)
-          console.warn('[useCanvas] 发现丢失的对象，重新添加到画布:', obj.get('pieceData')?.imageId)
-          // 确保对象可见
-          if (obj.visible === false) {
-            obj.set('visible', true)
-          }
-          // 立即添加到画布，不要延迟
-          canvas.add(obj)
-        } else {
-          // 即使对象在画布上，也确保可见
-          if (obj.visible === false) {
-            obj.set('visible', true)
-          }
-        }
-      })
-      
-      // 如果有丢失的对象，立即渲染以确保它们显示
-      if (hasMissingObjects) {
-        console.warn('[useCanvas] 重新添加了', missingObjects.length, '个丢失的对象')
-        // 立即渲染，不要延迟
-        canvas.renderAll()
-      }
-      
-      // 如果背景颜色变化，在下一帧渲染（避免与对象添加冲突）
-      if (bgColorChanged) {
-        requestAnimationFrame(() => {
-          canvas.renderAll()
-        })
-      } else if (!hasMissingObjects) {
-        // 如果没有变化，确保画布渲染
-        canvas.renderAll()
-      }
       return
     }
 
@@ -166,7 +110,6 @@ export function useCanvas({
       .filter(obj => obj && obj.getElement && obj.getElement()) // 确保对象仍然有效
     
     if (existingLoadedImages.length > 0) {
-      console.warn('[useCanvas] 画布重新初始化，重新添加已存在的对象:', existingLoadedImages.length)
       // 使用 requestAnimationFrame 确保在下一帧执行，避免渲染冲突
       requestAnimationFrame(() => {
         existingLoadedImages.forEach(obj => {
@@ -180,7 +123,6 @@ export function useCanvas({
             if (!objects.includes(obj)) {
               // 重新添加到画布
               canvas.add(obj)
-              console.log('[useCanvas] 重新添加对象到画布:', obj.get('pieceData')?.imageId)
             }
           }
         })
@@ -197,16 +139,6 @@ export function useCanvas({
     const handleMouseDown = (e) => {
       if (e.target) {
         const obj = e.target
-        // 确保对象可见（防止在点击时消失）
-        if (obj.visible === false) {
-          obj.set('visible', true)
-        }
-        // 确保对象在画布上
-        const objects = canvas.getObjects()
-        if (!objects.includes(obj)) {
-          console.warn('[useCanvas] 对象不在画布上，重新添加:', obj)
-          canvas.add(obj)
-        }
         dragStateRef.current.lastX = obj.left
         dragStateRef.current.lastY = obj.top
         dragStateRef.current.lastTime = Date.now()
@@ -223,11 +155,6 @@ export function useCanvas({
     canvas.on("object:moving", (e) => {
       const obj = e.target
       if (!obj) return
-
-      // 确保对象可见（防止在拖动时消失）
-      if (obj.visible === false) {
-        obj.set('visible', true)
-      }
 
       // 计算拖动速度
       const currentTime = Date.now()
@@ -333,11 +260,6 @@ export function useCanvas({
       dragStateRef.current.velocity = 0
       dragStateRef.current.isSnapped = false
 
-      // 确保对象可见
-      if (obj.visible === false) {
-        obj.set('visible', true)
-      }
-
       // Fabric.js 会自动渲染，但为了确保状态更新，可以调用 renderAll()
       canvas.renderAll()
     })
@@ -377,27 +299,12 @@ export function useCanvas({
         loadedImagesRef.current[pieceData.imageId].scaleY = obj.scaleY
         loadedImagesRef.current[pieceData.imageId].angle = obj.angle || 0
       }
-
-      // 确保对象可见
-      if (obj.visible === false) {
-        obj.set('visible', true)
-      }
     })
 
     // 监听画布选中对象的事件
     const handleSelectionCreated = () => {
       const activeObject = canvas.getActiveObject()
       if (activeObject) {
-        // 确保选中的对象可见
-        if (activeObject.visible === false) {
-          activeObject.set('visible', true)
-        }
-        // 确保对象在画布上
-        const objects = canvas.getObjects()
-        if (!objects.includes(activeObject)) {
-          console.warn('[useCanvas] 选中的对象不在画布上，重新添加:', activeObject)
-          canvas.add(activeObject)
-        }
         const pieceData = activeObject.get("pieceData")
         if (pieceData && pieceData.imageId) {
           setSelectedImageId(pieceData.imageId)
@@ -408,16 +315,6 @@ export function useCanvas({
     const handleSelectionUpdated = () => {
       const activeObject = canvas.getActiveObject()
       if (activeObject) {
-        // 确保选中的对象可见
-        if (activeObject.visible === false) {
-          activeObject.set('visible', true)
-        }
-        // 确保对象在画布上
-        const objects = canvas.getObjects()
-        if (!objects.includes(activeObject)) {
-          console.warn('[useCanvas] 更新的选中对象不在画布上，重新添加:', activeObject)
-          canvas.add(activeObject)
-        }
         const pieceData = activeObject.get("pieceData")
         if (pieceData && pieceData.imageId) {
           setSelectedImageId(pieceData.imageId)
@@ -487,7 +384,8 @@ export function useCanvas({
   }, [
     canvasRef,
     // 只保留真正需要触发画布重新初始化的依赖项
-    backgroundColor,
+    // ⚠️ 重要：移除 backgroundColor 依赖，避免背景颜色变化时重新初始化画布
+    // 背景颜色的更新由 useBackgroundImage hook 专门处理
     previewMode,
     // 注意：不将函数作为依赖项，避免频繁重新初始化画布
     // fabricCanvasRef, getCanvasSize, calculateScale, setScale, setSelectedImageId 等

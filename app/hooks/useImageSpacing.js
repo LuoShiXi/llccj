@@ -38,6 +38,12 @@ export function useImageSpacing(imageSpacing = 0) {
     let constrainedY = obj.top
     let needsConstraint = false
 
+    // 用于累积多个对象的约束，取最严格的约束
+    let minX = -Infinity
+    let maxX = Infinity
+    let minY = -Infinity
+    let maxY = Infinity
+
     for (const otherObj of objects) {
       if (otherObj === obj) continue
 
@@ -45,7 +51,7 @@ export function useImageSpacing(imageSpacing = 0) {
       otherObj.setCoords()
       const otherBounds = otherObj.getBoundingRect()
       
-      // 计算两个矩形的边界
+      // 计算两个矩形的边界（基于当前拖动位置）
       const r1Left = currentBounds.left
       const r1Right = currentBounds.left + currentBounds.width
       const r1Top = currentBounds.top
@@ -82,122 +88,131 @@ export function useImageSpacing(imageSpacing = 0) {
       const hasHorizontalOverlap = horizontalOverlap > 0
       const hasVerticalOverlap = verticalOverlap > 0
       
-      // 如果任一方向距离小于间距，需要限制位置
-      if (horizontalDist < spacing || verticalDist < spacing) {
+      // 根据重叠情况判断是否需要限制
+      let shouldConstrain = false
+      
+      // 如果两个图片是上下排列（水平方向有重叠），检查垂直距离
+      if (hasHorizontalOverlap && !hasVerticalOverlap) {
+        shouldConstrain = verticalDist < spacing
+      }
+      // 如果两个图片是左右排列（垂直方向有重叠），检查水平距离
+      else if (hasVerticalOverlap && !hasHorizontalOverlap) {
+        shouldConstrain = horizontalDist < spacing
+      }
+      // 如果两个图片是对角排列（没有重叠），检查两个方向的距离
+      else if (!hasHorizontalOverlap && !hasVerticalOverlap) {
+        shouldConstrain = (horizontalDist < spacing || verticalDist < spacing)
+      }
+      
+      if (shouldConstrain) {
         needsConstraint = true
         
         // 如果两个图片是上下排列（水平方向有重叠），只限制垂直方向
-        if (hasHorizontalOverlap) {
+        if (hasHorizontalOverlap && !hasVerticalOverlap) {
           if (r1Bottom <= r2Top) {
-            const maxY = r2Top - currentBounds.height - spacing
-            if (constrainedY > maxY) {
-              constrainedY = maxY
-            }
+            // 当前对象在上方，限制不能太靠近下方对象
+            const maxYValue = r2Top - currentBounds.height - spacing
+            maxY = Math.min(maxY, maxYValue)
           } else if (r1Top >= r2Bottom) {
-            const minY = r2Bottom + spacing
-            if (constrainedY < minY) {
-              constrainedY = minY
-            }
+            // 当前对象在下方，限制不能太靠近上方对象
+            const minYValue = r2Bottom + spacing
+            minY = Math.max(minY, minYValue)
           } else {
+            // 如果已经重叠，根据中心点位置决定推向哪边
             const center1Y = (r1Top + r1Bottom) / 2
             const center2Y = (r2Top + r2Bottom) / 2
             if (center1Y < center2Y) {
-              const maxY = r2Top - currentBounds.height - spacing
-              if (constrainedY > maxY) {
-                constrainedY = maxY
-              }
+              const maxYValue = r2Top - currentBounds.height - spacing
+              maxY = Math.min(maxY, maxYValue)
             } else {
-              const minY = r2Bottom + spacing
-              if (constrainedY < minY) {
-                constrainedY = minY
-              }
+              const minYValue = r2Bottom + spacing
+              minY = Math.max(minY, minYValue)
             }
           }
         }
         // 如果两个图片是左右排列（垂直方向有重叠），只限制水平方向
-        else if (hasVerticalOverlap) {
+        else if (hasVerticalOverlap && !hasHorizontalOverlap) {
           if (r1Right <= r2Left) {
-            const maxX = r2Left - currentBounds.width - spacing
-            if (constrainedX > maxX) {
-              constrainedX = maxX
-            }
+            // 当前对象在左侧，限制不能太靠近右侧对象
+            const maxXValue = r2Left - currentBounds.width - spacing
+            maxX = Math.min(maxX, maxXValue)
           } else if (r1Left >= r2Right) {
-            const minX = r2Right + spacing
-            if (constrainedX < minX) {
-              constrainedX = minX
-            }
+            // 当前对象在右侧，限制不能太靠近左侧对象
+            const minXValue = r2Right + spacing
+            minX = Math.max(minX, minXValue)
           } else {
+            // 如果已经重叠，根据中心点位置决定推向哪边
             const center1X = (r1Left + r1Right) / 2
             const center2X = (r2Left + r2Right) / 2
             if (center1X < center2X) {
-              const maxX = r2Left - currentBounds.width - spacing
-              if (constrainedX > maxX) {
-                constrainedX = maxX
-              }
+              const maxXValue = r2Left - currentBounds.width - spacing
+              maxX = Math.min(maxX, maxXValue)
             } else {
-              const minX = r2Right + spacing
-              if (constrainedX < minX) {
-                constrainedX = minX
-              }
+              const minXValue = r2Right + spacing
+              minX = Math.max(minX, minXValue)
             }
           }
         }
         // 如果两个图片是斜对角排列（两个方向都没有重叠），需要同时限制两个方向
-        else {
+        else if (!hasHorizontalOverlap && !hasVerticalOverlap) {
           if (horizontalDist < spacing && verticalDist < spacing) {
-            // 限制水平方向
+            // 两个方向都需要限制
             if (r1Right <= r2Left) {
-              const maxX = r2Left - currentBounds.width - spacing
-              if (constrainedX > maxX) {
-                constrainedX = maxX
-              }
+              const maxXValue = r2Left - currentBounds.width - spacing
+              maxX = Math.min(maxX, maxXValue)
             } else if (r1Left >= r2Right) {
-              const minX = r2Right + spacing
-              if (constrainedX < minX) {
-                constrainedX = minX
-              }
+              const minXValue = r2Right + spacing
+              minX = Math.max(minX, minXValue)
             }
             
-            // 限制垂直方向
             if (r1Bottom <= r2Top) {
-              const maxY = r2Top - currentBounds.height - spacing
-              if (constrainedY > maxY) {
-                constrainedY = maxY
-              }
+              const maxYValue = r2Top - currentBounds.height - spacing
+              maxY = Math.min(maxY, maxYValue)
             } else if (r1Top >= r2Bottom) {
-              const minY = r2Bottom + spacing
-              if (constrainedY < minY) {
-                constrainedY = minY
-              }
+              const minYValue = r2Bottom + spacing
+              minY = Math.max(minY, minYValue)
             }
           }
           else if (horizontalDist < spacing) {
+            // 只限制水平方向
             if (r1Right <= r2Left) {
-              const maxX = r2Left - currentBounds.width - spacing
-              if (constrainedX > maxX) {
-                constrainedX = maxX
-              }
+              const maxXValue = r2Left - currentBounds.width - spacing
+              maxX = Math.min(maxX, maxXValue)
             } else if (r1Left >= r2Right) {
-              const minX = r2Right + spacing
-              if (constrainedX < minX) {
-                constrainedX = minX
-              }
+              const minXValue = r2Right + spacing
+              minX = Math.max(minX, minXValue)
             }
           }
           else if (verticalDist < spacing) {
+            // 只限制垂直方向
             if (r1Bottom <= r2Top) {
-              const maxY = r2Top - currentBounds.height - spacing
-              if (constrainedY > maxY) {
-                constrainedY = maxY
-              }
+              const maxYValue = r2Top - currentBounds.height - spacing
+              maxY = Math.min(maxY, maxYValue)
             } else if (r1Top >= r2Bottom) {
-              const minY = r2Bottom + spacing
-              if (constrainedY < minY) {
-                constrainedY = minY
-              }
+              const minYValue = r2Bottom + spacing
+              minY = Math.max(minY, minYValue)
             }
           }
         }
+      }
+    }
+
+    // 应用累积的约束
+    if (needsConstraint) {
+      // 应用水平约束
+      if (minX !== -Infinity && constrainedX < minX) {
+        constrainedX = minX
+      }
+      if (maxX !== Infinity && constrainedX > maxX) {
+        constrainedX = maxX
+      }
+      
+      // 应用垂直约束
+      if (minY !== -Infinity && constrainedY < minY) {
+        constrainedY = minY
+      }
+      if (maxY !== Infinity && constrainedY > maxY) {
+        constrainedY = maxY
       }
     }
 

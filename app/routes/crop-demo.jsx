@@ -29,7 +29,6 @@ export default function CropDemo() {
 
   // 处理图片双击，打开裁剪器
   const handleImageDoubleClick = (imageSrc, index) => {
-    console.log("双击图片:", index, imageSrc)
     setCropperState({
       isOpen: true,
       imageSrc: imageSrc,
@@ -39,7 +38,6 @@ export default function CropDemo() {
 
   // 处理裁剪完成
   const handleCropComplete = (croppedImageUrl) => {
-    console.log("裁剪完成")
     // 替换原图片为裁剪后的图片
     if (cropperState.imageIndex !== null) {
       const newImages = [...images]
@@ -147,7 +145,6 @@ export default function CropDemo() {
               <div
                 className="aspect-video w-full overflow-hidden bg-gray-100 cursor-pointer"
                 onDoubleClick={(e) => {
-                  console.log("双击事件触发", index)
                   handleImageDoubleClick(imageSrc, index)
                 }}
               >

@@ -44,7 +44,7 @@ const ImageCollage = () => {
   const puzzleCanvasRef = useRef(null) // Add ref to access PuzzleCanvas export function
   const fileInputRef = useRef(null) // 文件输入框引用，用于上传图片
   // 背景设置状态
-  const [backgroundColor, setBackgroundColor] = useState("rgb(248, 250, 252)") // 背景颜色，默认为浅灰色
+  const [backgroundColor, setBackgroundColor] = useState("transparent") // 背景颜色，默认为透明
   const [backgroundImage, setBackgroundImage] = useState(null) // 背景图片URL（固定比例填充画布）
   const [backgroundImageScale, setBackgroundImageScale] = useState(1.0) // 背景图片缩放比例（0.1-3.0）
   const [backgroundImageOpacity, setBackgroundImageOpacity] = useState(1.0) // 背景图片透明度（0-1）
@@ -71,6 +71,57 @@ const ImageCollage = () => {
     
     return () => window.removeEventListener('resize', checkScreenSize)
   }, [])
+
+  // 保护机制：当 selectedImageIds 意外为空但 images 不为空时，自动恢复选中状态
+  const prevSelectedImageIdsRef = useRef([])
+  const isRestoringRef = useRef(false) // 防止恢复过程中再次触发
+  useEffect(() => {
+    // 如果正在恢复中，跳过
+    if (isRestoringRef.current) {
+      return
+    }
+    
+    // 如果 selectedImageIds 从非空变成空，但 images 数组不为空
+    // 且之前确实有选中的图片（通过 selectedImageUrlsRef 判断）
+    // 说明可能是状态被意外重置了，尝试恢复
+    const prevSelected = prevSelectedImageIdsRef.current
+    const wasNotEmpty = prevSelected.length > 0
+    const isNowEmpty = selectedImageIds.length === 0
+    const hasImages = images.length > 0
+    const hadSelectedUrls = selectedImageUrlsRef.current.length > 0
+    
+    // 只有当从非空变成空，且 images 不为空，且之前确实有选中的 URL 时，才恢复
+    if (wasNotEmpty && isNowEmpty && hasImages && hadSelectedUrls) {
+      console.warn('[ImageCollage] 检测到 selectedImageIds 被意外清空，尝试恢复', {
+        prevSelectedLength: prevSelected.length,
+        imagesLength: images.length,
+        prevSelectedIds: prevSelected,
+        imagesIds: images.map(img => img.id),
+        prevSelectedUrlsLength: selectedImageUrlsRef.current.length,
+      })
+      
+      // 设置恢复标志
+      isRestoringRef.current = true
+      
+      // 立即恢复，不使用 setTimeout，确保同步恢复
+      // 过滤掉已经不存在的图片 ID
+      const validIds = prevSelected.filter(id => images.some(img => img.id === id))
+      if (validIds.length > 0) {
+        setSelectedImageIds(validIds)
+      } else {
+        // 如果没有有效的 ID，选中所有图片
+        setSelectedImageIds(images.map(img => img.id))
+      }
+      
+      // 在下一个事件循环中重置恢复标志
+      setTimeout(() => {
+        isRestoringRef.current = false
+      }, 0)
+    }
+    
+    // 更新 ref（无论是否恢复都要更新）
+    prevSelectedImageIdsRef.current = selectedImageIds
+  }, [selectedImageIds, images])
 
   // 上传图片处理函数
   const handleImageUpload = useCallback((event) => {
@@ -140,14 +191,38 @@ const ImageCollage = () => {
     // 创建一个 selectedImageIds 的 Set，用于快速查找
     const selectedIdsSet = new Set(selectedImageIds)
     // 按照 images 数组的顺序，只包含选中的图片
-    return images
+    const urls = images
       .filter((img) => selectedIdsSet.has(img.id))
       .map((img) => img.url)
+    
+    // 调试：记录计算过程
+    if (urls.length === 0 && images.length > 0) {
+      console.warn('[ImageCollage] selectedImageUrls 为空', {
+        imagesLength: images.length,
+        selectedImageIdsLength: selectedImageIds.length,
+        selectedImageIds,
+        imagesIds: images.map(img => img.id),
+      })
+    }
+    
+    return urls
   }, [selectedImageIds, images])
 
   // 深度比较：只有当 URL 列表真正变化时才更新引用
   const selectedImageUrls = useMemo(() => {
     const oldUrls = selectedImageUrlsRef.current
+
+    // 如果新 URL 列表为空，但旧列表不为空，且 images 数组不为空，可能是临时状态
+    // 在这种情况下，保持旧的 URL 列表，避免图片突然消失
+    if (newUrls.length === 0 && oldUrls.length > 0 && images.length > 0) {
+      console.warn('[ImageCollage] 检测到 selectedImageUrls 可能被错误清空，保持旧值', {
+        oldUrlsLength: oldUrls.length,
+        newUrlsLength: newUrls.length,
+        imagesLength: images.length,
+        selectedImageIdsLength: selectedImageIds.length,
+      })
+      return oldUrls
+    }
 
     // 检查长度是否相同
     if (oldUrls.length !== newUrls.length) {
@@ -165,7 +240,7 @@ const ImageCollage = () => {
 
     // 如果没有变化，返回旧的引用
     return oldUrls
-  }, [newUrls])
+  }, [newUrls, images, selectedImageIds])
 
   const downloadImage = useCallback(() => {
     if (!puzzleCanvasRef.current) {
@@ -190,7 +265,6 @@ const ImageCollage = () => {
 
   // 处理画布上图片双击事件
   const handleCanvasImageDoubleClick = useCallback((imageSrc, index) => {
-    console.log("双击画布图片:", index, imageSrc)
     setCropperState({
       isOpen: true,
       imageSrc: imageSrc,
@@ -200,10 +274,7 @@ const ImageCollage = () => {
 
   // 处理裁剪完成
   const handleCropComplete = useCallback((croppedImageUrl, cropInfo) => {
-    console.log("裁剪完成，更新图片", cropperState, cropInfo)
     if (cropperState.imageIndex !== null && puzzleCanvasRef.current) {
-      console.log("调用 updateImage:", cropperState.imageIndex)
-      
       // 更新 selectedImageUrls 数组中的 URL
       const newUrls = [...selectedImageUrls]
       newUrls[cropperState.imageIndex] = croppedImageUrl
@@ -212,7 +283,6 @@ const ImageCollage = () => {
       // 找到对应的图片 ID
       const selectedId = selectedImageIds[cropperState.imageIndex]
       if (selectedId) {
-        console.log("更新 images 数组中的图片 URL, id:", selectedId)
         setImages(prevImages => 
           prevImages.map(img => 
             img.id === selectedId 

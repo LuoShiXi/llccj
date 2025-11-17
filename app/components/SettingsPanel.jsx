@@ -51,7 +51,6 @@ export default function SettingsPanel({
 }) {
   const fileInputRef = useRef(null)
   const colorPickerRef = useRef(null)
-  if (!isOpen) return null
 
   return (
     <>
@@ -455,6 +454,7 @@ export default function SettingsPanel({
       )}
 
       {/* 桌面端：保持原有的侧边栏面板 */}
+      {isOpen && (
       <Card 
         className="
           hidden lg:flex
@@ -779,6 +779,7 @@ export default function SettingsPanel({
           </div>
         </div>
       </Card>
+      )}
     </>
   )
 }

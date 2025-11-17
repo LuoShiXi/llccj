@@ -42,13 +42,6 @@ export function useImageManagement({
       return
     }
 
-    // 调试：记录 useEffect 触发
-    console.log('[useImageManagement] useEffect triggered', {
-      imagesLength: images?.length,
-      canvasObjectsCount: canvas.getObjects().length,
-      loadedImagesCount: Object.keys(loadedImagesRef.current).length,
-    })
-
     // 提取图片 URL（处理可能是字符串或对象的数组）
     const imageUrls = images.map(img => {
       if (typeof img === "string") {
@@ -83,21 +76,8 @@ export function useImageManagement({
           obj.set('visible', true)
         }
       })
-      // 调试：记录跳过更新的情况
-      console.log('[useImageManagement] 跳过更新（URL 列表未变化）', {
-        hasCanvasObjects,
-        canvasObjectsCount: allObjects.length,
-      })
       return
     }
-    
-    // 调试：记录 URL 列表变化
-    console.log('[useImageManagement] URL 列表变化', {
-      prevUrls,
-      imageUrls,
-      urlsChanged,
-      forceReloadChanged,
-    })
     
     // 更新 ref
     if (urlsChanged) {
@@ -180,7 +160,6 @@ export function useImageManagement({
             return
           }
           // 只有在对象确实不在画布上时才删除
-          console.log("[useImageManagement] 删除对象:", imageId)
           canvas.remove(loadedImg.fabricObject)
         }
         delete loadedImagesRef.current[imageId]
