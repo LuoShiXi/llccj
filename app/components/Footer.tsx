@@ -52,7 +52,7 @@ export default function Footer() {
     >
       <div className="flex flex-col items-center py-2">
         <div
-          className="flex flex-col flex-nowrap gap-4 text-sm/6 sm:flex-row sm:gap-2"
+          className="flex flex-row flex-nowrap gap-2 text-sm/6"
           style={{ color: themeMode === 'dark' ? 'rgba(156, 163, 175, 1)' : 'rgba(107, 114, 128, 1)' }}
         >
           <span>Copyright ©&nbsp;{currentYear}&nbsp;</span>
