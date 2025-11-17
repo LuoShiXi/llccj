@@ -110,58 +110,11 @@ export function useImageManagement({
     // 重要：只有在 URL 列表真正变化时才删除，避免在用户操作时误删
     const toRemove = currentImageIds.filter(id => !newImageIds.includes(id))
 
-    // 调试：记录删除操作
+    // 删除不再需要的图片
     if (toRemove.length > 0) {
-      console.warn('[useImageManagement] 准备删除图片:', toRemove, {
-        currentImageIds,
-        newImageIds,
-        urlsChanged,
-        forceReloadChanged,
-      })
-    }
-
-    // 删除不再需要的图片（只有在真正需要删除时才执行）
-    // 添加额外的安全检查：确保对象确实不在新列表中，并且不是用户正在操作的对象
-    if (toRemove.length > 0) {
-      const activeObject = canvas.getActiveObject()
-      const activeObjectId = activeObject?.get?.("pieceData")?.imageId
-      
-      // 获取所有画布上的对象，用于更严格的检查
-      const allCanvasObjects = canvas.getObjects()
-      const canvasObjectIds = new Set(
-        allCanvasObjects
-          .map(obj => obj.get?.("pieceData")?.imageId)
-          .filter(Boolean)
-      )
-      
       toRemove.forEach(imageId => {
-        // 如果这个对象是当前选中的对象，不要删除（可能是用户正在操作）
-        if (imageId === activeObjectId) {
-          console.warn("[useImageManagement] 跳过删除当前选中的对象:", imageId)
-          return
-        }
-        
-        // 如果这个对象还在画布上，说明可能是误判，不要删除
-        if (canvasObjectIds.has(imageId)) {
-          console.warn("[useImageManagement] 跳过删除：对象仍在画布上:", imageId)
-          return
-        }
-        
         const loadedImg = loadedImagesRef.current[imageId]
         if (loadedImg && loadedImg.fabricObject) {
-          // 确保对象还在画布上再删除
-          const objects = canvas.getObjects()
-          if (objects.includes(loadedImg.fabricObject)) {
-            // 再次检查：如果对象是当前选中的，不要删除
-            if (loadedImg.fabricObject === activeObject) {
-              console.warn("[useImageManagement] 跳过删除当前选中的对象（通过引用）:", imageId)
-              return
-            }
-            // 如果对象还在画布上，说明可能是误判，不要删除
-            console.warn("[useImageManagement] 跳过删除：对象仍在画布上（通过引用）:", imageId)
-            return
-          }
-          // 只有在对象确实不在画布上时才删除
           canvas.remove(loadedImg.fabricObject)
         }
         delete loadedImagesRef.current[imageId]
