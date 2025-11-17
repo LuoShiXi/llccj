@@ -15,17 +15,39 @@ export default function BaiduAnalytics() {
     // 检查是否已经加载过百度统计
     if (window._hmt) return
 
-    // 初始化 _hmt 数组
-    window._hmt = window._hmt || []
+    // 延迟加载，避免阻塞页面渲染
+    const loadScript = () => {
+      // 初始化 _hmt 数组
+      window._hmt = window._hmt || []
 
-    // 创建并执行统计脚本
-    const script = document.createElement("script")
-    script.src = `https://hm.baidu.com/hm.js?${BAIDU_ANALYTICS_ID}`
-    script.async = true
-    
-    const s = document.getElementsByTagName("script")[0]
-    if (s && s.parentNode) {
-      s.parentNode.insertBefore(script, s)
+      // 创建并执行统计脚本
+      const script = document.createElement("script")
+      script.src = `https://hm.baidu.com/hm.js?${BAIDU_ANALYTICS_ID}`
+      script.async = true
+      script.defer = true
+      
+      const s = document.getElementsByTagName("script")[0]
+      if (s && s.parentNode) {
+        s.parentNode.insertBefore(script, s)
+      }
+    }
+
+    // 页面加载完成后再加载统计脚本
+    if (document.readyState === 'complete') {
+      // 使用 requestIdleCallback 在浏览器空闲时加载
+      if ('requestIdleCallback' in window) {
+        requestIdleCallback(loadScript, { timeout: 2000 })
+      } else {
+        setTimeout(loadScript, 1000)
+      }
+    } else {
+      window.addEventListener('load', () => {
+        if ('requestIdleCallback' in window) {
+          requestIdleCallback(loadScript, { timeout: 2000 })
+        } else {
+          setTimeout(loadScript, 1000)
+        }
+      }, { once: true })
     }
   }, [])
 

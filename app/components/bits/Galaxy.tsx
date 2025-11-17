@@ -279,8 +279,24 @@ export default function Galaxy({
 
     const mesh = new Mesh(gl, { geometry, program });
     let animateId: number;
+    let isVisible = true;
+    let lastMouseUpdate = 0;
+    const MOUSE_UPDATE_THROTTLE = 16; // 约 60fps
+
+    // 页面可见性检测
+    function handleVisibilityChange() {
+      isVisible = !document.hidden;
+      if (isVisible && !animateId) {
+        animateId = requestAnimationFrame(update);
+      }
+    }
+    document.addEventListener('visibilitychange', handleVisibilityChange);
 
     function update(t: number) {
+      if (!isVisible) {
+        animateId = 0;
+        return;
+      }
       animateId = requestAnimationFrame(update);
       if (!disableAnimation) {
         program.uniforms.uTime.value = t * 0.001;
@@ -303,6 +319,12 @@ export default function Galaxy({
     ctn.appendChild(gl.canvas);
 
     function handleMouseMove(e: MouseEvent) {
+      const now = performance.now();
+      if (now - lastMouseUpdate < MOUSE_UPDATE_THROTTLE) {
+        return;
+      }
+      lastMouseUpdate = now;
+      
       const rect = ctn.getBoundingClientRect();
       const x = (e.clientX - rect.left) / rect.width;
       const y = 1.0 - (e.clientY - rect.top) / rect.height;
@@ -315,18 +337,24 @@ export default function Galaxy({
     }
 
     if (mouseInteraction) {
-      ctn.addEventListener('mousemove', handleMouseMove);
+      ctn.addEventListener('mousemove', handleMouseMove, { passive: true });
       ctn.addEventListener('mouseleave', handleMouseLeave);
     }
 
     return () => {
-      cancelAnimationFrame(animateId);
+      if (animateId) {
+        cancelAnimationFrame(animateId);
+        animateId = 0;
+      }
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
       window.removeEventListener('resize', resize);
       if (mouseInteraction) {
         ctn.removeEventListener('mousemove', handleMouseMove);
         ctn.removeEventListener('mouseleave', handleMouseLeave);
       }
-      ctn.removeChild(gl.canvas);
+      if (ctn.contains(gl.canvas)) {
+        ctn.removeChild(gl.canvas);
+      }
       gl.getExtension('WEBGL_lose_context')?.loseContext();
     };
   }, [

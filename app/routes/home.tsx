@@ -1,16 +1,17 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router";
-import { Upload, Move, Download, ArrowUp, Github, MessageCircle, Sun, Moon } from "lucide-react";
+import { Upload, Move, Download, ArrowUp, Sun, Moon } from "lucide-react";
 import { Button } from "~/components/ui/Button";
 import logo from '~/static/img/LOGO.png';
 import { getTheme, type ThemeMode } from "~/theme/homeTheme";
 import Galaxy from "~/components/bits/Galaxy";
 import Footer from "~/components/Footer";
+import { detectPerformance } from "~/utils/performance";
 
 export function meta() {
   return [
-    { 
-      title: "拼图 - 免费在线图片拼贴工具，无需注册" 
+    {
+      title: "拼图 - 免费在线图片拼贴工具，无需注册"
     },
     {
       name: "description",
@@ -48,18 +49,76 @@ export default function Home() {
     }
     return 'light';
   });
-  const theme = getTheme(themeMode);
+  const theme = useMemo(() => getTheme(themeMode), [themeMode]);
+
+  // 性能检测：默认不加载，异步检测后如果支持再启用
+  const [enableGalaxy, setEnableGalaxy] = useState(false);
+
+  // 异步检测性能，不阻塞页面渲染
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+
+    // 检查用户是否手动禁用了 Galaxy
+    const userPreference = localStorage.getItem('enableGalaxy');
+    if (userPreference === 'false') {
+      return; // 用户明确禁用，不检测
+    }
+
+    // 延迟检测，避免阻塞首屏渲染
+    const checkPerformance = async () => {
+      try {
+        const perf = await detectPerformance();
+        if (perf.shouldEnableGalaxy) {
+          setEnableGalaxy(true);
+        }
+      } catch (error) {
+        // 检测失败时保持禁用状态
+        console.warn('Performance detection failed:', error);
+      }
+    };
+
+    // 使用 requestIdleCallback 在浏览器空闲时检测
+    if ('requestIdleCallback' in window) {
+      requestIdleCallback(checkPerformance, { timeout: 2000 });
+    } else {
+      // 降级方案：延迟 1 秒后检测
+      setTimeout(checkPerformance, 1000);
+    }
+  }, []);
 
   useEffect(() => {
-    const handleScroll = () => setShowBackToTop(window.scrollY > 300);
-    window.addEventListener('scroll', handleScroll);
+    let ticking = false;
+    const handleScroll = () => {
+      if (!ticking) {
+        window.requestAnimationFrame(() => {
+          setShowBackToTop(window.scrollY > 300);
+          ticking = false;
+        });
+        ticking = true;
+      }
+    };
+    window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
   // 当主题模式改变时，保存到 localStorage 并触发自定义事件
   useEffect(() => {
     if (typeof window !== 'undefined') {
-      localStorage.setItem('themeMode', themeMode)
+      // 使用 requestIdleCallback 延迟写入 localStorage，避免阻塞渲染
+      const saveTheme = () => {
+        try {
+          localStorage.setItem('themeMode', themeMode)
+        } catch {
+          // localStorage 可能已满或不可用，忽略错误
+        }
+      }
+
+      if ('requestIdleCallback' in window) {
+        requestIdleCallback(saveTheme, { timeout: 100 })
+      } else {
+        setTimeout(saveTheme, 0)
+      }
+
       // 触发自定义事件，通知其他组件（如 Footer）主题已改变
       window.dispatchEvent(new CustomEvent('themeChange', {
         detail: { themeMode }
@@ -73,24 +132,26 @@ export default function Home() {
 
   return (
     <div className="min-h-screen relative" style={{ background: theme.background.gradient }}>
-      {/* 光线背景效果 */}
-      <div
-        className="fixed inset-0 z-10"
-        style={{
-          width: '100vw',
-          height: '100vh',
-          opacity: themeMode === 'light' ? 0 : 1
-        }}
-      >
-        <Galaxy
-          mouseRepulsion={true}
-          mouseInteraction={true}
-          density={1.5}
-          glowIntensity={0.1}
-          saturation={0.8}
-          hueShift={240}
-        />
-      </div>
+      {/* 光线背景效果 - 仅在设备性能足够时启用 */}
+      {enableGalaxy && (
+        <div
+          className="fixed inset-0 z-10"
+          style={{
+            width: '100vw',
+            height: '100vh',
+            opacity: themeMode === 'light' ? 0 : 1
+          }}
+        >
+          <Galaxy
+            mouseRepulsion={true}
+            mouseInteraction={true}
+            density={1.5}
+            glowIntensity={0.1}
+            saturation={0.8}
+            hueShift={240}
+          />
+        </div>
+      )}
 
       {/* 内容层 */}
       <div className="relative z-10 min-h-screen">
@@ -101,6 +162,7 @@ export default function Home() {
             {/* 左侧 Logo 和名称 */}
             <div
               className="flex items-center gap-2 sm:gap-3 px-3 sm:px-4 py-2 backdrop-blur-md rounded-full transition-all"
+              style={{ willChange: 'background-color' }}
               onMouseEnter={(e) => {
                 e.currentTarget.style.backgroundColor = theme.background.cardHover;
               }}
@@ -119,6 +181,7 @@ export default function Home() {
               style={{
                 backgroundColor: theme.background.card,
                 borderColor: theme.border.default,
+                willChange: 'background-color, border-color',
               }}
             >
               <button
@@ -217,6 +280,7 @@ export default function Home() {
                     style={{
                       backgroundColor: theme.background.card,
                       borderColor: theme.border.default,
+                      willChange: 'background-color, border-color',
                     }}
                     onMouseEnter={(e) => {
                       e.currentTarget.style.borderColor = theme.border.hover;
@@ -257,6 +321,7 @@ export default function Home() {
                   style={{
                     backgroundColor: theme.background.card,
                     borderColor: theme.border.default,
+                    willChange: 'background-color',
                   }}
                   onMouseEnter={(e) => {
                     e.currentTarget.style.backgroundColor = theme.background.cardHover;
@@ -325,7 +390,7 @@ export default function Home() {
         )}
 
         {/* 页脚 */}
-        <Footer/>
+        <Footer />
       </div>
     </div>
   );
