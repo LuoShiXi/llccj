@@ -30,6 +30,7 @@ export function Layout({ children }: { children: ReactNode }) {
       <head>
         <meta name="baidu-site-verification" content="codeva-KvTPGPM6Gy" />
         <meta name="baidu-site-verification" content="codeva-vWO9f5OdHi" />
+        <meta name="google-site-verification" content="HNcrKYpwX0PxOAhc7uTNZcD63cDn2XVC7RzHu66zqPM" />
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=yes, viewport-fit=cover" />
         <Meta />

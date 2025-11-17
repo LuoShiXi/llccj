@@ -136,22 +136,53 @@ export default function ImageCropper({ imageSrc, isOpen, onClose, onCropComplete
       { x: crop.x, y: crop.y + crop.height / 2, cursor: "w-resize" }, // 左
     ]
     
+    // 检测是否为移动设备，增大控制点尺寸
+    const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)
+    const handleRadius = isMobile ? 10 : 6
+    
     ctx.fillStyle = "#fff"
     ctx.strokeStyle = "#3b82f6"
     ctx.lineWidth = 2
     handles.forEach((handle) => {
       ctx.beginPath()
-      ctx.arc(handle.x, handle.y, 6, 0, Math.PI * 2)
+      ctx.arc(handle.x, handle.y, handleRadius, 0, Math.PI * 2)
       ctx.fill()
       ctx.stroke()
     })
   }, [image, crop, canvasSize, scale, imagePos])
 
-  // 鼠标按下
-  const handleMouseDown = (e) => {
+  // 获取坐标（统一处理鼠标和触摸事件）
+  const getCoordinates = (e) => {
     const rect = canvasRef.current.getBoundingClientRect()
-    const x = e.clientX - rect.left
-    const y = e.clientY - rect.top
+    if (e.touches && e.touches.length > 0) {
+      // 触摸事件
+      return {
+        x: e.touches[0].clientX - rect.left,
+        y: e.touches[0].clientY - rect.top,
+        clientX: e.touches[0].clientX,
+        clientY: e.touches[0].clientY,
+      }
+    } else {
+      // 鼠标事件
+      return {
+        x: e.clientX - rect.left,
+        y: e.clientY - rect.top,
+        clientX: e.clientX,
+        clientY: e.clientY,
+      }
+    }
+  }
+
+  // 开始拖动（统一处理鼠标和触摸）
+  const handleStart = (e) => {
+    e.preventDefault() // 防止移动端默认行为（滚动、缩放等）
+    const coords = getCoordinates(e)
+    const x = coords.x
+    const y = coords.y
+    
+    // 检测是否为移动设备，调整触摸检测距离
+    const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)
+    const touchThreshold = isMobile ? 20 : 10
     
     // 检查是否点击了控制点
     const handles = [
@@ -167,7 +198,7 @@ export default function ImageCropper({ imageSrc, isOpen, onClose, onCropComplete
     
     for (const handle of handles) {
       const dist = Math.sqrt((x - handle.x) ** 2 + (y - handle.y) ** 2)
-      if (dist < 10) {
+      if (dist < touchThreshold) {
         setDragging({ type: "handle", name: handle.name, startX: x, startY: y, startCrop: { ...crop } })
         return
       }
@@ -181,25 +212,27 @@ export default function ImageCropper({ imageSrc, isOpen, onClose, onCropComplete
     
     // 否则拖动图片
     setIsDraggingImage(true)
-    setDragStart({ x: e.clientX - imagePos.x, y: e.clientY - imagePos.y })
+    setDragStart({ x: coords.clientX - imagePos.x, y: coords.clientY - imagePos.y })
   }
 
-  // 鼠标移动
-  const handleMouseMove = (e) => {
+  // 拖动中（统一处理鼠标和触摸）
+  const handleMove = (e) => {
+    e.preventDefault() // 防止移动端默认行为
+    const coords = getCoordinates(e)
+    
     // 拖动图片
     if (isDraggingImage) {
       setImagePos({
-        x: e.clientX - dragStart.x,
-        y: e.clientY - dragStart.y,
+        x: coords.clientX - dragStart.x,
+        y: coords.clientY - dragStart.y,
       })
       return
     }
     
     if (!dragging) return
     
-    const rect = canvasRef.current.getBoundingClientRect()
-    const x = e.clientX - rect.left
-    const y = e.clientY - rect.top
+    const x = coords.x
+    const y = coords.y
     const dx = x - dragging.startX
     const dy = y - dragging.startY
     
@@ -261,11 +294,22 @@ export default function ImageCropper({ imageSrc, isOpen, onClose, onCropComplete
     }
   }
 
-  // 鼠标释放
-  const handleMouseUp = () => {
+  // 结束拖动（统一处理鼠标和触摸）
+  const handleEnd = (e) => {
+    e.preventDefault()
     setDragging(null)
     setIsDraggingImage(false)
   }
+
+  // 鼠标事件（保持兼容性）
+  const handleMouseDown = (e) => handleStart(e)
+  const handleMouseMove = (e) => handleMove(e)
+  const handleMouseUp = (e) => handleEnd(e)
+
+  // 触摸事件（移动端支持）
+  const handleTouchStart = (e) => handleStart(e)
+  const handleTouchMove = (e) => handleMove(e)
+  const handleTouchEnd = (e) => handleEnd(e)
 
   // 确认裁剪
   const handleCrop = () => {
@@ -349,29 +393,30 @@ export default function ImageCropper({ imageSrc, isOpen, onClose, onCropComplete
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/80"
       onClick={(e) => e.target === e.currentTarget && handleClose()}
+      style={{ touchAction: "none" }} // 防止移动端背景滚动
     >
-      <div className="relative w-[95vw] h-[95vh] max-w-7xl max-h-[90vh] bg-white rounded-lg shadow-2xl flex flex-col overflow-hidden">
+      <div className="relative w-[95vw] h-[95vh] max-w-7xl max-h-[90vh] bg-white rounded-lg shadow-2xl flex flex-col overflow-hidden md:rounded-lg">
         {/* 头部工具栏 */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 bg-gray-50">
-          <h2 className="text-xl font-semibold text-gray-800">裁剪图片</h2>
+        <div className="flex items-center justify-between px-3 md:px-6 py-3 md:py-4 border-b border-gray-200 bg-gray-50">
+          <h2 className="text-lg md:text-xl font-semibold text-gray-800">裁剪图片</h2>
           
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1 md:gap-2">
             <button
               onClick={() => handleZoom(0.1)}
-              className="px-3 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50"
+              className="px-2 md:px-3 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 active:bg-gray-100"
               title="放大"
             >
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg className="w-4 h-4 md:w-5 md:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v6m3-3H7" />
               </svg>
             </button>
             
             <button
               onClick={() => handleZoom(-0.1)}
-              className="px-3 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50"
+              className="px-2 md:px-3 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 active:bg-gray-100"
               title="缩小"
             >
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg className="w-4 h-4 md:w-5 md:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM13 10H7" />
               </svg>
             </button>
@@ -380,10 +425,10 @@ export default function ImageCropper({ imageSrc, isOpen, onClose, onCropComplete
             
             <button
               onClick={handleReset}
-              className="px-3 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50"
+              className="px-2 md:px-3 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 active:bg-gray-100"
               title="重置"
             >
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg className="w-4 h-4 md:w-5 md:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
               </svg>
             </button>
@@ -391,9 +436,9 @@ export default function ImageCropper({ imageSrc, isOpen, onClose, onCropComplete
 
           <button
             onClick={handleClose}
-            className="p-2 text-gray-500 hover:text-gray-700 hover:bg-gray-200 rounded-full"
+            className="p-2 text-gray-500 hover:text-gray-700 hover:bg-gray-200 active:bg-gray-300 rounded-full"
           >
-            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg className="w-5 h-5 md:w-6 md:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
             </svg>
           </button>
@@ -405,29 +450,34 @@ export default function ImageCropper({ imageSrc, isOpen, onClose, onCropComplete
             ref={canvasRef}
             width={canvasSize.width}
             height={canvasSize.height}
-            className="cursor-move border border-gray-300"
+            className="cursor-move border border-gray-300 touch-none"
             style={{
               imageRendering: "high-quality",
               WebkitFontSmoothing: "antialiased",
+              touchAction: "none", // 防止移动端默认触摸行为
             }}
             onMouseDown={handleMouseDown}
             onMouseMove={handleMouseMove}
             onMouseUp={handleMouseUp}
             onMouseLeave={handleMouseUp}
+            onTouchStart={handleTouchStart}
+            onTouchMove={handleTouchMove}
+            onTouchEnd={handleTouchEnd}
+            onTouchCancel={handleTouchEnd}
           />
         </div>
 
         {/* 底部操作栏 */}
-        <div className="flex items-center justify-end gap-3 px-6 py-4 border-t border-gray-200 bg-gray-50">
+        <div className="flex items-center justify-end gap-3 px-3 md:px-6 py-3 md:py-4 border-t border-gray-200 bg-gray-50">
           <button
             onClick={handleClose}
-            className="px-6 py-2.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50"
+            className="px-4 md:px-6 py-2.5 md:py-2.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 active:bg-gray-100 min-h-[44px] md:min-h-0"
           >
             取消
           </button>
           <button
             onClick={handleCrop}
-            className="px-6 py-2.5 text-sm font-medium text-white bg-blue-600 rounded-md hover:bg-blue-700"
+            className="px-4 md:px-6 py-2.5 md:py-2.5 text-sm font-medium text-white bg-blue-600 rounded-md hover:bg-blue-700 active:bg-blue-800 min-h-[44px] md:min-h-0"
           >
             确认裁剪
           </button>
@@ -435,7 +485,7 @@ export default function ImageCropper({ imageSrc, isOpen, onClose, onCropComplete
       </div>
 
       {/* 使用提示 */}
-      <div className="absolute bottom-8 left-1/2 transform -translate-x-1/2 bg-black/75 text-white px-6 py-3 rounded-lg text-sm backdrop-blur-sm">
+      <div className="absolute bottom-4 md:bottom-8 left-1/2 transform -translate-x-1/2 bg-black/75 text-white px-3 md:px-6 py-2 md:py-3 rounded-lg text-xs md:text-sm backdrop-blur-sm max-w-[90vw] text-center">
         💡 提示：拖动8个控制点调整裁剪区域 | 拖动裁剪框移动位置 | 拖动空白处移动图片
       </div>
     </div>

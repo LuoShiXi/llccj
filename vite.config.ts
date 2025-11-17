@@ -19,4 +19,16 @@ export default defineConfig({
       interval: 2000,
     },
   },
+  build: {
+    sourcemap: false, // 生产构建时禁用 sourcemap，避免警告
+    rollupOptions: {
+      onwarn(warning, warn) {
+        // 忽略 sourcemap 相关的警告
+        if (warning.message.includes('sourcemap') || warning.message.includes('original location')) {
+          return;
+        }
+        warn(warning);
+      },
+    },
+  },
 });
