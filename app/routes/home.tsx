@@ -8,19 +8,45 @@ import Galaxy from "~/components/bits/Galaxy";
 import Footer from "~/components/Footer";
 import { detectPerformance } from "~/utils/performance";
 
+// SEO 配置常量
+const SITE_URL = "https://www.llccj.cn";
+const TITLE = "拼图 - 免费在线图片拼贴工具，无需注册";
+const DESCRIPTION = "免费在线图片拼贴工具，支持上传多张图片进行自由拼贴。提供拖拽移动、缩放调整、旋转角度、双击裁剪等编辑功能，支持磁性吸附对齐、自定义背景颜色和背景图片，可导出高清作品。完全免费，无需注册，支持手机和电脑使用。";
+const KEYWORDS = "图片拼贴,在线拼图工具,图片合成,图片编辑,图片拼接,免费拼图工具,图片排版,图片设计工具";
+const IMAGE_URL = `${SITE_URL}/static/img/LOGO.png`; // 建议替换为专门的分享图片（1200x630px）
+
+// Meta 标签配置 - 用于 SEO 和社交媒体分享
 export function meta() {
   return [
-    {
-      title: "拼图 - 免费在线图片拼贴工具，无需注册"
-    },
-    {
-      name: "description",
-      content: "免费在线图片拼贴工具，支持上传多张图片进行自由拼贴。提供拖拽移动、缩放调整、旋转角度、双击裁剪等编辑功能，支持磁性吸附对齐、自定义背景颜色和背景图片，可导出高清作品。完全免费，无需注册，支持手机和电脑使用。"
-    },
-    {
-      name: "keywords",
-      content: "图片拼贴,在线拼图工具,图片合成,图片编辑,图片拼接,免费拼图工具,图片排版,图片设计工具"
-    }
+    { title: TITLE },
+    { name: "description", content: DESCRIPTION },
+    { name: "keywords", content: KEYWORDS },
+    // Open Graph 标签 - 用于社交媒体分享（Facebook, LinkedIn, 微信等）
+    { property: "og:type", content: "website" },
+    { property: "og:url", content: SITE_URL },
+    { property: "og:title", content: TITLE },
+    { property: "og:description", content: DESCRIPTION },
+    { property: "og:image", content: IMAGE_URL },
+    { property: "og:image:width", content: "1200" },
+    { property: "og:image:height", content: "630" },
+    { property: "og:locale", content: "zh_CN" },
+    { property: "og:site_name", content: "拼图" },
+    // Twitter Card 标签 - 用于 Twitter 分享
+    { name: "twitter:card", content: "summary_large_image" },
+    { name: "twitter:title", content: TITLE },
+    { name: "twitter:description", content: DESCRIPTION },
+    { name: "twitter:image", content: IMAGE_URL },
+    // 其他 SEO 标签
+    { name: "author", content: "IMeL" },
+    { name: "robots", content: "index, follow" },
+    { name: "language", content: "zh-CN" },
+  ];
+}
+
+// Links 配置 - 用于 canonical URL 等链接标签
+export function links() {
+  return [
+    { rel: "canonical", href: SITE_URL },
   ];
 }
 

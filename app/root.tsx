@@ -24,22 +24,23 @@ export const links: Route.LinksFunction = () => [
   },
 ]
 
-export function Layout({children}: { children: ReactNode }) {
+export function Layout({ children }: { children: ReactNode }) {
   return (
     <html lang="zh-CN">
-    <head>
-      <meta charSet="utf-8"/>
-      <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=yes, viewport-fit=cover"/>
-      <Meta/>
-      <Links/>
-    </head>
-    <body>
-    {children}
-    <BaiduAnalytics />
-    <BaiduAutoPush />
-    <ScrollRestoration/>
-    <Scripts/>
-    </body>
+      <head>
+        <meta name="baidu-site-verification" content="codeva-KvTPGPM6Gy" />
+        <meta charSet="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=yes, viewport-fit=cover" />
+        <Meta />
+        <Links />
+      </head>
+      <body>
+        {children}
+        <BaiduAnalytics />
+        <BaiduAutoPush />
+        <ScrollRestoration />
+        <Scripts />
+      </body>
     </html>
   )
 }
@@ -47,10 +48,10 @@ export function Layout({children}: { children: ReactNode }) {
 export default function App() {
   const location = useLocation()
   const isHomePage = location.pathname === '/'
-  
+
   // 首页使用自然滚动布局，其他页面使用固定高度布局
   if (isHomePage) {
-    return <Outlet/>
+    return <Outlet />
   }
 
   return (
@@ -60,7 +61,7 @@ export default function App() {
       height: '100vh',
       overflow: 'hidden'
     }}>
-      <GlobalHeader/>
+      <GlobalHeader />
       <div style={{
         display: 'flex',
         flexDirection: 'column',
@@ -69,13 +70,13 @@ export default function App() {
         minHeight: 0,
         width: '100%'
       }}>
-        <Outlet/>
+        <Outlet />
       </div>
     </div>
   )
 }
 
-export function ErrorBoundary({error}: Route.ErrorBoundaryProps) {
+export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
   let message = "Oops!"
   let details = "An unexpected error occurred."
   let stack: string | undefined
