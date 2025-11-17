@@ -9,10 +9,11 @@ import Footer from "~/components/Footer";
 import { detectPerformance } from "~/utils/performance";
 
 // SEO 配置常量
-const SITE_URL = "https://www.llccj.cn";
+const SITE_URL = "https://llccj.cn";
 const TITLE = "拼图 - 免费在线图片拼贴工具，无需注册";
 const DESCRIPTION = "免费在线图片拼贴工具，支持上传多张图片进行自由拼贴。提供拖拽移动、缩放调整、旋转角度、双击裁剪等编辑功能，支持磁性吸附对齐、自定义背景颜色和背景图片，可导出高清作品。完全免费，无需注册，支持手机和电脑使用。";
-const KEYWORDS = "图片拼贴,在线拼图工具,图片合成,图片编辑,图片拼接,免费拼图工具,图片排版,图片设计工具";
+// 关键词：确保在页面文本中出现，使用英文逗号分隔，包含2-3个字的关键词
+const KEYWORDS = "拼图,图片拼贴,在线拼图,图片编辑,图片拼接,免费拼图,图片合并,合并图片,拼接长图,长图,拼接图片,长图生成器";
 const IMAGE_URL = `${SITE_URL}/static/img/LOGO.png`; // 建议替换为专门的分享图片（1200x630px）
 
 // Meta 标签配置 - 用于 SEO 和社交媒体分享
