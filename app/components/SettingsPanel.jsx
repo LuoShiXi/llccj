@@ -14,6 +14,8 @@ import MobileBottomSheet from "./MobileBottomSheet"
  * @param {number} props.magneticSnapDistance - 磁性吸附距离
  * @param {Function} props.onMagneticSnapToggle - 切换磁性吸附的回调
  * @param {Function} props.onMagneticSnapDistanceChange - 改变磁性吸附距离的回调
+ * @param {number} props.imageSpacing - 图片间距（0-20）
+ * @param {Function} props.onImageSpacingChange - 改变图片间距的回调
  * @param {string} props.backgroundColor - 背景颜色值（RGB格式，如 "rgb(255,255,255)" 或 "transparent"）
  * @param {string} props.backgroundImage - 背景图片URL（固定比例填充画布）
  * @param {number} props.backgroundImageScale - 背景图片缩放比例（0.1-3.0）
@@ -33,6 +35,8 @@ export default function SettingsPanel({
   magneticSnapDistance = 10,
   onMagneticSnapToggle,
   onMagneticSnapDistanceChange,
+  imageSpacing = 0,
+  onImageSpacingChange,
   backgroundColor = "rgb(248, 250, 252)",
   backgroundImage = null,
   backgroundImageScale = 1.0,
@@ -341,16 +345,21 @@ export default function SettingsPanel({
                 onClick={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
-                  onMagneticSnapToggle()
+                  if (imageSpacing === 0) {
+                    onMagneticSnapToggle()
+                  }
                 }}
                 onTouchEnd={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
-                  onMagneticSnapToggle()
+                  if (imageSpacing === 0) {
+                    onMagneticSnapToggle()
+                  }
                 }}
+                disabled={imageSpacing > 0}
                 className={`relative inline-flex h-5 w-9 lg:h-6 lg:w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 touch-manipulation ${
-                  magneticSnapEnabled ? "bg-emerald-500" : "bg-gray-300"
-                }`}
+                  magneticSnapEnabled && imageSpacing === 0 ? "bg-emerald-500" : "bg-gray-300"
+                } ${imageSpacing > 0 ? "opacity-50 cursor-not-allowed" : ""}`}
                 style={{
                   position: 'relative',
                   zIndex: 10,
@@ -358,14 +367,20 @@ export default function SettingsPanel({
               >
                 <span
                   className={`inline-block h-3.5 w-3.5 lg:h-4 lg:w-4 transform rounded-full bg-white transition-transform shadow-sm ${
-                    magneticSnapEnabled ? "translate-x-5 lg:translate-x-6" : "translate-x-1"
+                    magneticSnapEnabled && imageSpacing === 0 ? "translate-x-5 lg:translate-x-6" : "translate-x-1"
                   }`}
                 />
               </button>
             </div>
 
+            {imageSpacing > 0 && (
+              <p className="text-xs text-amber-600 bg-amber-50 rounded px-2 py-1 mb-2">
+                💡 图片间距已启用，吸附功能已自动关闭
+              </p>
+            )}
+
             {/* 吸附距离调整 */}
-            {magneticSnapEnabled && (
+            {magneticSnapEnabled && imageSpacing === 0 && (
               <div className="space-y-1">
                 <div className="flex items-center justify-between">
                   <label htmlFor="snapDistance" className="text-xs font-medium text-emerald-900">
@@ -389,6 +404,51 @@ export default function SettingsPanel({
                 </div>
               </div>
             )}
+          </div>
+
+          {/* 图片间距控制面板 */}
+          <div className="bg-gradient-to-br from-purple-50 to-pink-50 border border-purple-200 rounded-lg p-2.5 flex-shrink-0">
+            <div className="flex items-center gap-2 mb-2">
+              <div className="w-7 h-7 bg-purple-500 rounded-lg flex items-center justify-center flex-shrink-0 shadow-sm">
+                <span className="text-white text-base">📏</span>
+              </div>
+              <p className="text-sm font-semibold text-purple-900">图片间距</p>
+            </div>
+
+            <div className="space-y-1">
+              <div className="flex items-center justify-between">
+                <label htmlFor="imageSpacing" className="text-xs font-medium text-purple-900">
+                  间距大小
+                </label>
+                <span className="text-xs font-bold text-purple-600">{imageSpacing}px</span>
+              </div>
+              <input
+                id="imageSpacing"
+                type="range"
+                min="0"
+                max="20"
+                step="1"
+                value={imageSpacing}
+                onChange={(e) => {
+                  const newSpacing = Number(e.target.value)
+                  onImageSpacingChange(newSpacing)
+                  // 当间距非0时，自动关闭吸附功能
+                  if (newSpacing > 0 && magneticSnapEnabled) {
+                    onMagneticSnapToggle()
+                  }
+                }}
+                className="w-full h-2 bg-purple-200 rounded-lg appearance-none cursor-pointer accent-purple-500"
+              />
+              <div className="flex justify-between text-xs text-purple-600">
+                <span>0px</span>
+                <span>20px</span>
+              </div>
+              {imageSpacing > 0 && (
+                <p className="text-xs text-purple-700 mt-1">
+                  拖动时图片间距离不能小于 {imageSpacing}px
+                </p>
+              )}
+            </div>
           </div>
           </div>
         </MobileBottomSheet>
@@ -618,29 +678,40 @@ export default function SettingsPanel({
                 onClick={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
-                  onMagneticSnapToggle()
+                  if (imageSpacing === 0) {
+                    onMagneticSnapToggle()
+                  }
                 }}
                 onTouchEnd={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
-                  onMagneticSnapToggle()
+                  if (imageSpacing === 0) {
+                    onMagneticSnapToggle()
+                  }
                 }}
+                disabled={imageSpacing > 0}
                 className={`relative w-11 h-6 rounded-full transition-colors touch-manipulation ${
-                  magneticSnapEnabled ? 'bg-emerald-500' : 'bg-gray-300'
-                }`}
+                  magneticSnapEnabled && imageSpacing === 0 ? 'bg-emerald-500' : 'bg-gray-300'
+                } ${imageSpacing > 0 ? 'opacity-50 cursor-not-allowed' : ''}`}
                 style={{
                   position: 'relative',
                   zIndex: 10,
                 }}
               >
                 <div className={`absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow-md transition-transform ${
-                  magneticSnapEnabled ? 'translate-x-5' : 'translate-x-0'
+                  magneticSnapEnabled && imageSpacing === 0 ? 'translate-x-5' : 'translate-x-0'
                 }`} />
               </button>
             </div>
 
+            {imageSpacing > 0 && (
+              <p className="text-xs text-amber-600 bg-amber-50 rounded px-2 py-1 mb-2">
+                💡 图片间距已启用，吸附功能已自动关闭
+              </p>
+            )}
+
             {/* 吸附距离调整 */}
-            {magneticSnapEnabled && (
+            {magneticSnapEnabled && imageSpacing === 0 && (
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
                   <label htmlFor="snapDistance" className="text-xs font-medium text-emerald-900">吸附距离</label>
@@ -662,6 +733,49 @@ export default function SettingsPanel({
                 </div>
               </div>
             )}
+          </div>
+
+          {/* 图片间距控制面板 */}
+          <div className="bg-gradient-to-br from-purple-50 to-pink-50 border border-purple-200 rounded-lg p-2.5 flex-shrink-0">
+            <div className="flex items-center gap-2 mb-2">
+              <div className="w-7 h-7 bg-purple-500 rounded-lg flex items-center justify-center flex-shrink-0 shadow-sm">
+                <span className="text-white text-base">📏</span>
+              </div>
+              <p className="text-sm font-semibold text-purple-900">图片间距</p>
+            </div>
+
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between">
+                <label htmlFor="imageSpacingDesktop" className="text-xs font-medium text-purple-900">间距大小</label>
+                <span className="text-xs text-purple-700 font-medium">{imageSpacing}px</span>
+              </div>
+              <input
+                id="imageSpacingDesktop"
+                type="range"
+                min="0"
+                max="20"
+                step="1"
+                value={imageSpacing}
+                onChange={(e) => {
+                  const newSpacing = Number(e.target.value)
+                  onImageSpacingChange(newSpacing)
+                  // 当间距非0时，自动关闭吸附功能
+                  if (newSpacing > 0 && magneticSnapEnabled) {
+                    onMagneticSnapToggle()
+                  }
+                }}
+                className="w-full h-2 bg-purple-200 rounded-lg appearance-none cursor-pointer accent-purple-500"
+              />
+              <div className="flex justify-between text-xs text-purple-600">
+                <span>0px</span>
+                <span>20px</span>
+              </div>
+              {imageSpacing > 0 && (
+                <p className="text-xs text-purple-700 mt-1">
+                  拖动时图片间距离不能小于 {imageSpacing}px
+                </p>
+              )}
+            </div>
           </div>
         </div>
       </Card>

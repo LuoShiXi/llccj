@@ -34,6 +34,7 @@ const ImageCollage = () => {
   const [selectedImageIds, setSelectedImageIds] = useState([]) // 选中的图片ID数组
   const [magneticSnapEnabled, setMagneticSnapEnabled] = useState(true) // 磁性吸附开关
   const [magneticSnapDistance, setMagneticSnapDistance] = useState(10) // 磁性吸附距离
+  const [imageSpacing, setImageSpacing] = useState(0) // 图片间距（0-20），非0时与吸附功能互斥
   // 默认状态：大屏展开，小屏关闭
   const [leftPanelOpen, setLeftPanelOpen] = useState(true) // 左侧面板展开状态
   const [rightPanelOpen, setRightPanelOpen] = useState(true) // 右侧面板展开状态
@@ -363,6 +364,7 @@ const ImageCollage = () => {
             previewMode={false}
             magneticSnapEnabled={magneticSnapEnabled}
             magneticSnapDistance={magneticSnapDistance}
+            imageSpacing={imageSpacing}
             backgroundColor={backgroundColor}
             backgroundImage={backgroundImage}
             backgroundImageScale={backgroundImageScale}
@@ -385,6 +387,8 @@ const ImageCollage = () => {
           magneticSnapDistance={magneticSnapDistance}
           onMagneticSnapToggle={() => setMagneticSnapEnabled(!magneticSnapEnabled)}
           onMagneticSnapDistanceChange={setMagneticSnapDistance}
+          imageSpacing={imageSpacing}
+          onImageSpacingChange={setImageSpacing}
           backgroundColor={backgroundColor}
           backgroundImage={backgroundImage}
           backgroundImageScale={backgroundImageScale}
