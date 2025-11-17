@@ -95,19 +95,30 @@ export default function SettingsPanel({
                       disabled={backgroundImage !== null}
                     />
                     <div
-                      onClick={() => {
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
                         if (!backgroundImage && colorPickerRef.current) {
                           colorPickerRef.current.click()
                         }
                       }}
-                      className="flex-1 h-8 rounded-lg cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed border-2 border-gray-300 hover:border-sky-400 transition-colors flex items-center justify-center"
+                      onTouchEnd={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        if (!backgroundImage && colorPickerRef.current) {
+                          colorPickerRef.current.click()
+                        }
+                      }}
+                      className="flex-1 h-8 rounded-lg cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed border-2 border-gray-300 hover:border-sky-400 transition-colors flex items-center justify-center touch-manipulation"
                       style={{
                         backgroundColor: backgroundColor === "transparent" ? "transparent" : backgroundColor.startsWith("rgb") ? backgroundColor : backgroundColor,
                         backgroundImage: backgroundColor === "transparent" 
                           ? "linear-gradient(45deg, #f0f0f0 25%, transparent 25%), linear-gradient(-45deg, #f0f0f0 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #f0f0f0 75%), linear-gradient(-45deg, transparent 75%, #f0f0f0 75%)"
                           : "none",
                         backgroundSize: backgroundColor === "transparent" ? "8px 8px" : "auto",
-                        backgroundPosition: backgroundColor === "transparent" ? "0 0, 0 4px, 4px -4px, -4px 0px" : "0 0"
+                        backgroundPosition: backgroundColor === "transparent" ? "0 0, 0 4px, 4px -4px, -4px 0px" : "0 0",
+                        position: 'relative',
+                        zIndex: 10,
                       }}
                       disabled={backgroundImage !== null}
                     >
@@ -118,15 +129,29 @@ export default function SettingsPanel({
                   </div>
                   {backgroundColor !== "transparent" && (
                     <button
-                      onClick={() => {
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
                         if (backgroundImage) {
                           return // 如果有背景图片，不触发
                         }
                         // 直接触发颜色选择器
                         colorPickerRef.current?.click()
                       }}
+                      onTouchEnd={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        if (backgroundImage) {
+                          return
+                        }
+                        colorPickerRef.current?.click()
+                      }}
                       disabled={backgroundImage !== null}
-                      className="px-2 py-1 text-xs bg-sky-100 hover:bg-sky-200 text-sky-700 rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-sky-100 whitespace-nowrap"
+                      className="px-2 py-1 text-xs bg-sky-100 hover:bg-sky-200 text-sky-700 rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-sky-100 whitespace-nowrap touch-manipulation"
+                      style={{
+                        position: 'relative',
+                        zIndex: 10,
+                      }}
                       title={backgroundImage ? "请先删除背景图片" : "打开颜色选择器"}
                     >
                       自定义
@@ -142,7 +167,9 @@ export default function SettingsPanel({
                 </label>
                 <button
                   id="transparentBg"
-                  onClick={() => {
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
                     if (backgroundColor === "transparent") {
                       onBackgroundColorChange("rgb(248, 250, 252)")
                     } else {
@@ -152,9 +179,25 @@ export default function SettingsPanel({
                       }
                     }
                   }}
-                  className={`relative inline-flex h-5 w-9 lg:h-6 lg:w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-sky-500 focus:ring-offset-2 ${
+                  onTouchEnd={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    if (backgroundColor === "transparent") {
+                      onBackgroundColorChange("rgb(248, 250, 252)")
+                    } else {
+                      onBackgroundColorChange("transparent")
+                      if (backgroundImage) {
+                        onBackgroundImageChange(null)
+                      }
+                    }
+                  }}
+                  className={`relative inline-flex h-5 w-9 lg:h-6 lg:w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-sky-500 focus:ring-offset-2 touch-manipulation ${
                     backgroundColor === "transparent" ? "bg-sky-500" : "bg-gray-300"
                   }`}
+                  style={{
+                    position: 'relative',
+                    zIndex: 10,
+                  }}
                   disabled={backgroundImage !== null}
                 >
                   <span
@@ -177,13 +220,27 @@ export default function SettingsPanel({
                         className="w-full h-full object-cover"
                       />
                       <button
-                        onClick={() => {
+                        onClick={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
                           onBackgroundImageChange(null)
                           if (backgroundColor === "transparent") {
                             onBackgroundColorChange("rgb(248, 250, 252)")
                           }
                         }}
-                        className="absolute top-1 right-1 w-6 h-6 bg-red-500 hover:bg-red-600 text-white rounded-full flex items-center justify-center transition-colors shadow-md"
+                        onTouchEnd={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          onBackgroundImageChange(null)
+                          if (backgroundColor === "transparent") {
+                            onBackgroundColorChange("rgb(248, 250, 252)")
+                          }
+                        }}
+                        className="absolute top-1 right-1 w-6 h-6 bg-red-500 hover:bg-red-600 text-white rounded-full flex items-center justify-center transition-colors shadow-md touch-manipulation"
+                        style={{
+                          position: 'relative',
+                          zIndex: 20,
+                        }}
                       >
                         <X size={14} />
                       </button>
@@ -254,8 +311,21 @@ export default function SettingsPanel({
                       className="hidden"
                     />
                     <button
-                      onClick={() => fileInputRef.current?.click()}
-                      className="w-full py-2 px-3 bg-sky-100 hover:bg-sky-200 text-sky-700 rounded-lg transition-colors flex items-center justify-center gap-2 text-xs lg:text-sm font-medium"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        fileInputRef.current?.click()
+                      }}
+                      onTouchEnd={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        fileInputRef.current?.click()
+                      }}
+                      className="w-full py-2 px-3 bg-sky-100 hover:bg-sky-200 text-sky-700 rounded-lg transition-colors flex items-center justify-center gap-2 text-xs lg:text-sm font-medium touch-manipulation"
+                      style={{
+                        position: 'relative',
+                        zIndex: 10,
+                      }}
                     >
                       <ImageIcon size={16} />
                       上传背景图片
@@ -282,10 +352,23 @@ export default function SettingsPanel({
               </label>
               <button
                 id="snapToggle"
-                onClick={onMagneticSnapToggle}
-                className={`relative inline-flex h-5 w-9 lg:h-6 lg:w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 ${
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  onMagneticSnapToggle()
+                }}
+                onTouchEnd={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  onMagneticSnapToggle()
+                }}
+                className={`relative inline-flex h-5 w-9 lg:h-6 lg:w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 touch-manipulation ${
                   magneticSnapEnabled ? "bg-emerald-500" : "bg-gray-300"
                 }`}
+                style={{
+                  position: 'relative',
+                  zIndex: 10,
+                }}
               >
                 <span
                   className={`inline-block h-3.5 w-3.5 lg:h-4 lg:w-4 transform rounded-full bg-white transition-transform shadow-sm ${
@@ -369,14 +452,31 @@ export default function SettingsPanel({
                         }
                       }}
                       disabled={!!backgroundImage}
-                      className="w-full h-8 rounded border border-sky-300 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                      className="w-full h-8 rounded border border-sky-300 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed touch-manipulation"
+                      style={{
+                        position: 'relative',
+                        zIndex: 10,
+                      }}
                     />
                   </div>
                   {backgroundColor !== "transparent" && (
                     <button
-                      onClick={() => onBackgroundColorChange("transparent")}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        onBackgroundColorChange("transparent")
+                      }}
+                      onTouchEnd={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        onBackgroundColorChange("transparent")
+                      }}
                       disabled={!!backgroundImage}
-                      className="px-2 py-1 text-xs bg-white border border-sky-300 rounded hover:bg-sky-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                      className="px-2 py-1 text-xs bg-white border border-sky-300 rounded hover:bg-sky-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed touch-manipulation"
+                      style={{
+                        position: 'relative',
+                        zIndex: 10,
+                      }}
                       title="设为透明"
                     >
                       透明
@@ -390,9 +490,22 @@ export default function SettingsPanel({
                 <div className="bg-blue-50 border border-blue-200 rounded p-2">
                   <p className="text-xs text-blue-700 mb-1">当前背景为透明</p>
                   <button
-                    onClick={() => onBackgroundColorChange("rgb(248, 250, 252)")}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      onBackgroundColorChange("rgb(248, 250, 252)")
+                    }}
+                    onTouchEnd={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      onBackgroundColorChange("rgb(248, 250, 252)")
+                    }}
                     disabled={!!backgroundImage}
-                    className="w-full px-2 py-1 text-xs bg-white border border-blue-300 rounded hover:bg-blue-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="w-full px-2 py-1 text-xs bg-white border border-blue-300 rounded hover:bg-blue-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed touch-manipulation"
+                    style={{
+                      position: 'relative',
+                      zIndex: 10,
+                    }}
                   >
                     恢复默认颜色
                   </button>
@@ -428,13 +541,27 @@ export default function SettingsPanel({
                     <div className="relative">
                       <img src={backgroundImage} alt="背景" className="w-full h-20 object-cover rounded border border-sky-200" />
                       <button
-                        onClick={() => {
+                        onClick={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
                           onBackgroundImageChange(null)
                           if (backgroundImage.startsWith("blob:")) {
                             URL.revokeObjectURL(backgroundImage)
                           }
                         }}
-                        className="absolute top-1 right-1 w-6 h-6 bg-red-500 hover:bg-red-600 rounded-full flex items-center justify-center text-white shadow-lg transition-all"
+                        onTouchEnd={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          onBackgroundImageChange(null)
+                          if (backgroundImage.startsWith("blob:")) {
+                            URL.revokeObjectURL(backgroundImage)
+                          }
+                        }}
+                        className="absolute top-1 right-1 w-6 h-6 bg-red-500 hover:bg-red-600 rounded-full flex items-center justify-center text-white shadow-lg transition-all touch-manipulation"
+                        style={{
+                          position: 'relative',
+                          zIndex: 20,
+                        }}
                         title="删除背景图片"
                       >
                         <X size={12} />
@@ -502,10 +629,23 @@ export default function SettingsPanel({
             <div className="flex items-center justify-between mb-3">
               <label className="text-xs font-medium text-emerald-900">启用吸附</label>
               <button
-                onClick={onMagneticSnapToggle}
-                className={`relative w-11 h-6 rounded-full transition-colors ${
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  onMagneticSnapToggle()
+                }}
+                onTouchEnd={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  onMagneticSnapToggle()
+                }}
+                className={`relative w-11 h-6 rounded-full transition-colors touch-manipulation ${
                   magneticSnapEnabled ? 'bg-emerald-500' : 'bg-gray-300'
                 }`}
+                style={{
+                  position: 'relative',
+                  zIndex: 10,
+                }}
               >
                 <div className={`absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow-md transition-transform ${
                   magneticSnapEnabled ? 'translate-x-5' : 'translate-x-0'

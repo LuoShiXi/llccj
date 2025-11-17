@@ -135,7 +135,7 @@ export default function Home() {
       {/* 光线背景效果 - 仅在设备性能足够时启用 */}
       {enableGalaxy && (
         <div
-          className="fixed inset-0 z-10"
+          className="fixed inset-0 z-10 pointer-events-none"
           style={{
             width: '100vw',
             height: '100vh',
@@ -186,8 +186,16 @@ export default function Home() {
             >
               <button
                 onClick={() => navigate("/img_collage")}
-                className="px-3 sm:px-4 py-1.5 text-xs sm:text-sm font-medium rounded-full transition-all"
-                style={{ color: theme.text.primary }}
+                onTouchEnd={(e) => {
+                  e.preventDefault();
+                  navigate("/img_collage");
+                }}
+                className="px-3 sm:px-4 py-1.5 text-xs sm:text-sm font-medium rounded-full transition-all touch-manipulation"
+                style={{
+                  color: theme.text.primary,
+                  position: 'relative',
+                  zIndex: 20,
+                }}
                 onMouseEnter={(e) => {
                   e.currentTarget.style.backgroundColor = theme.background.cardHover;
                 }}
@@ -199,8 +207,16 @@ export default function Home() {
               </button>
               <button
                 onClick={toggleTheme}
-                className="px-3 sm:px-4 py-1.5 text-xs sm:text-sm font-medium rounded-full transition-all flex items-center gap-1"
-                style={{ color: theme.text.primary }}
+                onTouchEnd={(e) => {
+                  e.preventDefault();
+                  toggleTheme();
+                }}
+                className="px-3 sm:px-4 py-1.5 text-xs sm:text-sm font-medium rounded-full transition-all flex items-center gap-1 touch-manipulation"
+                style={{
+                  color: theme.text.primary,
+                  position: 'relative',
+                  zIndex: 20,
+                }}
                 onMouseEnter={(e) => {
                   e.currentTarget.style.backgroundColor = theme.background.cardHover;
                 }}
@@ -254,10 +270,16 @@ export default function Home() {
             <div className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4 pt-1">
               <Button
                 onClick={() => navigate('/img_collage')}
-                className="w-full sm:w-auto px-8 sm:px-10 py-4 sm:py-5 text-base sm:text-lg rounded-full transition-all font-semibold shadow-lg hover:shadow-xl"
+                onTouchEnd={(e) => {
+                  e.preventDefault();
+                  navigate('/img_collage');
+                }}
+                className="w-full sm:w-auto px-8 sm:px-10 py-4 sm:py-5 text-base sm:text-lg rounded-full transition-all font-semibold shadow-lg hover:shadow-xl touch-manipulation"
                 style={{
                   backgroundColor: theme.button.primary,
                   color: theme.button.primaryText,
+                  position: 'relative',
+                  zIndex: 20,
                 }}
               >
                 立即开始拼图

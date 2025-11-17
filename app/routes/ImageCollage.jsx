@@ -247,7 +247,9 @@ const ImageCollage = () => {
         mobileActiveTab === 'images' ? 'bottom-24' : 'bottom-2'
       }`}>
           <button
-            onClick={() => {
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
               if (mobileActiveTab === 'images') {
                 // 如果当前是图片库，则关闭
                 setMobileActiveTab('')
@@ -260,17 +262,38 @@ const ImageCollage = () => {
                 setSettingsSheetOpen(false)
               }
             }}
-            className={`w-14 h-14 rounded-full shadow-xl flex items-center justify-center transition-all duration-200 active:scale-95 ${
+            onTouchEnd={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              if (mobileActiveTab === 'images') {
+                // 如果当前是图片库，则关闭
+                setMobileActiveTab('')
+                setLeftPanelOpen(false)
+              } else {
+                // 如果当前不是图片库，则打开图片库并关闭设置
+                setMobileActiveTab('images')
+                setLeftPanelOpen(true)
+                setRightPanelOpen(false)
+                setSettingsSheetOpen(false)
+              }
+            }}
+            className={`w-14 h-14 rounded-full shadow-xl flex items-center justify-center transition-all duration-200 active:scale-95 touch-manipulation ${
               mobileActiveTab === 'images'
                 ? 'bg-blue-500 text-white'
                 : 'bg-white text-gray-600 border-2 border-gray-200'
             }`}
+            style={{
+              position: 'relative',
+              zIndex: 60,
+            }}
             title="图片库"
           >
             <ImageIcon size={24} />
           </button>
           <button
-            onClick={() => {
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
               if (mobileActiveTab === 'settings') {
                 // 如果当前是设置，则关闭
                 setMobileActiveTab('')
@@ -284,11 +307,31 @@ const ImageCollage = () => {
                 setSettingsSheetOpen(true)
               }
             }}
-            className={`w-14 h-14 rounded-full shadow-xl flex items-center justify-center transition-all duration-200 active:scale-95 ${
+            onTouchEnd={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              if (mobileActiveTab === 'settings') {
+                // 如果当前是设置，则关闭
+                setMobileActiveTab('')
+                setRightPanelOpen(false)
+                setSettingsSheetOpen(false)
+              } else {
+                // 如果当前不是设置，则打开设置并关闭图片库
+                setMobileActiveTab('settings')
+                setLeftPanelOpen(false)
+                setRightPanelOpen(true)
+                setSettingsSheetOpen(true)
+              }
+            }}
+            className={`w-14 h-14 rounded-full shadow-xl flex items-center justify-center transition-all duration-200 active:scale-95 touch-manipulation ${
               mobileActiveTab === 'settings'
                 ? 'bg-emerald-500 text-white'
                 : 'bg-white text-gray-600 border-2 border-gray-200'
             }`}
+            style={{
+              position: 'relative',
+              zIndex: 60,
+            }}
             title="设置"
           >
             <Settings size={24} />

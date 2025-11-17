@@ -20,8 +20,14 @@ export const Button: React.FC<ButtonProps> = ({
   return (
     <button
       onClick={onClick}
+      onTouchEnd={(e) => {
+        if (!disabled && onClick) {
+          e.preventDefault();
+          onClick();
+        }
+      }}
       disabled={disabled}
-      className={`px-4 py-2 rounded-md transition-all duration-200 bg-blue-500 hover:bg-blue-600 text-white ${disabled ? 'opacity-50 cursor-not-allowed' : ''} ${className}`}
+      className={`px-4 py-2 rounded-md transition-all duration-200 bg-blue-500 hover:bg-blue-600 text-white touch-manipulation ${disabled ? 'opacity-50 cursor-not-allowed' : ''} ${className}`}
       style={style}
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
