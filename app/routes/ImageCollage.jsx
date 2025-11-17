@@ -35,6 +35,8 @@ const ImageCollage = () => {
   const [magneticSnapEnabled, setMagneticSnapEnabled] = useState(true) // 磁性吸附开关
   const [magneticSnapDistance, setMagneticSnapDistance] = useState(10) // 磁性吸附距离
   const [imageSpacing, setImageSpacing] = useState(0) // 图片间距（0-20），非0时与吸附功能互斥
+  const [autoArrange, setAutoArrange] = useState(false) // 自动排列开关
+  const [columns, setColumns] = useState(3) // 自动排列时的列数
   // 默认状态：大屏展开，小屏关闭
   const [leftPanelOpen, setLeftPanelOpen] = useState(true) // 左侧面板展开状态
   const [rightPanelOpen, setRightPanelOpen] = useState(true) // 右侧面板展开状态
@@ -71,57 +73,6 @@ const ImageCollage = () => {
     
     return () => window.removeEventListener('resize', checkScreenSize)
   }, [])
-
-  // 保护机制：当 selectedImageIds 意外为空但 images 不为空时，自动恢复选中状态
-  const prevSelectedImageIdsRef = useRef([])
-  const isRestoringRef = useRef(false) // 防止恢复过程中再次触发
-  useEffect(() => {
-    // 如果正在恢复中，跳过
-    if (isRestoringRef.current) {
-      return
-    }
-    
-    // 如果 selectedImageIds 从非空变成空，但 images 数组不为空
-    // 且之前确实有选中的图片（通过 selectedImageUrlsRef 判断）
-    // 说明可能是状态被意外重置了，尝试恢复
-    const prevSelected = prevSelectedImageIdsRef.current
-    const wasNotEmpty = prevSelected.length > 0
-    const isNowEmpty = selectedImageIds.length === 0
-    const hasImages = images.length > 0
-    const hadSelectedUrls = selectedImageUrlsRef.current.length > 0
-    
-    // 只有当从非空变成空，且 images 不为空，且之前确实有选中的 URL 时，才恢复
-    if (wasNotEmpty && isNowEmpty && hasImages && hadSelectedUrls) {
-      console.warn('[ImageCollage] 检测到 selectedImageIds 被意外清空，尝试恢复', {
-        prevSelectedLength: prevSelected.length,
-        imagesLength: images.length,
-        prevSelectedIds: prevSelected,
-        imagesIds: images.map(img => img.id),
-        prevSelectedUrlsLength: selectedImageUrlsRef.current.length,
-      })
-      
-      // 设置恢复标志
-      isRestoringRef.current = true
-      
-      // 立即恢复，不使用 setTimeout，确保同步恢复
-      // 过滤掉已经不存在的图片 ID
-      const validIds = prevSelected.filter(id => images.some(img => img.id === id))
-      if (validIds.length > 0) {
-        setSelectedImageIds(validIds)
-      } else {
-        // 如果没有有效的 ID，选中所有图片
-        setSelectedImageIds(images.map(img => img.id))
-      }
-      
-      // 在下一个事件循环中重置恢复标志
-      setTimeout(() => {
-        isRestoringRef.current = false
-      }, 0)
-    }
-    
-    // 更新 ref（无论是否恢复都要更新）
-    prevSelectedImageIdsRef.current = selectedImageIds
-  }, [selectedImageIds, images])
 
   // 上传图片处理函数
   const handleImageUpload = useCallback((event) => {
@@ -195,34 +146,12 @@ const ImageCollage = () => {
       .filter((img) => selectedIdsSet.has(img.id))
       .map((img) => img.url)
     
-    // 调试：记录计算过程
-    if (urls.length === 0 && images.length > 0) {
-      console.warn('[ImageCollage] selectedImageUrls 为空', {
-        imagesLength: images.length,
-        selectedImageIdsLength: selectedImageIds.length,
-        selectedImageIds,
-        imagesIds: images.map(img => img.id),
-      })
-    }
-    
     return urls
   }, [selectedImageIds, images])
 
   // 深度比较：只有当 URL 列表真正变化时才更新引用
   const selectedImageUrls = useMemo(() => {
     const oldUrls = selectedImageUrlsRef.current
-
-    // 如果新 URL 列表为空，但旧列表不为空，且 images 数组不为空，可能是临时状态
-    // 在这种情况下，保持旧的 URL 列表，避免图片突然消失
-    if (newUrls.length === 0 && oldUrls.length > 0 && images.length > 0) {
-      console.warn('[ImageCollage] 检测到 selectedImageUrls 可能被错误清空，保持旧值', {
-        oldUrlsLength: oldUrls.length,
-        newUrlsLength: newUrls.length,
-        imagesLength: images.length,
-        selectedImageIdsLength: selectedImageIds.length,
-      })
-      return oldUrls
-    }
 
     // 检查长度是否相同
     if (oldUrls.length !== newUrls.length) {
@@ -240,7 +169,7 @@ const ImageCollage = () => {
 
     // 如果没有变化，返回旧的引用
     return oldUrls
-  }, [newUrls, images, selectedImageIds])
+  }, [newUrls])
 
   const downloadImage = useCallback(() => {
     if (!puzzleCanvasRef.current) {
@@ -435,6 +364,8 @@ const ImageCollage = () => {
             magneticSnapEnabled={magneticSnapEnabled}
             magneticSnapDistance={magneticSnapDistance}
             imageSpacing={imageSpacing}
+            autoArrange={autoArrange}
+            columns={columns}
             backgroundColor={backgroundColor}
             backgroundImage={backgroundImage}
             backgroundImageScale={backgroundImageScale}
@@ -459,6 +390,10 @@ const ImageCollage = () => {
           onMagneticSnapDistanceChange={setMagneticSnapDistance}
           imageSpacing={imageSpacing}
           onImageSpacingChange={setImageSpacing}
+          autoArrange={autoArrange}
+          onAutoArrangeChange={setAutoArrange}
+          columns={columns}
+          onColumnsChange={setColumns}
           backgroundColor={backgroundColor}
           backgroundImage={backgroundImage}
           backgroundImageScale={backgroundImageScale}

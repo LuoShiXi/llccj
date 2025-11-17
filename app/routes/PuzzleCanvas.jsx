@@ -30,6 +30,8 @@ import CanvasTip from "../components/CanvasTip"
  * @param {boolean} props.magneticSnapEnabled - 是否启用磁性吸附，默认为true
  * @param {number} props.magneticSnapDistance - 磁性吸附距离，默认为10
  * @param {number} props.imageSpacing - 图片间距（0-20），非0时与吸附功能互斥，默认为0
+ * @param {boolean} props.autoArrange - 是否启用自动排列，默认为 false
+ * @param {number} props.columns - 自动排列时的列数，默认为 3
  * @param {string} props.backgroundColor - 背景颜色值（RGB格式或"transparent"）
  * @param {string} props.backgroundImage - 背景图片URL（固定比例填充画布）
  * @param {number} props.backgroundImageScale - 背景图片缩放比例（0.1-3.0，默认1.0）
@@ -50,6 +52,8 @@ function PuzzleCanvas({
   magneticSnapEnabled = true,
   magneticSnapDistance = 10,
   imageSpacing = 0,
+  autoArrange = false,
+  columns = 3,
   backgroundColor = "transparent",
   backgroundImage = null,
   backgroundImageScale = 1.0,
@@ -83,7 +87,7 @@ function PuzzleCanvas({
   const { aspectRatio, setAspectRatio, getCanvasSize, aspectRatioOptions } = useCanvasSize(maxImages)
   const { scale, setScale, calculateScale } = useAutoScale(getCanvasSize)
   const { calculateMagneticSnap, magneticSnapParamsRef } = useMagneticSnap(magneticSnapEnabled, magneticSnapDistance)
-  const { imageSpacingRef, applySpacingConstraint } = useImageSpacing(imageSpacing)
+  const { imageSpacingRef, applySpacingConstraint, arrangeImagesInGrid } = useImageSpacing(imageSpacing, autoArrange, columns)
   const { generatePiecesFromImages } = usePuzzlePieces({
     images,
     maxImages,
@@ -222,6 +226,23 @@ function PuzzleCanvas({
     backgroundImageRef.current = bgImageRef.current
   }, [bgImageRef])
 
+  // 当自动排列参数变化时，如果启用了自动排列，重新排列图片
+  useEffect(() => {
+    if (!autoArrange) return
+    
+    const canvas = fabricCanvasRef.current
+    if (!canvas) return
+
+    // 延迟一下，确保画布已完全渲染
+    const timer = setTimeout(() => {
+      if (canvas && arrangeImagesInGrid) {
+        arrangeImagesInGrid(canvas, getCanvasSize, positionedPiecesRef, loadedImagesRef)
+      }
+    }, 100)
+
+    return () => clearTimeout(timer)
+  }, [autoArrange, columns, imageSpacing, arrangeImagesInGrid, getCanvasSize])
+
   // 使用图片管理 Hook（在 canvas 初始化后执行）
   const { updateImage } = useImageManagement({
     fabricCanvasRef,
@@ -233,6 +254,7 @@ function PuzzleCanvas({
     onImageDoubleClick,
     positionedPiecesRef,
     loadedImagesRef,
+    arrangeImagesInGrid,
   })
 
   // 导出高分辨率图片的方法

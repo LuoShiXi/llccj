@@ -14,6 +14,7 @@ import { setupPuzzlePiece } from "../utils/puzzlePieceUtils"
  * @param {Function} params.onImageDoubleClick - 图片双击回调函数
  * @param {Object} params.positionedPiecesRef - 已定位图片的位置信息引用
  * @param {Object} params.loadedImagesRef - 已加载图片的引用
+ * @param {Function} params.arrangeImagesInGrid - 自动排列图片的函数
  * @returns {Object} { updateImage }
  */
 export function useImageManagement({
@@ -26,6 +27,7 @@ export function useImageManagement({
   onImageDoubleClick,
   positionedPiecesRef,
   loadedImagesRef,
+  arrangeImagesInGrid,
 }) {
   // 使用 ref 保存上一次的图片 URL 列表和 forceReloadImages，用于深度比较
   const prevImageUrlsRef = useRef([])
@@ -251,6 +253,16 @@ export function useImageManagement({
           }
         })
         
+        // 如果启用了自动排列，且是新添加的图片，则自动排列
+        if (arrangeImagesInGrid && toAdd.length > 0) {
+          // 延迟一下，确保所有图片都已正确渲染
+          setTimeout(() => {
+            if (!isCancelled && canvas) {
+              arrangeImagesInGrid(canvas, getCanvasSize, positionedPiecesRef, loadedImagesRef)
+            }
+          }, 100)
+        }
+        
         // 只渲染，不调整层级，避免导致图片消失
         canvas.renderAll()
       })
@@ -271,6 +283,7 @@ export function useImageManagement({
     // positionedPiecesRef 和 loadedImagesRef 是 ref，引用不会变化，但为了完整性还是包含
     positionedPiecesRef,
     loadedImagesRef,
+    arrangeImagesInGrid,
   ])
 
   /**

@@ -3,16 +3,28 @@ import { useRef, useEffect } from "react"
 /**
  * 图片间距控制 Hook
  * @param {number} imageSpacing - 图片间距（0-20）
- * @returns {Object} { imageSpacingRef, applySpacingConstraint }
+ * @param {boolean} autoArrange - 是否启用自动排列，默认为 false
+ * @param {number} columns - 自动排列时的列数，默认为 3
+ * @returns {Object} { imageSpacingRef, applySpacingConstraint, arrangeImagesInGrid }
  */
-export function useImageSpacing(imageSpacing = 0) {
+export function useImageSpacing(imageSpacing = 0, autoArrange = false, columns = 3) {
   // 用 ref 存储图片间距参数
   const imageSpacingRef = useRef(imageSpacing)
+  const autoArrangeRef = useRef(autoArrange)
+  const columnsRef = useRef(columns)
 
-  // 监听图片间距变化，更新 ref
+  // 监听参数变化，更新 ref
   useEffect(() => {
     imageSpacingRef.current = imageSpacing
   }, [imageSpacing])
+
+  useEffect(() => {
+    autoArrangeRef.current = autoArrange
+  }, [autoArrange])
+
+  useEffect(() => {
+    columnsRef.current = columns
+  }, [columns])
 
   /**
    * 应用图片间距约束
@@ -224,6 +236,162 @@ export function useImageSpacing(imageSpacing = 0) {
     return null
   }
 
-  return { imageSpacingRef, applySpacingConstraint }
+  /**
+   * 按照网格布局自动排列图片
+   * @param {fabric.Canvas} canvas - Fabric.js canvas 实例
+   * @param {Function} getCanvasSize - 获取画布尺寸的函数
+   * @param {Object} positionedPiecesRef - 已定位图片的位置信息引用（可选）
+   * @param {Object} loadedImagesRef - 已加载图片的引用（可选）
+   * @returns {void}
+   */
+  const arrangeImagesInGrid = (canvas, getCanvasSize, positionedPiecesRef, loadedImagesRef) => {
+    if (!autoArrangeRef.current) return
+
+    const spacing = imageSpacingRef.current
+    const cols = columnsRef.current
+    const objects = canvas.getObjects().filter(obj => {
+      // 只排列图片对象，排除背景等其他对象
+      const pieceData = obj.get?.("pieceData")
+      return pieceData && pieceData.imageId
+    })
+
+    if (objects.length === 0) return
+
+    // 按 imageIndex 排序，确保排列顺序一致
+    objects.sort((a, b) => {
+      const indexA = a.get("pieceData")?.imageIndex ?? 0
+      const indexB = b.get("pieceData")?.imageIndex ?? 0
+      return indexA - indexB
+    })
+
+    // 获取画布尺寸
+    const canvasSize = getCanvasSize()
+    const canvasWidth = canvasSize.width
+    const canvasHeight = canvasSize.height
+
+    // 计算每行的数量（列数）
+    const numCols = Math.max(1, cols)
+    const numRows = Math.ceil(objects.length / numCols)
+
+    // 先获取所有图片的实际尺寸，用于计算布局
+    const imageSizes = objects.map(obj => {
+      obj.setCoords()
+      const bounds = obj.getBoundingRect()
+      return {
+        width: bounds.width,
+        height: bounds.height,
+      }
+    })
+
+    // 计算每列的最大宽度和每行的最大高度（用于计算总布局尺寸）
+    const columnWidths = []
+    const rowHeights = []
+    
+    for (let col = 0; col < numCols; col++) {
+      let maxWidth = 0
+      for (let row = 0; row < numRows; row++) {
+        const index = row * numCols + col
+        if (index < imageSizes.length) {
+          maxWidth = Math.max(maxWidth, imageSizes[index].width)
+        }
+      }
+      columnWidths.push(maxWidth)
+    }
+    
+    for (let row = 0; row < numRows; row++) {
+      let maxHeight = 0
+      for (let col = 0; col < numCols; col++) {
+        const index = row * numCols + col
+        if (index < imageSizes.length) {
+          maxHeight = Math.max(maxHeight, imageSizes[index].height)
+        }
+      }
+      rowHeights.push(maxHeight)
+    }
+
+    // 计算网格布局的总宽度和总高度
+    const totalGridWidth = columnWidths.reduce((sum, w) => sum + w, 0) + (numCols - 1) * spacing
+    const totalGridHeight = rowHeights.reduce((sum, h) => sum + h, 0) + (numRows - 1) * spacing
+
+    // 计算起始位置（居中显示）
+    const startX = (canvasWidth - totalGridWidth) / 2
+    const startY = (canvasHeight - totalGridHeight) / 2
+
+    // 计算每列的起始X位置
+    const columnStartX = [startX]
+    for (let col = 1; col < numCols; col++) {
+      columnStartX[col] = columnStartX[col - 1] + columnWidths[col - 1] + spacing
+    }
+
+    // 计算每行的起始Y位置
+    const rowStartY = [startY]
+    for (let row = 1; row < numRows; row++) {
+      rowStartY[row] = rowStartY[row - 1] + rowHeights[row - 1] + spacing
+    }
+
+    // 为每个图片计算位置
+    objects.forEach((obj, index) => {
+      const row = Math.floor(index / numCols)
+      const col = index % numCols
+
+      // 获取图片的实际显示尺寸
+      const actualWidth = imageSizes[index].width
+      const actualHeight = imageSizes[index].height
+
+      // 计算该图片在网格中的位置（在单元格中居中）
+      const cellLeft = columnStartX[col]
+      const cellTop = rowStartY[row]
+      const cellWidth = columnWidths[col]
+      const cellHeight = rowHeights[row]
+
+      // 图片在单元格中居中
+      const actualLeft = cellLeft + (cellWidth - actualWidth) / 2
+      const actualTop = cellTop + (cellHeight - actualHeight) / 2
+
+      // 更新图片位置
+      obj.set({
+        left: actualLeft,
+        top: actualTop,
+      })
+      obj.setCoords()
+
+      // 更新位置信息引用
+      const pieceData = obj.get("pieceData")
+      if (pieceData && pieceData.imageId) {
+        // 更新 loadedImagesRef
+        if (loadedImagesRef && loadedImagesRef.current) {
+          if (loadedImagesRef.current[pieceData.imageId]) {
+            loadedImagesRef.current[pieceData.imageId].left = actualLeft
+            loadedImagesRef.current[pieceData.imageId].top = actualTop
+          }
+        }
+
+        // 更新 positionedPiecesRef（使用相对于画布中心的偏移量）
+        if (positionedPiecesRef && positionedPiecesRef.current) {
+          const canvasSize = getCanvasSize()
+          const centerX = canvasSize.width / 2
+          const centerY = canvasSize.height / 2
+          const offsetX = actualLeft - centerX
+          const offsetY = actualTop - centerY
+
+          positionedPiecesRef.current = {
+            ...positionedPiecesRef.current,
+            [pieceData.imageId]: {
+              offsetX: offsetX,
+              offsetY: offsetY,
+              scaleX: obj.scaleX,
+              scaleY: obj.scaleY,
+              angle: obj.angle || 0,
+            },
+          }
+        }
+      }
+    })
+
+    // 渲染画布
+    canvas.renderAll()
+  }
+
+  return { imageSpacingRef, applySpacingConstraint, arrangeImagesInGrid }
 }
 

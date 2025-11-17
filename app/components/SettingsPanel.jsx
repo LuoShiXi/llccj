@@ -16,6 +16,10 @@ import MobileBottomSheet from "./MobileBottomSheet"
  * @param {Function} props.onMagneticSnapDistanceChange - 改变磁性吸附距离的回调
  * @param {number} props.imageSpacing - 图片间距（0-20）
  * @param {Function} props.onImageSpacingChange - 改变图片间距的回调
+ * @param {boolean} props.autoArrange - 是否启用自动排列
+ * @param {Function} props.onAutoArrangeChange - 改变自动排列的回调
+ * @param {number} props.columns - 自动排列时的列数
+ * @param {Function} props.onColumnsChange - 改变列数的回调
  * @param {string} props.backgroundColor - 背景颜色值（RGB格式，如 "rgb(255,255,255)" 或 "transparent"）
  * @param {string} props.backgroundImage - 背景图片URL（固定比例填充画布）
  * @param {number} props.backgroundImageScale - 背景图片缩放比例（0.1-3.0）
@@ -37,6 +41,10 @@ export default function SettingsPanel({
   onMagneticSnapDistanceChange,
   imageSpacing = 0,
   onImageSpacingChange,
+  autoArrange = false,
+  onAutoArrangeChange,
+  columns = 3,
+  onColumnsChange,
   backgroundColor = "rgb(248, 250, 252)",
   backgroundImage = null,
   backgroundImageScale = 1.0,
@@ -448,6 +456,71 @@ export default function SettingsPanel({
                 </p>
               )}
             </div>
+
+            {/* 自动排列开关 */}
+            <div className="flex items-center justify-between mt-3 pt-3 border-t border-purple-200">
+              <label htmlFor="autoArrange" className="text-xs font-medium text-purple-900 cursor-pointer">
+                自动排列
+              </label>
+              <button
+                id="autoArrange"
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  onAutoArrangeChange?.(!autoArrange)
+                }}
+                onTouchEnd={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  onAutoArrangeChange?.(!autoArrange)
+                }}
+                className={`relative inline-flex h-5 w-9 lg:h-6 lg:w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-purple-500 focus:ring-offset-2 touch-manipulation ${
+                  autoArrange ? "bg-purple-500" : "bg-gray-300"
+                }`}
+                style={{
+                  position: 'relative',
+                  zIndex: 10,
+                }}
+              >
+                <span
+                  className={`inline-block h-3.5 w-3.5 lg:h-4 lg:w-4 transform rounded-full bg-white transition-transform shadow-sm ${
+                    autoArrange ? "translate-x-5 lg:translate-x-6" : "translate-x-1"
+                  }`}
+                />
+              </button>
+            </div>
+
+            {/* 列数设置 */}
+            {autoArrange && (
+              <div className="space-y-1 mt-3 pt-3 border-t border-purple-200">
+                <div className="flex items-center justify-between">
+                  <label htmlFor="columns" className="text-xs font-medium text-purple-900">
+                    列数
+                  </label>
+                  <span className="text-xs font-bold text-purple-600">{columns}</span>
+                </div>
+                <input
+                  id="columns"
+                  type="range"
+                  min="1"
+                  max="6"
+                  step="1"
+                  value={columns}
+                  onChange={(e) => {
+                    const newColumns = Number(e.target.value)
+                    onColumnsChange?.(newColumns)
+                  }}
+                  className="w-full h-2 bg-purple-200 rounded-lg appearance-none cursor-pointer accent-purple-500"
+                />
+                <div className="flex justify-between text-xs text-purple-600">
+                  <span>1</span>
+                  <span>6</span>
+                </div>
+                <p className="text-xs text-purple-700 mt-1">
+                  超出列数将自动换行
+                </p>
+              </div>
+            )}
           </div>
           </div>
         </MobileBottomSheet>
@@ -776,6 +849,64 @@ export default function SettingsPanel({
                 </p>
               )}
             </div>
+
+            {/* 自动排列开关 */}
+            <div className="flex items-center justify-between mt-3 pt-3 border-t border-purple-200">
+              <label className="text-xs font-medium text-purple-900">自动排列</label>
+              <button
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  onAutoArrangeChange?.(!autoArrange)
+                }}
+                onTouchEnd={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  onAutoArrangeChange?.(!autoArrange)
+                }}
+                className={`relative w-11 h-6 rounded-full transition-colors touch-manipulation ${
+                  autoArrange ? 'bg-purple-500' : 'bg-gray-300'
+                }`}
+                style={{
+                  position: 'relative',
+                  zIndex: 10,
+                }}
+              >
+                <div className={`absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow-md transition-transform ${
+                  autoArrange ? 'translate-x-5' : 'translate-x-0'
+                }`} />
+              </button>
+            </div>
+
+            {/* 列数设置 */}
+            {autoArrange && (
+              <div className="space-y-1.5 mt-3 pt-3 border-t border-purple-200">
+                <div className="flex items-center justify-between">
+                  <label htmlFor="columnsDesktop" className="text-xs font-medium text-purple-900">列数</label>
+                  <span className="text-xs text-purple-700 font-medium">{columns}</span>
+                </div>
+                <input
+                  id="columnsDesktop"
+                  type="range"
+                  min="1"
+                  max="6"
+                  step="1"
+                  value={columns}
+                  onChange={(e) => {
+                    const newColumns = Number(e.target.value)
+                    onColumnsChange?.(newColumns)
+                  }}
+                  className="w-full h-2 bg-purple-200 rounded-lg appearance-none cursor-pointer accent-purple-500"
+                />
+                <div className="flex justify-between text-xs text-purple-600">
+                  <span>1</span>
+                  <span>6</span>
+                </div>
+                <p className="text-xs text-purple-700 mt-1">
+                  超出列数将自动换行
+                </p>
+              </div>
+            )}
           </div>
         </div>
       </Card>
