@@ -95,6 +95,8 @@ const ImageCollage = () => {
   const [backgroundImageOpacity, setBackgroundImageOpacity] = useState(1.0) // 背景图片透明度（0-1）
   // 分辨率选择状态
   const [exportResolution, setExportResolution] = useState(4) // 默认4x超高清
+  // 下载方式状态
+  const [downloadMode, setDownloadMode] = useState('canvas') // 'canvas' | 'content' - 按画布尺寸或按内容区域
   
   // 裁剪器状态
   const [cropperState, setCropperState] = useState({
@@ -287,8 +289,8 @@ const ImageCollage = () => {
       return
     }
 
-    // Call the export function from PuzzleCanvas with selected resolution
-    const dataUrl = puzzleCanvasRef.current.exportHighResImage(exportResolution)
+    // Call the export function from PuzzleCanvas with selected resolution and download mode
+    const dataUrl = puzzleCanvasRef.current.exportHighResImage(exportResolution, downloadMode)
 
     if (!dataUrl) {
       console.error("Failed to export image")
@@ -297,10 +299,11 @@ const ImageCollage = () => {
 
     // Create download link
     const link = document.createElement("a")
-    link.download = `拼图作品_${exportResolution}x_${Date.now()}.png`
+    const modeText = downloadMode === 'content' ? '内容区域' : '画布尺寸'
+    link.download = `拼图作品_${modeText}_${exportResolution}x_${Date.now()}.png`
     link.href = dataUrl
     link.click()
-  }, [exportResolution])
+  }, [exportResolution, downloadMode])
 
   // 处理画布上图片双击事件
   const handleCanvasImageDoubleClick = useCallback((imageSrc, index) => {
@@ -438,6 +441,7 @@ const ImageCollage = () => {
             fileInputRef={fileInputRef}
             exportResolution={exportResolution}
             onExportResolutionChange={setExportResolution}
+            downloadMode={downloadMode}
           />
         </div>
 
@@ -463,6 +467,10 @@ const ImageCollage = () => {
           onBackgroundImageChange={setBackgroundImage}
           onBackgroundImageScaleChange={setBackgroundImageScale}
           onBackgroundImageOpacityChange={setBackgroundImageOpacity}
+          exportResolution={exportResolution}
+          onExportResolutionChange={setExportResolution}
+          downloadMode={downloadMode}
+          onDownloadModeChange={setDownloadMode}
           mobileActiveTab={mobileActiveTab}
           isSheetOpen={settingsSheetOpen}
           onSheetOpenChange={(open) => {
@@ -502,6 +510,7 @@ const ImageCollage = () => {
             fileInputRef={fileInputRef}
             exportResolution={exportResolution}
             onExportResolutionChange={setExportResolution}
+            downloadMode={downloadMode}
           />
         </div>
         
@@ -626,6 +635,10 @@ const ImageCollage = () => {
           onBackgroundImageChange={setBackgroundImage}
           onBackgroundImageScaleChange={setBackgroundImageScale}
           onBackgroundImageOpacityChange={setBackgroundImageOpacity}
+          exportResolution={exportResolution}
+          onExportResolutionChange={setExportResolution}
+          downloadMode={downloadMode}
+          onDownloadModeChange={setDownloadMode}
           mobileActiveTab={mobileActiveTab}
           isSheetOpen={settingsSheetOpen}
           onSheetOpenChange={(open) => {

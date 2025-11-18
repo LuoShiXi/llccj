@@ -28,6 +28,10 @@ import MobileBottomSheet from "./MobileBottomSheet"
  * @param {Function} props.onBackgroundImageChange - 背景图片改变的回调
  * @param {Function} props.onBackgroundImageScaleChange - 背景图片缩放改变的回调
  * @param {Function} props.onBackgroundImageOpacityChange - 背景图片透明度改变的回调
+ * @param {number} props.exportResolution - 导出分辨率倍数
+ * @param {Function} props.onExportResolutionChange - 分辨率改变回调
+ * @param {string} props.downloadMode - 下载方式：'canvas' | 'content'
+ * @param {Function} props.onDownloadModeChange - 下载方式改变回调
  * @param {string} props.mobileActiveTab - 移动端当前激活的标签 ('images' | 'settings')
  * @param {boolean} props.isSheetOpen - 移动端底部面板是否打开
  * @param {Function} props.onSheetOpenChange - 移动端底部面板打开状态改变的回调
@@ -53,6 +57,10 @@ export default function SettingsPanel({
   onBackgroundImageChange,
   onBackgroundImageScaleChange,
   onBackgroundImageOpacityChange,
+  exportResolution = 4,
+  onExportResolutionChange,
+  downloadMode = 'canvas',
+  onDownloadModeChange,
   mobileActiveTab,
   isSheetOpen = false,
   onSheetOpenChange,
@@ -522,6 +530,71 @@ export default function SettingsPanel({
               </div>
             )}
           </div>
+
+          {/* 下载控制面板 */}
+          <div className="bg-gradient-to-br from-orange-50 to-amber-50 dark:from-orange-900/30 dark:to-amber-900/30 border border-orange-200 dark:border-orange-700 rounded-lg p-2.5 flex-shrink-0">
+            <div className="flex items-center gap-2 mb-2">
+              <div className="w-7 h-7 bg-orange-500 dark:bg-orange-600 rounded-lg flex items-center justify-center flex-shrink-0 shadow-sm">
+                <span className="text-white text-base">💾</span>
+              </div>
+              <p className="text-sm font-semibold text-orange-900 dark:text-orange-100">下载设置</p>
+            </div>
+
+            <div className="space-y-2.5">
+              {/* 下载方式选择 */}
+              <div className="space-y-1.5">
+                <label className="text-xs font-medium text-orange-900 dark:text-orange-100 block">下载方式</label>
+                <div className="space-y-1.5">
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="radio"
+                      name="downloadMode"
+                      value="canvas"
+                      checked={downloadMode === 'canvas'}
+                      onChange={(e) => onDownloadModeChange?.(e.target.value)}
+                      className="w-4 h-4 text-orange-500 focus:ring-orange-500 focus:ring-2"
+                    />
+                    <span className="text-xs text-orange-900 dark:text-orange-100">按画布尺寸下载</span>
+                  </label>
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="radio"
+                      name="downloadMode"
+                      value="content"
+                      checked={downloadMode === 'content'}
+                      onChange={(e) => onDownloadModeChange?.(e.target.value)}
+                      className="w-4 h-4 text-orange-500 focus:ring-orange-500 focus:ring-2"
+                    />
+                    <span className="text-xs text-orange-900 dark:text-orange-100">按内容区域下载</span>
+                  </label>
+                </div>
+                {downloadMode === 'content' && (
+                  <p className="text-xs text-orange-700 dark:text-orange-300 bg-orange-100 dark:bg-orange-900/30 rounded px-2 py-1 mt-1">
+                    💡 自动裁掉画布多余部分，仅保留图片内容区域
+                  </p>
+                )}
+              </div>
+
+              {/* 分辨率选择 */}
+              <div className="space-y-1.5 pt-2 border-t border-orange-200 dark:border-orange-700">
+                <div className="flex items-center justify-between">
+                  <label className="text-xs font-medium text-orange-900 dark:text-orange-100">导出分辨率</label>
+                  <span className="text-xs font-bold text-orange-600 dark:text-orange-400">{exportResolution}x</span>
+                </div>
+                <select
+                  value={exportResolution}
+                  onChange={(e) => onExportResolutionChange?.(Number(e.target.value))}
+                  className="w-full px-2 py-1.5 text-xs border border-orange-300 dark:border-orange-600 rounded-lg bg-white dark:bg-[#1f1f1f] text-orange-900 dark:text-orange-100 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                >
+                  <option value={1}>标准 (1x)</option>
+                  <option value={2}>高清 (2x)</option>
+                  <option value={4}>超高清 (4x)</option>
+                  <option value={6}>极高清 (6x)</option>
+                  <option value={8}>打印级 (8x)</option>
+                </select>
+              </div>
+            </div>
+          </div>
           </div>
         </MobileBottomSheet>
       )}
@@ -907,6 +980,71 @@ export default function SettingsPanel({
                 </p>
               </div>
             )}
+          </div>
+
+          {/* 下载控制面板 */}
+          <div className="bg-gradient-to-br from-orange-50 to-amber-50 dark:from-orange-900/30 dark:to-amber-900/30 border border-orange-200 dark:border-orange-700 rounded-lg p-2.5 flex-shrink-0">
+            <div className="flex items-center gap-2 mb-2">
+              <div className="w-7 h-7 bg-orange-500 dark:bg-orange-600 rounded-lg flex items-center justify-center flex-shrink-0 shadow-sm">
+                <span className="text-white text-base">💾</span>
+              </div>
+              <p className="text-sm font-semibold text-orange-900 dark:text-orange-100">下载设置</p>
+            </div>
+
+            <div className="space-y-2.5">
+              {/* 下载方式选择 */}
+              <div className="space-y-1.5">
+                <label className="text-xs font-medium text-orange-900 dark:text-orange-100 block">下载方式</label>
+                <div className="space-y-1.5">
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="radio"
+                      name="downloadModeDesktop"
+                      value="canvas"
+                      checked={downloadMode === 'canvas'}
+                      onChange={(e) => onDownloadModeChange?.(e.target.value)}
+                      className="w-4 h-4 text-orange-500 focus:ring-orange-500 focus:ring-2"
+                    />
+                    <span className="text-xs text-orange-900 dark:text-orange-100">按画布尺寸下载</span>
+                  </label>
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="radio"
+                      name="downloadModeDesktop"
+                      value="content"
+                      checked={downloadMode === 'content'}
+                      onChange={(e) => onDownloadModeChange?.(e.target.value)}
+                      className="w-4 h-4 text-orange-500 focus:ring-orange-500 focus:ring-2"
+                    />
+                    <span className="text-xs text-orange-900 dark:text-orange-100">按内容区域下载</span>
+                  </label>
+                </div>
+                {downloadMode === 'content' && (
+                  <p className="text-xs text-orange-700 dark:text-orange-300 bg-orange-100 dark:bg-orange-900/30 rounded px-2 py-1 mt-1">
+                    💡 自动裁掉画布多余部分，仅保留图片内容区域
+                  </p>
+                )}
+              </div>
+
+              {/* 分辨率选择 */}
+              <div className="space-y-1.5 pt-2 border-t border-orange-200 dark:border-orange-700">
+                <div className="flex items-center justify-between">
+                  <label className="text-xs font-medium text-orange-900 dark:text-orange-100">导出分辨率</label>
+                  <span className="text-xs font-bold text-orange-600 dark:text-orange-400">{exportResolution}x</span>
+                </div>
+                <select
+                  value={exportResolution}
+                  onChange={(e) => onExportResolutionChange?.(Number(e.target.value))}
+                  className="w-full px-2 py-1.5 text-xs border border-orange-300 dark:border-orange-600 rounded-lg bg-white dark:bg-[#1f1f1f] text-orange-900 dark:text-orange-100 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                >
+                  <option value={1}>标准 (1x)</option>
+                  <option value={2}>高清 (2x)</option>
+                  <option value={4}>超高清 (4x)</option>
+                  <option value={6}>极高清 (6x)</option>
+                  <option value={8}>打印级 (8x)</option>
+                </select>
+              </div>
+            </div>
           </div>
         </div>
       </Card>

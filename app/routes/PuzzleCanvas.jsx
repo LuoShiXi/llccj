@@ -44,6 +44,7 @@ import CanvasTip from "../components/CanvasTip"
  * @param {React.RefObject} props.fileInputRef - 文件输入框的引用
  * @param {number} props.exportResolution - 导出分辨率倍数（1, 2, 4, 6等）
  * @param {Function} props.onExportResolutionChange - 分辨率改变回调函数
+ * @param {string} props.downloadMode - 下载方式：'canvas' | 'content'
  * @param {number} props.totalImageCount - 所有上传的图片总数（用于限制上传）
  */
 function PuzzleCanvas({
@@ -68,6 +69,7 @@ function PuzzleCanvas({
   fileInputRef,
   exportResolution = 4,
   onExportResolutionChange,
+  downloadMode = 'canvas',
 }, ref) {
   // canvas DOM 元素的引用
   const canvasRef = useRef(null)
@@ -263,7 +265,7 @@ function PuzzleCanvas({
   })
 
   // 导出高分辨率图片的方法
-  const exportHighResImageCallback = useCallback((multiplier = exportResolution) => {
+  const exportHighResImageCallback = useCallback((multiplier = exportResolution, mode = downloadMode) => {
     return exportHighResImage({
       canvas: fabricCanvasRef.current,
       getCanvasSize,
@@ -271,8 +273,9 @@ function PuzzleCanvas({
       backgroundImageScale,
       backgroundImageOpacity,
       multiplier,
+      downloadMode: mode,
     })
-  }, [exportResolution, getCanvasSize, backgroundImageScale, backgroundImageOpacity])
+  }, [exportResolution, downloadMode, getCanvasSize, backgroundImageScale, backgroundImageOpacity])
 
   // 处理下载
   const handleDownload = useCallback(() => {
