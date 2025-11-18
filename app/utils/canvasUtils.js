@@ -125,23 +125,38 @@ export function exportHighResImage({
         const contentWidth = maxX - minX
         const contentHeight = maxY - minY
 
-        // 先导出整个画布（高分辨率），然后裁剪
+        // 不修改原始 canvas，而是先导出整个高分辨率画布，再裁剪内容区域
+        // 这样可以保持与画布下载相同的高分辨率处理逻辑
+        
+        // 先使用与画布下载完全相同的方法导出整个画布（高分辨率）
         canvas.renderAll()
         
-        // 使用 canvas.toDataURL 导出高分辨率图片
-        // 注意：toDataURL 会根据 multiplier 自动缩放
+        console.log('=== Content Export Debug ===')
+        console.log('Canvas size:', canvas.width, 'x', canvas.height)
+        console.log('Content bounds:', minX, minY, maxX, maxY)
+        console.log('Content size:', contentWidth, 'x', contentHeight)
+        console.log('Multiplier:', multiplier)
+        console.log('Expected output size:', contentWidth * multiplier, 'x', contentHeight * multiplier)
+        
+        // 使用与画布下载相同的 toDataURL 方法导出高分辨率图片
         const fullCanvasDataUrl = canvas.toDataURL({
           format: 'png',
           multiplier: multiplier,
           quality: 1,
           enableRetinaScaling: true,
         })
-
-        // 创建一个临时 canvas 用于裁剪
+        
+        // 创建高分辨率临时 canvas 用于裁剪内容区域
         const cropCanvas = document.createElement('canvas')
         cropCanvas.width = contentWidth * multiplier
         cropCanvas.height = contentHeight * multiplier
-        const cropCtx = cropCanvas.getContext('2d')
+        const cropCtx = cropCanvas.getContext('2d', { 
+          alpha: true,
+          willReadFrequently: false
+        })
+
+        // 禁用图像平滑，确保像素级精确裁剪，不损失分辨率
+        cropCtx.imageSmoothingEnabled = false
 
         // 设置背景颜色
         const bgColor = canvas.backgroundColor || 'transparent'
@@ -150,17 +165,15 @@ export function exportHighResImage({
           cropCtx.fillRect(0, 0, cropCanvas.width, cropCanvas.height)
         }
 
-        // 使用导出的高分辨率 dataURL 进行裁剪
-        // 对于 dataURL，浏览器通常可以立即解析，所以我们可以直接使用
+        // 从高分辨率图片中裁剪内容区域
+        // 注意：fullCanvasDataUrl 已经是高分辨率的（尺寸 = canvas.width * multiplier x canvas.height * multiplier）
         const fullImg = new Image()
         fullImg.crossOrigin = 'anonymous'
         fullImg.src = fullCanvasDataUrl
         
-        // 对于 dataURL，complete 通常立即为 true
-        // 如果不行，等待一小段时间（最多 100ms）
+        // 等待图片加载完成（对于 dataURL，通常立即完成）
         let waitCount = 0
-        while (!fullImg.complete && waitCount < 10) {
-          // 同步等待（不推荐，但为了保持函数同步）
+        while (!fullImg.complete && waitCount < 20) {
           const start = Date.now()
           while (Date.now() - start < 10) {
             // 空循环等待
@@ -169,64 +182,100 @@ export function exportHighResImage({
         }
         
         if (fullImg.complete && fullImg.naturalWidth > 0) {
-          // 计算高分辨率下的裁剪区域
+          // 计算高分辨率下的裁剪区域坐标
+          // fullImg 的尺寸是 canvas.width * multiplier x canvas.height * multiplier
           const scaledMinX = minX * multiplier
           const scaledMinY = minY * multiplier
           const scaledWidth = contentWidth * multiplier
           const scaledHeight = contentHeight * multiplier
           
-          cropCtx.imageSmoothingEnabled = true
-          cropCtx.imageSmoothingQuality = 'high'
+          console.log('Full canvas exported - Size:', fullImg.naturalWidth, 'x', fullImg.naturalHeight)
+          console.log('Expected full size:', canvas.width * multiplier, 'x', canvas.height * multiplier)
+          console.log('Crop region (high-res):', scaledMinX, scaledMinY, scaledWidth, scaledHeight)
+          console.log('Output canvas size:', cropCanvas.width, 'x', cropCanvas.height)
+          
+          // 验证裁剪区域不超出边界
+          if (scaledMinX + scaledWidth > fullImg.naturalWidth || 
+              scaledMinY + scaledHeight > fullImg.naturalHeight) {
+            console.error('Crop region exceeds image bounds!')
+            console.error('Image bounds:', fullImg.naturalWidth, 'x', fullImg.naturalHeight)
+            console.error('Crop region end:', scaledMinX + scaledWidth, scaledMinY + scaledHeight)
+          }
+          
+          // 从高分辨率图片中裁剪出内容区域
+          // 使用 drawImage 的 9 参数版本，1:1 像素复制，确保不损失分辨率
           cropCtx.drawImage(
             fullImg,
-            scaledMinX,
-            scaledMinY,
-            scaledWidth,
-            scaledHeight,
-            0,
-            0,
-            scaledWidth,
-            scaledHeight
+            scaledMinX,           // 源图片的 x 坐标（高分辨率）
+            scaledMinY,           // 源图片的 y 坐标（高分辨率）
+            scaledWidth,          // 源图片的宽度（高分辨率）
+            scaledHeight,         // 源图片的高度（高分辨率）
+            0,                    // 目标 canvas 的 x 坐标
+            0,                    // 目标 canvas 的 y 坐标
+            scaledWidth,          // 目标 canvas 的宽度（与源相同，1:1复制）
+            scaledHeight          // 目标 canvas 的高度（与源相同，1:1复制）
           )
           
-          return cropCanvas.toDataURL('image/png', 1.0)
+          console.log('Crop completed - Final canvas size:', cropCanvas.width, 'x', cropCanvas.height)
+          
+          // 导出为 PNG，使用最高质量
+          const finalDataUrl = cropCanvas.toDataURL('image/png', 1.0)
+          console.log('Final dataURL length:', finalDataUrl.length)
+          
+          return finalDataUrl
         }
         
-        // 如果图片未立即加载完成，使用 lowerCanvasEl（降级方案）
-        // 注意：这可能不是高分辨率的，但可以立即使用
-        const sourceCanvas = canvas.lowerCanvasEl
-        if (sourceCanvas && sourceCanvas.width && sourceCanvas.height) {
-          // 计算源 canvas 的实际尺寸和缩放比例
-          // lowerCanvasEl 的实际尺寸可能与 canvas.width/height 不同
-          const actualCanvasWidth = sourceCanvas.width
-          const actualCanvasHeight = sourceCanvas.height
-          const scaleX = actualCanvasWidth / canvas.width
-          const scaleY = actualCanvasHeight / canvas.height
+        // 如果图片加载失败，使用降级方案：直接从 fabric canvas 使用 clipPath 导出
+        console.warn("Content export: Image not loaded, using fabric clipPath method")
+        
+        // 保存原始状态
+        const originalClipPath = canvas.clipPath
+        const originalClipToCanvas = canvas.clipToCanvas
+        
+        try {
+          // 创建裁剪路径（内容区域）
+          const clipRect = new fabric.Rect({
+            left: minX,
+            top: minY,
+            width: contentWidth,
+            height: contentHeight,
+            absolutePositioned: true,
+          })
           
-          // 使用较小的缩放比例以确保不超出边界
-          const scale = Math.min(scaleX, scaleY)
-
-          // 从源 canvas 裁剪并放大到目标分辨率
-          cropCtx.imageSmoothingEnabled = true
-          cropCtx.imageSmoothingQuality = 'high'
-          cropCtx.drawImage(
-            sourceCanvas,
-            minX * scale,
-            minY * scale,
-            contentWidth * scale,
-            contentHeight * scale,
-            0,
-            0,
-            contentWidth * multiplier,
-            contentHeight * multiplier
-          )
-
-          return cropCanvas.toDataURL('image/png', 1.0)
+          canvas.clipPath = clipRect
+          canvas.clipToCanvas = false
+          canvas.renderAll()
+          
+          // 使用 toDataURL 导出裁剪后的高分辨率图片
+          const clippedDataUrl = canvas.toDataURL({
+            format: 'png',
+            multiplier: multiplier,
+            quality: 1,
+            enableRetinaScaling: true,
+            left: minX,
+            top: minY,
+            width: contentWidth,
+            height: contentHeight,
+          })
+          
+          // 恢复原始状态
+          canvas.clipPath = originalClipPath
+          canvas.clipToCanvas = originalClipToCanvas
+          canvas.renderAll()
+          
+          console.log('Exported using clipPath method')
+          return clippedDataUrl
+        } catch (error) {
+          console.error('clipPath export failed:', error)
+          
+          // 恢复原始状态
+          canvas.clipPath = originalClipPath
+          canvas.clipToCanvas = originalClipToCanvas
+          canvas.renderAll()
+          
+          // 最终降级：返回完整画布
+          return fullCanvasDataUrl
         }
-
-        // 如果都失败，返回完整画布（降级处理）
-        console.warn("Content area export: using fallback, returning full canvas")
-        return fullCanvasDataUrl
       }
     }
 
