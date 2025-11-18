@@ -1,12 +1,27 @@
 import { useState, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router";
-import { Upload, Move, Download, ArrowUp, Sun, Moon } from "lucide-react";
+import { 
+  Upload, 
+  Move, 
+  Download, 
+  ArrowUp, 
+  Sun, 
+  Moon,
+  Scissors,
+  ZoomIn,
+  RotateCw,
+  Magnet,
+  Palette,
+  Grid3x3,
+  Layers
+} from "lucide-react";
 import { Button } from "~/components/ui/Button";
 import logo from '~/static/img/LOGO.png';
 import { getTheme, type ThemeMode } from "~/theme/homeTheme";
 import Galaxy from "~/components/bits/Galaxy";
 import Footer from "~/components/Footer";
 import { detectPerformance } from "~/utils/performance";
+import { useTheme } from "~/contexts/ThemeContext";
 
 // SEO 配置常量
 const SITE_URL = "https://llccj.cn";
@@ -51,11 +66,82 @@ export function links() {
   ];
 }
 
+// 柔和的渐变色配置（每个功能点一个颜色，确保对比度）
+const featureColors = [
+  { gradient: 'linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%)', iconBg: 'rgba(99, 102, 241, 0.25)', textColor: '#ffffff' }, // 柔和紫色
+  { gradient: 'linear-gradient(135deg, #ec4899 0%, #f472b6 100%)', iconBg: 'rgba(236, 72, 153, 0.25)', textColor: '#ffffff' }, // 柔和粉红
+  { gradient: 'linear-gradient(135deg, #3b82f6 0%, #60a5fa 100%)', iconBg: 'rgba(59, 130, 246, 0.25)', textColor: '#ffffff' }, // 柔和蓝色
+  { gradient: 'linear-gradient(135deg, #10b981 0%, #34d399 100%)', iconBg: 'rgba(16, 185, 129, 0.25)', textColor: '#ffffff' }, // 柔和绿色
+  { gradient: 'linear-gradient(135deg, #f59e0b 0%, #fbbf24 100%)', iconBg: 'rgba(245, 158, 11, 0.25)', textColor: '#ffffff' }, // 柔和橙色
+  { gradient: 'linear-gradient(135deg, #06b6d4 0%, #22d3ee 100%)', iconBg: 'rgba(6, 182, 212, 0.25)', textColor: '#ffffff' }, // 柔和青色
+  { gradient: 'linear-gradient(135deg, #8b5cf6 0%, #a78bfa 100%)', iconBg: 'rgba(139, 92, 246, 0.25)', textColor: '#ffffff' }, // 柔和紫蓝
+  { gradient: 'linear-gradient(135deg, #ef4444 0%, #f87171 100%)', iconBg: 'rgba(239, 68, 68, 0.25)', textColor: '#ffffff' }, // 柔和红色
+  { gradient: 'linear-gradient(135deg, #14b8a6 0%, #2dd4bf 100%)', iconBg: 'rgba(20, 184, 166, 0.25)', textColor: '#ffffff' }, // 柔和青绿
+  { gradient: 'linear-gradient(135deg, #6366f1 0%, #818cf8 100%)', iconBg: 'rgba(99, 102, 241, 0.25)', textColor: '#ffffff' }, // 柔和靛蓝
+];
+
 // 数据定义
 const features = [
-  { icon: Upload, title: "上传图片", desc: "支持多张图片上传，选中你想要的图片进行拼贴" },
-  { icon: Move, title: "拼接图片", desc: "拖拽、拼接、吸附、背景、缩放、裁剪、旋转等丰富功能" },
-  { icon: Download, title: "拼图下载", desc: "一键导出高清图片，保存你的创意作品" },
+  { 
+    icon: Upload, 
+    title: "上传图片", 
+    desc: "支持同时上传多张图片（最多10张），支持JPG、PNG等常见格式。图片库中可预览、选择、删除和重新排序，轻松管理你的图片素材。",
+    alt: "上传图片功能"
+  },
+  { 
+    icon: Move, 
+    title: "拖拽移动", 
+    desc: "自由拖拽图片到画布任意位置，实时预览拼贴效果。支持鼠标和触摸操作，移动端也能流畅使用。",
+    alt: "拖拽移动功能"
+  },
+  { 
+    icon: ZoomIn, 
+    title: "缩放调整", 
+    desc: "通过拖拽边缘或角落控制点，自由调整图片大小。支持等比缩放和自由缩放，精确控制每张图片的显示尺寸。",
+    alt: "缩放调整功能"
+  },
+  { 
+    icon: RotateCw, 
+    title: "旋转角度", 
+    desc: "轻松旋转图片到任意角度，支持360度自由旋转。通过旋转控制点或设置面板精确调整，打造完美的拼贴角度。",
+    alt: "旋转角度功能"
+  },
+  { 
+    icon: Scissors, 
+    title: "裁剪图片", 
+    desc: "双击图片即可进入裁剪模式，自由选择裁剪区域。支持自定义裁剪框大小和位置，精确裁剪出你需要的部分。",
+    alt: "裁剪图片功能"
+  },
+  { 
+    icon: Magnet, 
+    title: "磁性吸附", 
+    desc: "智能对齐功能，拖拽图片时自动吸附到其他图片的边缘或中心。可自定义吸附距离，让拼贴更加整齐美观。",
+    alt: "磁性吸附功能"
+  },
+  { 
+    icon: Palette, 
+    title: "背景设置", 
+    desc: "支持自定义背景颜色，或上传背景图片。可调整背景图片的透明度和缩放比例，打造独特的拼贴风格。",
+    alt: "背景设置功能"
+  },
+  { 
+    icon: Grid3x3, 
+    title: "自动排列", 
+    desc: "一键启用自动排列功能，按照网格布局自动排列所有图片。支持自定义列数（1-6列），快速生成整齐的拼贴效果。",
+    alt: "自动排列功能"
+  },
+  { 
+    icon: Layers, 
+    title: "图片间距", 
+    desc: "可设置图片之间的间距（0-20像素），创建留白效果或紧密拼贴。间距功能与磁性吸附互斥，根据需要灵活选择。",
+    alt: "图片间距功能"
+  },
+  { 
+    icon: Download, 
+    title: "高清导出", 
+    desc: "支持1x到8x多倍分辨率导出，最高可导出超高清作品。导出格式为PNG，保留透明背景，适合打印和分享。",
+    alt: "高清导出功能"
+  },
 ];
 
 const tips = [
@@ -69,14 +155,7 @@ const tips = [
 export default function Home() {
   const navigate = useNavigate();
   const [showBackToTop, setShowBackToTop] = useState(false);
-  const [themeMode, setThemeMode] = useState<ThemeMode>(() => {
-    // 从 localStorage 读取主题设置，如果没有则默认为 'light'
-    if (typeof window !== 'undefined') {
-      const savedTheme = localStorage.getItem('themeMode');
-      return (savedTheme === 'dark' || savedTheme === 'light') ? savedTheme : 'light';
-    }
-    return 'light';
-  });
+  const { themeMode, toggleTheme } = useTheme();
   const theme = useMemo(() => getTheme(themeMode), [themeMode]);
 
   // 性能检测：默认不加载，异步检测后如果支持再启用
@@ -129,34 +208,6 @@ export default function Home() {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  // 当主题模式改变时，保存到 localStorage 并触发自定义事件
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      // 使用 requestIdleCallback 延迟写入 localStorage，避免阻塞渲染
-      const saveTheme = () => {
-        try {
-          localStorage.setItem('themeMode', themeMode)
-        } catch {
-          // localStorage 可能已满或不可用，忽略错误
-        }
-      }
-
-      if ('requestIdleCallback' in window) {
-        requestIdleCallback(saveTheme, { timeout: 100 })
-      } else {
-        setTimeout(saveTheme, 0)
-      }
-
-      // 触发自定义事件，通知其他组件（如 Footer）主题已改变
-      window.dispatchEvent(new CustomEvent('themeChange', {
-        detail: { themeMode }
-      }))
-    }
-  }, [themeMode])
-
-  const toggleTheme = () => {
-    setThemeMode(prev => prev === 'dark' ? 'light' : 'dark')
-  }
 
   return (
     <div className="min-h-screen relative" style={{ background: theme.background.gradient }}>
@@ -312,40 +363,57 @@ export default function Home() {
 
         {/* 核心功能 */}
         <section className="py-12 sm:py-16 md:py-20 px-4">
-          <div className="container mx-auto max-w-6xl">
+          <div className="container mx-auto max-w-7xl">
             <h2 className="text-2xl sm:text-3xl font-bold text-center mb-10 sm:mb-14" style={{ color: theme.text.primary }}>核心功能</h2>
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
+            <div className="grid sm:grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6">
               {features.map((feature, i) => {
                 const Icon = feature.icon;
+                const colorScheme = featureColors[i % featureColors.length];
                 return (
                   <div
                     key={i}
-                    className="p-5 sm:p-6 rounded-2xl border transition-all text-center backdrop-blur-sm"
+                    className="p-6 sm:p-8 rounded-2xl transition-all backdrop-blur-sm shadow-lg hover:shadow-xl"
                     style={{
-                      backgroundColor: theme.background.card,
-                      borderColor: theme.border.default,
-                      willChange: 'background-color, border-color',
+                      background: colorScheme.gradient,
+                      willChange: 'transform, box-shadow',
                     }}
                     onMouseEnter={(e) => {
-                      e.currentTarget.style.borderColor = theme.border.hover;
-                      e.currentTarget.style.backgroundColor = theme.background.cardHover;
+                      e.currentTarget.style.transform = 'translateY(-4px)';
+                      e.currentTarget.style.boxShadow = '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)';
                     }}
                     onMouseLeave={(e) => {
-                      e.currentTarget.style.borderColor = theme.border.default;
-                      e.currentTarget.style.backgroundColor = theme.background.card;
+                      e.currentTarget.style.transform = 'translateY(0)';
+                      e.currentTarget.style.boxShadow = '';
                     }}
                   >
-                    <div
-                      className="w-14 h-14 sm:w-16 sm:h-16 bg-gradient-to-br rounded-xl flex items-center justify-center mx-auto mb-4 sm:mb-5 border"
-                      style={{
-                        backgroundImage: `linear-gradient(to bottom right, ${theme.background.icon}, ${theme.background.iconTo})`,
-                        borderColor: theme.border.default,
-                      }}
-                    >
-                      <Icon size={28} className="sm:w-8 sm:h-8" style={{ color: theme.text.primary }} />
+                    <div className="flex items-start gap-5 sm:gap-6">
+                      {/* 图标区域 */}
+                      <div
+                        className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl flex items-center justify-center flex-shrink-0 border-2 border-white/40 shadow-md"
+                        style={{
+                          backgroundColor: colorScheme.iconBg,
+                          backdropFilter: 'blur(10px)',
+                        }}
+                        role="img"
+                        aria-label={feature.alt}
+                      >
+                        <Icon 
+                          size={32} 
+                          className="sm:w-10 sm:h-10" 
+                          style={{ color: colorScheme.textColor }}
+                          aria-hidden="true"
+                        />
+                      </div>
+                      {/* 文字区域 */}
+                      <div className="flex-1 min-w-0">
+                        <h3 className="text-xl sm:text-2xl font-bold mb-2 sm:mb-3" style={{ color: colorScheme.textColor }}>
+                          {feature.title}
+                        </h3>
+                        <p className="text-sm sm:text-base leading-relaxed" style={{ color: 'rgba(255, 255, 255, 0.92)' }}>
+                          {feature.desc}
+                        </p>
+                      </div>
                     </div>
-                    <h3 className="text-lg sm:text-xl font-bold mb-2 sm:mb-3" style={{ color: theme.text.primary }}>{feature.title}</h3>
-                    <p className="text-sm sm:text-base leading-relaxed" style={{ color: theme.text.tertiary }}>{feature.desc}</p>
                   </div>
                 );
               })}

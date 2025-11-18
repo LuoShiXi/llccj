@@ -22,16 +22,16 @@ export default function AspectRatioSelector({
   if (previewMode) return null
 
   return (
-    <div className="px-3 py-2 bg-white border-b border-gray-200">
+    <div className="px-3 py-2 bg-white dark:bg-[#111111] border-b border-gray-200 dark:border-gray-700 transition-colors">
       <div className="flex items-center gap-3">
-        <label htmlFor="aspectRatioSelect" className="text-xs font-medium text-gray-700">
+        <label htmlFor="aspectRatioSelect" className="text-xs font-medium text-gray-700 dark:text-gray-300">
           画布比例:
         </label>
         <select
           id="aspectRatioSelect"
           value={aspectRatio}
           onChange={(e) => onAspectRatioChange(e.target.value)}
-          className="rounded-md border border-gray-300 bg-white py-1 px-2 text-xs focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+          className="rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-[#111111] text-gray-900 dark:text-gray-100 py-1 px-2 text-xs focus:border-blue-500 dark:focus:border-blue-400 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:focus:ring-blue-400 transition-colors"
         >
           {aspectRatioOptions.map((option) => (
             <option key={option.key} value={option.key}>

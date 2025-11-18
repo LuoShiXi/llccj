@@ -26,7 +26,7 @@ export default function CanvasToolbar({
   onDownload,
 }) {
   return (
-    <div className="flex items-center justify-between px-2 sm:px-3 py-2 border-b border-gray-200 gap-2">
+    <div className="flex items-center justify-between px-2 sm:px-3 py-2 border-b border-gray-200 dark:border-gray-700 gap-2 transition-colors">
       <AspectRatioSelector
         aspectRatio={aspectRatio}
         onAspectRatioChange={onAspectRatioChange}
@@ -39,7 +39,7 @@ export default function CanvasToolbar({
           <select
             value={exportResolution}
             onChange={(e) => onExportResolutionChange && onExportResolutionChange(Number(e.target.value))}
-            className="px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border border-gray-300 rounded-lg bg-white hover:border-gray-400 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all flex-shrink-0"
+            className="px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-[#111111] text-gray-900 dark:text-gray-100 hover:border-gray-400 dark:hover:border-gray-500 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all flex-shrink-0"
             title="选择导出分辨率"
           >
             <option value={1}>标准 (1x)</option>

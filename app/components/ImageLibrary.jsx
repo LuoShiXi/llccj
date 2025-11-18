@@ -1,6 +1,6 @@
 "use client"
 
-import { useRef } from "react"
+import React, { useRef } from "react"
 import { Card } from "./ui/Card"
 import { Plus, Trash2, ImageIcon } from "lucide-react"
 import ImageThumbnailList from "./ImageThumbnailList"
@@ -30,48 +30,39 @@ export default function ImageLibrary({
 }) {
   const fileInputRef = useRef(null)
 
+  // 调试：监控 images prop 变化
+  React.useEffect(() => {
+    console.log('ImageLibrary: 接收到 images prop，数量:', images.length, images)
+  }, [images])
+
   if (!isOpen) return null
 
   return (
     <>
-      {mobileActiveTab === 'images' && (
-        <div className="lg:hidden fixed bottom-0 left-0 right-0 z-50 bg-white shadow-lg">
-          {/* 标题栏 */}
-          <div className="flex items-center justify-center p-1 bg-gray-50">
-            <span className="text-xs font-semibold text-gray-800">
-              图片库 ({images.length}/{maxImages})
-            </span>
-          </div>
-
-          {/* 缩略图列表组件（内联 JSX） */}
-          <ImageThumbnailList
-            images={images}
-            selectedImageIds={selectedImageIds}
-            onImageSelect={onImageSelect}
-            onImageReorder={onImageReorder}
-          />
-        </div>
-      )}
       {/* 桌面端：保持原有的侧边栏面板 */}
       <Card
         className="
           hidden lg:flex
           w-[240px] xl:w-[300px]
-          bg-white border border-gray-200 shadow-lg flex-col overflow-hidden
+          bg-white dark:bg-[#111111] border border-gray-200 dark:border-gray-700 shadow-lg flex-col overflow-hidden
           p-3 sm:p-4
           rounded-xl
         "
       >
         <div className="flex items-center justify-between mb-3 flex-shrink-0">
-          <h2 className="text-base lg:text-lg font-semibold text-gray-800">图片库</h2>
-          <span className="text-xs lg:text-sm bg-blue-100 text-blue-700 px-2 py-1 rounded-full font-medium">
+          <h2 className="text-base lg:text-lg font-semibold text-gray-800 dark:text-gray-200">图片库</h2>
+          <span className="text-xs lg:text-sm bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-300 px-2 py-1 rounded-full font-medium">
             {images.length}/{maxImages}
           </span>
         </div>
 
         {/* 上传按钮 */}
         <div className="mb-3 flex-shrink-0">
-          <label className="flex flex-col items-center justify-center w-full h-28 border-2 border-dashed border-blue-300 rounded-xl cursor-pointer bg-blue-50/50 hover:bg-blue-100/50 hover:border-blue-400 transition-all duration-200">
+          <label className={`flex flex-col items-center justify-center w-full h-28 border-2 border-dashed rounded-xl transition-all duration-200 ${
+            images.length >= maxImages
+              ? 'border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-800/50 cursor-not-allowed opacity-50'
+              : 'border-blue-300 dark:border-blue-600 bg-blue-50/50 dark:bg-blue-900/20 hover:bg-blue-100/50 dark:hover:bg-blue-900/30 hover:border-blue-400 dark:hover:border-blue-500 cursor-pointer'
+          }`}>
             <input
               type="file"
               accept="image/*"
@@ -79,15 +70,26 @@ export default function ImageLibrary({
               onChange={onImageUpload}
               className="hidden"
               ref={fileInputRef}
+              disabled={images.length >= maxImages}
             />
-            <Plus size={24} className="text-blue-500 mb-1" />
-            <p className="text-xs lg:text-sm text-gray-700 font-medium">点击上传图片</p>
+            <Plus size={24} className={`mb-1 ${
+              images.length >= maxImages
+                ? 'text-gray-400 dark:text-gray-500'
+                : 'text-blue-500 dark:text-blue-400'
+            }`} />
+            <p className={`text-xs lg:text-sm font-medium ${
+              images.length >= maxImages
+                ? 'text-gray-400 dark:text-gray-500'
+                : 'text-gray-700 dark:text-gray-300'
+            }`}>
+              {images.length >= maxImages ? `已达上限 (${maxImages}张)` : '点击上传图片'}
+            </p>
           </label>
         </div>
 
         {images.length > 0 ? (
           <div className="flex-1 overflow-y-auto min-h-0">
-            <h3 className="text-xs lg:text-sm font-medium text-gray-700 mb-2 sticky top-0 bg-white">已上传图片</h3>
+            <h3 className="text-xs lg:text-sm font-medium text-gray-700 dark:text-gray-300 mb-2 sticky top-0 bg-white dark:bg-[#111111]">已上传图片</h3>
             <div className="grid grid-cols-2 gap-2">
               {images.map((img, index) => (
                 <div
@@ -154,8 +156,8 @@ export default function ImageLibrary({
                   }}
                   className={`relative rounded-lg overflow-hidden border cursor-grab active:cursor-grabbing transition-all duration-200 group h-20
                     ${selectedImageIds.includes(img.id)
-                      ? "border-blue-400 shadow-md"
-                      : "border-gray-300 hover:border-gray-400"
+                      ? "border-blue-400 dark:border-blue-500 shadow-md"
+                      : "border-gray-300 dark:border-gray-600 hover:border-gray-400 dark:hover:border-gray-500"
                     }`}
                   onClick={(e) => {
                     // 如果刚刚完成拖拽，不触发点击
@@ -185,8 +187,8 @@ export default function ImageLibrary({
         ) : (
           <div className="flex-1 flex items-center justify-center">
             <div className="text-center py-4 px-2">
-              <ImageIcon size={32} className="text-gray-300 mx-auto mb-2" />
-              <p className="text-xs text-gray-500 font-medium">还没有上传图片</p>
+              <ImageIcon size={32} className="text-gray-300 dark:text-gray-600 mx-auto mb-2" />
+              <p className="text-xs text-gray-500 dark:text-gray-400 font-medium">还没有上传图片</p>
             </div>
           </div>
         )}

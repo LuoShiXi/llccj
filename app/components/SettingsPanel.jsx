@@ -71,12 +71,12 @@ export default function SettingsPanel({
         >
           <div className="flex flex-col gap-2.5">
           {/* 背景设置面板 */}
-          <div className="bg-gradient-to-br from-sky-50 to-blue-50 border border-sky-200 rounded-lg p-2.5 flex-shrink-0">
+          <div className="bg-gradient-to-br from-sky-50 to-blue-50 dark:from-sky-900/30 dark:to-blue-900/30 border border-sky-200 dark:border-sky-700 rounded-lg p-2.5 flex-shrink-0">
             <div className="flex items-center gap-2 mb-2">
-              <div className="w-7 h-7 bg-sky-500 rounded-lg flex items-center justify-center flex-shrink-0 shadow-sm">
+              <div className="w-7 h-7 bg-sky-500 dark:bg-sky-600 rounded-lg flex items-center justify-center flex-shrink-0 shadow-sm">
                 <span className="text-white text-base">🎨</span>
               </div>
-              <p className="text-sm font-semibold text-sky-900">画布背景</p>
+              <p className="text-sm font-semibold text-sky-900 dark:text-sky-100">画布背景</p>
             </div>
 
             {/* 背景类型选择 */}
@@ -84,16 +84,16 @@ export default function SettingsPanel({
               {/* RGB颜色选择 */}
               <div className="space-y-1.5">
                 {backgroundImage && (
-                    <p className="text-xs text-amber-600 bg-amber-50 rounded px-2 py-1">
+                    <p className="text-xs text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/30 rounded px-2 py-1">
                     💡 有背景图片时无法设置背景颜色，请先删除背景图片
                   </p>
                 )}
                 <div className="flex items-center gap-2">
-                  <label className="text-xs font-medium text-sky-900 whitespace-nowrap">背景颜色</label>
+                  <label className="text-xs font-medium text-sky-900 dark:text-sky-100 whitespace-nowrap">背景颜色</label>
                   <div className="relative flex-1 flex items-center gap-2">
                     <label
                       htmlFor="mobile-color-picker"
-                      className="flex-1 h-8 rounded-lg cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed border-2 border-gray-300 hover:border-sky-400 transition-colors flex items-center justify-center touch-manipulation"
+                      className="flex-1 h-8 rounded-lg cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed border-2 border-gray-300 dark:border-gray-600 hover:border-sky-400 dark:hover:border-sky-500 transition-colors flex items-center justify-center touch-manipulation"
                       style={{
                         backgroundColor: backgroundColor === "transparent" ? "transparent" : backgroundColor.startsWith("rgb") ? backgroundColor : backgroundColor,
                         backgroundImage: backgroundColor === "transparent" 
@@ -124,7 +124,7 @@ export default function SettingsPanel({
                       }}
                     >
                       {backgroundColor === "transparent" && (
-                        <span className="text-xs text-gray-500 font-medium">透明</span>
+                        <span className="text-xs text-gray-500 dark:text-gray-400 font-medium">透明</span>
                       )}
                     </label>
                     <input
@@ -159,7 +159,7 @@ export default function SettingsPanel({
 
               {/* 透明背景选项 */}
               <div className="flex items-center justify-between pb-1.5">
-                <label htmlFor="transparentBg" className="text-xs font-medium text-sky-900 cursor-pointer">
+                <label htmlFor="transparentBg" className="text-xs font-medium text-sky-900 dark:text-sky-100 cursor-pointer">
                   透明背景
                 </label>
                 <button
@@ -189,7 +189,7 @@ export default function SettingsPanel({
                     }
                   }}
                   className={`relative inline-flex h-5 w-9 lg:h-6 lg:w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-sky-500 focus:ring-offset-2 touch-manipulation ${
-                    backgroundColor === "transparent" ? "bg-sky-500" : "bg-gray-300"
+                    backgroundColor === "transparent" ? "bg-sky-500 dark:bg-sky-600" : "bg-gray-300 dark:bg-[#2a2a2a]"
                   }`}
                   style={{
                     position: 'relative',
@@ -207,10 +207,10 @@ export default function SettingsPanel({
 
               {/* 上传图片作为背景 */}
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-sky-900 block">背景图片</label>
+                <label className="text-xs font-medium text-sky-900 dark:text-sky-100 block">背景图片</label>
                 {backgroundImage ? (
                   <div className="relative space-y-1.5">
-                    <div className="relative w-full h-24 rounded-lg overflow-hidden border border-gray-300">
+                    <div className="relative w-full h-24 rounded-lg overflow-hidden border border-gray-300 dark:border-gray-600">
                       <img
                         src={backgroundImage}
                         alt="背景图片"
@@ -242,13 +242,13 @@ export default function SettingsPanel({
                         <X size={14} />
                       </button>
                     </div>
-                    <p className="text-xs text-sky-700 font-medium">固定比例填充画布 • 点击右上角删除</p>
+                    <p className="text-xs text-sky-700 dark:text-sky-300 font-medium">固定比例填充画布 • 点击右上角删除</p>
                     
                     {/* 背景图缩放控制 */}
                     <div className="space-y-1.5 mt-2">
                       <div className="flex items-center justify-between">
-                        <label className="text-xs font-medium text-sky-900">缩放比例</label>
-                        <span className="text-xs font-bold text-sky-600">{(backgroundImageScale * 100).toFixed(0)}%</span>
+                        <label className="text-xs font-medium text-sky-900 dark:text-sky-100">缩放比例</label>
+                        <span className="text-xs font-bold text-sky-600 dark:text-sky-400">{(backgroundImageScale * 100).toFixed(0)}%</span>
                       </div>
                       <input
                         type="range"
@@ -257,9 +257,9 @@ export default function SettingsPanel({
                         step="0.1"
                         value={backgroundImageScale}
                         onChange={(e) => onBackgroundImageScaleChange?.(Number(e.target.value))}
-                        className="w-full h-2 bg-sky-200 rounded-lg appearance-none cursor-pointer accent-sky-500"
+                        className="w-full h-2 bg-sky-200 dark:bg-sky-800 rounded-lg appearance-none cursor-pointer accent-sky-500"
                       />
-                      <div className="flex justify-between text-xs text-sky-600">
+                      <div className="flex justify-between text-xs text-sky-600 dark:text-sky-400">
                         <span>10%</span>
                         <span>300%</span>
                       </div>
@@ -268,8 +268,8 @@ export default function SettingsPanel({
                     {/* 背景图透明度控制 */}
                     <div className="space-y-1.5 mt-2">
                       <div className="flex items-center justify-between">
-                        <label className="text-xs font-medium text-sky-900">透明度</label>
-                        <span className="text-xs font-bold text-sky-600">{(backgroundImageOpacity * 100).toFixed(0)}%</span>
+                        <label className="text-xs font-medium text-sky-900 dark:text-sky-100">透明度</label>
+                        <span className="text-xs font-bold text-sky-600 dark:text-sky-400">{(backgroundImageOpacity * 100).toFixed(0)}%</span>
                       </div>
                       <input
                         type="range"
@@ -278,9 +278,9 @@ export default function SettingsPanel({
                         step="0.01"
                         value={backgroundImageOpacity}
                         onChange={(e) => onBackgroundImageOpacityChange?.(Number(e.target.value))}
-                        className="w-full h-2 bg-sky-200 rounded-lg appearance-none cursor-pointer accent-sky-500"
+                        className="w-full h-2 bg-sky-200 dark:bg-sky-800 rounded-lg appearance-none cursor-pointer accent-sky-500"
                       />
-                      <div className="flex justify-between text-xs text-sky-600">
+                      <div className="flex justify-between text-xs text-sky-600 dark:text-sky-400">
                         <span>0%</span>
                         <span>100%</span>
                       </div>
@@ -318,7 +318,7 @@ export default function SettingsPanel({
                         e.stopPropagation();
                         fileInputRef.current?.click()
                       }}
-                      className="w-full py-2 px-3 bg-sky-100 hover:bg-sky-200 text-sky-700 rounded-lg transition-colors flex items-center justify-center gap-2 text-xs lg:text-sm font-medium touch-manipulation"
+                      className="w-full py-2 px-3 bg-sky-100 dark:bg-sky-900 hover:bg-sky-200 dark:hover:bg-sky-800 text-sky-700 dark:text-sky-300 rounded-lg transition-colors flex items-center justify-center gap-2 text-xs lg:text-sm font-medium touch-manipulation"
                       style={{
                         position: 'relative',
                         zIndex: 10,
@@ -334,17 +334,17 @@ export default function SettingsPanel({
           </div>
 
           {/* 吸附控制面板 */}
-          <div className="bg-gradient-to-br from-emerald-50 to-teal-50 border border-emerald-200 rounded-lg p-2.5 flex-shrink-0">
+          <div className="bg-gradient-to-br from-emerald-50 to-teal-50 dark:from-emerald-900/30 dark:to-teal-900/30 border border-emerald-200 dark:border-emerald-700 rounded-lg p-2.5 flex-shrink-0">
             <div className="flex items-center gap-2 mb-2">
-              <div className="w-7 h-7 bg-emerald-500 rounded-lg flex items-center justify-center flex-shrink-0 shadow-sm">
+              <div className="w-7 h-7 bg-emerald-500 dark:bg-emerald-600 rounded-lg flex items-center justify-center flex-shrink-0 shadow-sm">
                 <span className="text-white text-base">🧲</span>
               </div>
-              <p className="text-sm font-semibold text-emerald-900">磁性吸附</p>
+              <p className="text-sm font-semibold text-emerald-900 dark:text-emerald-100">磁性吸附</p>
             </div>
 
             {/* 吸附开关 */}
             <div className="flex items-center justify-between mb-2 pb-1.5">
-              <label htmlFor="snapToggle" className="text-xs font-medium text-emerald-900 cursor-pointer">
+              <label htmlFor="snapToggle" className="text-xs font-medium text-emerald-900 dark:text-emerald-100 cursor-pointer">
                 启用吸附
               </label>
               <button
@@ -365,7 +365,7 @@ export default function SettingsPanel({
                 }}
                 disabled={imageSpacing > 0}
                 className={`relative inline-flex h-5 w-9 lg:h-6 lg:w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 touch-manipulation ${
-                  magneticSnapEnabled && imageSpacing === 0 ? "bg-emerald-500" : "bg-gray-300"
+                  magneticSnapEnabled && imageSpacing === 0 ? "bg-emerald-500 dark:bg-emerald-600" : "bg-gray-300 dark:bg-[#2a2a2a]"
                 } ${imageSpacing > 0 ? "opacity-50 cursor-not-allowed" : ""}`}
                 style={{
                   position: 'relative',
@@ -381,7 +381,7 @@ export default function SettingsPanel({
             </div>
 
             {imageSpacing > 0 && (
-              <p className="text-xs text-amber-600 bg-amber-50 rounded px-2 py-1 mb-2">
+              <p className="text-xs text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/30 rounded px-2 py-1 mb-2">
                 💡 图片间距已启用，吸附功能已自动关闭
               </p>
             )}
@@ -390,10 +390,10 @@ export default function SettingsPanel({
             {magneticSnapEnabled && imageSpacing === 0 && (
               <div className="space-y-1">
                 <div className="flex items-center justify-between">
-                  <label htmlFor="snapDistance" className="text-xs font-medium text-emerald-900">
+                  <label htmlFor="snapDistance" className="text-xs font-medium text-emerald-900 dark:text-emerald-100">
                     吸附距离
                   </label>
-                  <span className="text-xs font-bold text-emerald-600">{magneticSnapDistance}px</span>
+                  <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400">{magneticSnapDistance}px</span>
                 </div>
                 <input
                   id="snapDistance"
@@ -403,9 +403,9 @@ export default function SettingsPanel({
                   step="1"
                   value={magneticSnapDistance}
                   onChange={(e) => onMagneticSnapDistanceChange(Number(e.target.value))}
-                  className="w-full h-2 bg-emerald-200 rounded-lg appearance-none cursor-pointer accent-emerald-500"
+                  className="w-full h-2 bg-emerald-200 dark:bg-emerald-800 rounded-lg appearance-none cursor-pointer accent-emerald-500"
                 />
-                <div className="flex justify-between text-xs text-emerald-600">
+                <div className="flex justify-between text-xs text-emerald-600 dark:text-emerald-400">
                   <span>5px</span>
                   <span>30px</span>
                 </div>
@@ -414,20 +414,20 @@ export default function SettingsPanel({
           </div>
 
           {/* 图片间距控制面板 */}
-          <div className="bg-gradient-to-br from-purple-50 to-pink-50 border border-purple-200 rounded-lg p-2.5 flex-shrink-0">
+          <div className="bg-gradient-to-br from-purple-50 to-pink-50 dark:from-purple-900/30 dark:to-pink-900/30 border border-purple-200 dark:border-purple-700 rounded-lg p-2.5 flex-shrink-0">
             <div className="flex items-center gap-2 mb-2">
-              <div className="w-7 h-7 bg-purple-500 rounded-lg flex items-center justify-center flex-shrink-0 shadow-sm">
+              <div className="w-7 h-7 bg-purple-500 dark:bg-purple-600 rounded-lg flex items-center justify-center flex-shrink-0 shadow-sm">
                 <span className="text-white text-base">📏</span>
               </div>
-              <p className="text-sm font-semibold text-purple-900">图片间距</p>
+              <p className="text-sm font-semibold text-purple-900 dark:text-purple-100">图片间距</p>
             </div>
 
             <div className="space-y-1">
               <div className="flex items-center justify-between">
-                <label htmlFor="imageSpacing" className="text-xs font-medium text-purple-900">
+                <label htmlFor="imageSpacing" className="text-xs font-medium text-purple-900 dark:text-purple-100">
                   间距大小
                 </label>
-                <span className="text-xs font-bold text-purple-600">{imageSpacing}px</span>
+                <span className="text-xs font-bold text-purple-600 dark:text-purple-400">{imageSpacing}px</span>
               </div>
               <input
                 id="imageSpacing"
@@ -444,22 +444,22 @@ export default function SettingsPanel({
                     onMagneticSnapToggle()
                   }
                 }}
-                className="w-full h-2 bg-purple-200 rounded-lg appearance-none cursor-pointer accent-purple-500"
+                className="w-full h-2 bg-purple-200 dark:bg-purple-800 rounded-lg appearance-none cursor-pointer accent-purple-500"
               />
-              <div className="flex justify-between text-xs text-purple-600">
+              <div className="flex justify-between text-xs text-purple-600 dark:text-purple-400">
                 <span>0px</span>
                 <span>20px</span>
               </div>
               {imageSpacing > 0 && (
-                <p className="text-xs text-purple-700 mt-1">
+                <p className="text-xs text-purple-700 dark:text-purple-300 mt-1">
                   拖动时图片间距离不能小于 {imageSpacing}px
                 </p>
               )}
             </div>
 
             {/* 自动排列开关 */}
-            <div className="flex items-center justify-between mt-3 pt-3 border-t border-purple-200">
-              <label htmlFor="autoArrange" className="text-xs font-medium text-purple-900 cursor-pointer">
+            <div className="flex items-center justify-between mt-3 pt-3 border-t border-purple-200 dark:border-purple-700">
+              <label htmlFor="autoArrange" className="text-xs font-medium text-purple-900 dark:text-purple-100 cursor-pointer">
                 自动排列
               </label>
               <button
@@ -475,7 +475,7 @@ export default function SettingsPanel({
                   onAutoArrangeChange?.(!autoArrange)
                 }}
                 className={`relative inline-flex h-5 w-9 lg:h-6 lg:w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-purple-500 focus:ring-offset-2 touch-manipulation ${
-                  autoArrange ? "bg-purple-500" : "bg-gray-300"
+                  autoArrange ? "bg-purple-500 dark:bg-purple-600" : "bg-gray-300 dark:bg-[#2a2a2a]"
                 }`}
                 style={{
                   position: 'relative',
@@ -492,12 +492,12 @@ export default function SettingsPanel({
 
             {/* 列数设置 */}
             {autoArrange && (
-              <div className="space-y-1 mt-3 pt-3 border-t border-purple-200">
+              <div className="space-y-1 mt-3 pt-3 border-t border-purple-200 dark:border-purple-700">
                 <div className="flex items-center justify-between">
-                  <label htmlFor="columns" className="text-xs font-medium text-purple-900">
+                  <label htmlFor="columns" className="text-xs font-medium text-purple-900 dark:text-purple-100">
                     列数
                   </label>
-                  <span className="text-xs font-bold text-purple-600">{columns}</span>
+                  <span className="text-xs font-bold text-purple-600 dark:text-purple-400">{columns}</span>
                 </div>
                 <input
                   id="columns"
@@ -510,13 +510,13 @@ export default function SettingsPanel({
                     const newColumns = Number(e.target.value)
                     onColumnsChange?.(newColumns)
                   }}
-                  className="w-full h-2 bg-purple-200 rounded-lg appearance-none cursor-pointer accent-purple-500"
+                  className="w-full h-2 bg-purple-200 dark:bg-purple-800 rounded-lg appearance-none cursor-pointer accent-purple-500"
                 />
-                <div className="flex justify-between text-xs text-purple-600">
+                <div className="flex justify-between text-xs text-purple-600 dark:text-purple-400">
                   <span>1</span>
                   <span>6</span>
                 </div>
-                <p className="text-xs text-purple-700 mt-1">
+                <p className="text-xs text-purple-700 dark:text-purple-300 mt-1">
                   超出列数将自动换行
                 </p>
               </div>
@@ -532,19 +532,19 @@ export default function SettingsPanel({
         className="
           hidden lg:flex
           w-[220px] xl:w-[260px]
-          bg-white border border-gray-200 shadow-xl flex-col overflow-hidden
+          bg-white dark:bg-[#111111] border border-gray-200 dark:border-gray-700 shadow-xl flex-col overflow-hidden
           p-2 sm:p-3
           rounded-xl
         "
       >
         <div className="flex flex-col gap-2.5 h-full overflow-y-auto">
           {/* 背景设置面板 */}
-          <div className="bg-gradient-to-br from-sky-50 to-blue-50 border border-sky-200 rounded-lg p-2.5 flex-shrink-0">
+          <div className="bg-gradient-to-br from-sky-50 to-blue-50 dark:from-sky-900/30 dark:to-blue-900/30 border border-sky-200 dark:border-sky-700 rounded-lg p-2.5 flex-shrink-0">
             <div className="flex items-center gap-2 mb-2">
-              <div className="w-7 h-7 bg-sky-500 rounded-lg flex items-center justify-center flex-shrink-0 shadow-sm">
+              <div className="w-7 h-7 bg-sky-500 dark:bg-sky-600 rounded-lg flex items-center justify-center flex-shrink-0 shadow-sm">
                 <span className="text-white text-base">🎨</span>
               </div>
-              <p className="text-sm font-semibold text-sky-900">画布背景</p>
+              <p className="text-sm font-semibold text-sky-900 dark:text-sky-100">画布背景</p>
             </div>
 
             {/* 背景类型选择 */}
@@ -552,12 +552,12 @@ export default function SettingsPanel({
               {/* RGB颜色选择 */}
               <div className="space-y-1.5">
                 {backgroundImage && (
-                    <p className="text-xs text-amber-600 bg-amber-50 rounded px-2 py-1">
+                    <p className="text-xs text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/30 rounded px-2 py-1">
                     💡 有背景图片时无法设置背景颜色，请先删除背景图片
                   </p>
                 )}
                 <div className="flex items-center gap-2">
-                  <label className="text-xs font-medium text-sky-900 whitespace-nowrap">背景颜色</label>
+                  <label className="text-xs font-medium text-sky-900 dark:text-sky-100 whitespace-nowrap">背景颜色</label>
                   <div className="relative flex-1 flex items-center">
                     <input
                       ref={colorPickerRef}
@@ -571,7 +571,7 @@ export default function SettingsPanel({
                         }
                       }}
                       disabled={!!backgroundImage}
-                      className="w-full h-8 rounded border border-sky-300 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed touch-manipulation"
+                      className="w-full h-8 rounded border border-sky-300 dark:border-sky-600 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed touch-manipulation"
                       style={{
                         position: 'relative',
                         zIndex: 10,
@@ -591,7 +591,7 @@ export default function SettingsPanel({
                         onBackgroundColorChange("transparent")
                       }}
                       disabled={!!backgroundImage}
-                      className="px-2 py-1 text-xs bg-white border border-sky-300 rounded hover:bg-sky-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed touch-manipulation"
+                      className="px-2 py-1 text-xs bg-white dark:bg-[#1f1f1f] border border-sky-300 dark:border-sky-600 rounded hover:bg-sky-50 dark:hover:bg-sky-900/30 transition-colors disabled:opacity-50 disabled:cursor-not-allowed touch-manipulation"
                       style={{
                         position: 'relative',
                         zIndex: 10,
@@ -606,8 +606,8 @@ export default function SettingsPanel({
 
               {/* 透明背景选项 */}
               {backgroundColor === "transparent" && (
-                <div className="bg-blue-50 border border-blue-200 rounded p-2">
-                  <p className="text-xs text-blue-700 mb-1">当前背景为透明</p>
+                <div className="bg-blue-50 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-700 rounded p-2">
+                  <p className="text-xs text-blue-700 dark:text-blue-300 mb-1">当前背景为透明</p>
                   <button
                     onClick={(e) => {
                       e.preventDefault();
@@ -620,7 +620,7 @@ export default function SettingsPanel({
                       onBackgroundColorChange("rgb(248, 250, 252)")
                     }}
                     disabled={!!backgroundImage}
-                    className="w-full px-2 py-1 text-xs bg-white border border-blue-300 rounded hover:bg-blue-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed touch-manipulation"
+                    className="w-full px-2 py-1 text-xs bg-white dark:bg-[#1f1f1f] border border-blue-300 dark:border-blue-600 rounded hover:bg-blue-50 dark:hover:bg-blue-900/30 transition-colors disabled:opacity-50 disabled:cursor-not-allowed touch-manipulation"
                     style={{
                       position: 'relative',
                       zIndex: 10,
@@ -634,7 +634,7 @@ export default function SettingsPanel({
               {/* 上传图片作为背景 */}
               <div className="space-y-2">
                 <label className="block">
-                  <div className="border-2 border-dashed border-sky-300 rounded-lg p-2 cursor-pointer hover:bg-sky-50 transition-colors text-center">
+                  <div className="border-2 border-dashed border-sky-300 dark:border-sky-600 rounded-lg p-2 cursor-pointer hover:bg-sky-50 dark:hover:bg-sky-900/30 transition-colors text-center">
                     <input
                       ref={fileInputRef}
                       type="file"
@@ -649,7 +649,7 @@ export default function SettingsPanel({
                       }}
                       className="hidden"
                     />
-                    <div className="text-xs text-sky-700 font-medium">
+                    <div className="text-xs text-sky-700 dark:text-sky-300 font-medium">
                       {backgroundImage ? "更换背景图片" : "上传背景图片"}
                     </div>
                   </div>
@@ -658,7 +658,7 @@ export default function SettingsPanel({
                 {backgroundImage && (
                   <div className="space-y-2">
                     <div className="relative">
-                      <img src={backgroundImage} alt="背景" className="w-full h-20 object-cover rounded border border-sky-200" />
+                      <img src={backgroundImage} alt="背景" className="w-full h-20 object-cover rounded border border-sky-200 dark:border-sky-700" />
                       <button
                         onClick={(e) => {
                           e.preventDefault();
@@ -686,13 +686,13 @@ export default function SettingsPanel({
                         <X size={12} />
                       </button>
                     </div>
-                    <p className="text-xs text-sky-700 font-medium">固定比例填充画布 • 点击右上角删除</p>
+                    <p className="text-xs text-sky-700 dark:text-sky-300 font-medium">固定比例填充画布 • 点击右上角删除</p>
                     
                     {/* 背景图缩放控制 */}
                     <div className="space-y-1.5">
                       <div className="flex items-center justify-between">
-                        <label className="text-xs font-medium text-sky-900">缩放比例</label>
-                        <span className="text-xs text-sky-700 font-medium">{backgroundImageScale.toFixed(1)}x</span>
+                        <label className="text-xs font-medium text-sky-900 dark:text-sky-100">缩放比例</label>
+                        <span className="text-xs text-sky-700 dark:text-sky-300 font-medium">{backgroundImageScale.toFixed(1)}x</span>
                       </div>
                       <input
                         type="range"
@@ -701,9 +701,9 @@ export default function SettingsPanel({
                         step="0.1"
                         value={backgroundImageScale}
                         onChange={(e) => onBackgroundImageScaleChange(parseFloat(e.target.value))}
-                        className="w-full h-2 bg-sky-200 rounded-lg appearance-none cursor-pointer accent-sky-500"
+                        className="w-full h-2 bg-sky-200 dark:bg-sky-800 rounded-lg appearance-none cursor-pointer accent-sky-500"
                       />
-                      <div className="flex justify-between text-xs text-sky-600">
+                      <div className="flex justify-between text-xs text-sky-600 dark:text-sky-400">
                         <span>0.1x</span>
                         <span>3.0x</span>
                       </div>
@@ -712,8 +712,8 @@ export default function SettingsPanel({
                     {/* 背景图透明度控制 */}
                     <div className="space-y-1.5">
                       <div className="flex items-center justify-between">
-                        <label className="text-xs font-medium text-sky-900">透明度</label>
-                        <span className="text-xs text-sky-700 font-medium">{Math.round(backgroundImageOpacity * 100)}%</span>
+                        <label className="text-xs font-medium text-sky-900 dark:text-sky-100">透明度</label>
+                        <span className="text-xs text-sky-700 dark:text-sky-300 font-medium">{Math.round(backgroundImageOpacity * 100)}%</span>
                       </div>
                       <input
                         type="range"
@@ -722,9 +722,9 @@ export default function SettingsPanel({
                         step="0.01"
                         value={backgroundImageOpacity}
                         onChange={(e) => onBackgroundImageOpacityChange(parseFloat(e.target.value))}
-                        className="w-full h-2 bg-sky-200 rounded-lg appearance-none cursor-pointer accent-sky-500"
+                        className="w-full h-2 bg-sky-200 dark:bg-sky-800 rounded-lg appearance-none cursor-pointer accent-sky-500"
                       />
-                      <div className="flex justify-between text-xs text-sky-600">
+                      <div className="flex justify-between text-xs text-sky-600 dark:text-sky-400">
                         <span>0%</span>
                         <span>100%</span>
                       </div>
@@ -736,17 +736,17 @@ export default function SettingsPanel({
           </div>
 
           {/* 吸附控制面板 */}
-          <div className="bg-gradient-to-br from-emerald-50 to-green-50 border border-emerald-200 rounded-lg p-2.5 flex-shrink-0">
+          <div className="bg-gradient-to-br from-emerald-50 to-green-50 dark:from-emerald-900/30 dark:to-green-900/30 border border-emerald-200 dark:border-emerald-700 rounded-lg p-2.5 flex-shrink-0">
             <div className="flex items-center gap-2 mb-2">
-              <div className="w-7 h-7 bg-emerald-500 rounded-lg flex items-center justify-center flex-shrink-0 shadow-sm">
+              <div className="w-7 h-7 bg-emerald-500 dark:bg-emerald-600 rounded-lg flex items-center justify-center flex-shrink-0 shadow-sm">
                 <span className="text-white text-base">🧲</span>
               </div>
-              <p className="text-sm font-semibold text-emerald-900">磁性吸附</p>
+              <p className="text-sm font-semibold text-emerald-900 dark:text-emerald-100">磁性吸附</p>
             </div>
 
             {/* 吸附开关 */}
             <div className="flex items-center justify-between mb-3">
-              <label className="text-xs font-medium text-emerald-900">启用吸附</label>
+              <label className="text-xs font-medium text-emerald-900 dark:text-emerald-100">启用吸附</label>
               <button
                 onClick={(e) => {
                   e.preventDefault();
@@ -778,7 +778,7 @@ export default function SettingsPanel({
             </div>
 
             {imageSpacing > 0 && (
-              <p className="text-xs text-amber-600 bg-amber-50 rounded px-2 py-1 mb-2">
+              <p className="text-xs text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/30 rounded px-2 py-1 mb-2">
                 💡 图片间距已启用，吸附功能已自动关闭
               </p>
             )}
@@ -787,8 +787,8 @@ export default function SettingsPanel({
             {magneticSnapEnabled && imageSpacing === 0 && (
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <label htmlFor="snapDistance" className="text-xs font-medium text-emerald-900">吸附距离</label>
-                  <span className="text-xs text-emerald-700 font-medium">{magneticSnapDistance}px</span>
+                  <label htmlFor="snapDistance" className="text-xs font-medium text-emerald-900 dark:text-emerald-100">吸附距离</label>
+                  <span className="text-xs text-emerald-700 dark:text-emerald-300 font-medium">{magneticSnapDistance}px</span>
                 </div>
                 <input
                   id="snapDistance"
@@ -798,9 +798,9 @@ export default function SettingsPanel({
                   step="5"
                   value={magneticSnapDistance}
                   onChange={(e) => onMagneticSnapDistanceChange(parseInt(e.target.value))}
-                  className="w-full h-2 bg-emerald-200 rounded-lg appearance-none cursor-pointer accent-emerald-500"
+                  className="w-full h-2 bg-emerald-200 dark:bg-emerald-800 rounded-lg appearance-none cursor-pointer accent-emerald-500"
                 />
-                <div className="flex justify-between text-xs text-emerald-600">
+                <div className="flex justify-between text-xs text-emerald-600 dark:text-emerald-400">
                   <span>5px</span>
                   <span>50px</span>
                 </div>
@@ -809,18 +809,18 @@ export default function SettingsPanel({
           </div>
 
           {/* 图片间距控制面板 */}
-          <div className="bg-gradient-to-br from-purple-50 to-pink-50 border border-purple-200 rounded-lg p-2.5 flex-shrink-0">
+          <div className="bg-gradient-to-br from-purple-50 to-pink-50 dark:from-purple-900/30 dark:to-pink-900/30 border border-purple-200 dark:border-purple-700 rounded-lg p-2.5 flex-shrink-0">
             <div className="flex items-center gap-2 mb-2">
-              <div className="w-7 h-7 bg-purple-500 rounded-lg flex items-center justify-center flex-shrink-0 shadow-sm">
+              <div className="w-7 h-7 bg-purple-500 dark:bg-purple-600 rounded-lg flex items-center justify-center flex-shrink-0 shadow-sm">
                 <span className="text-white text-base">📏</span>
               </div>
-              <p className="text-sm font-semibold text-purple-900">图片间距</p>
+              <p className="text-sm font-semibold text-purple-900 dark:text-purple-100">图片间距</p>
             </div>
 
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
-                <label htmlFor="imageSpacingDesktop" className="text-xs font-medium text-purple-900">间距大小</label>
-                <span className="text-xs text-purple-700 font-medium">{imageSpacing}px</span>
+                <label htmlFor="imageSpacingDesktop" className="text-xs font-medium text-purple-900 dark:text-purple-100">间距大小</label>
+                <span className="text-xs text-purple-700 dark:text-purple-300 font-medium">{imageSpacing}px</span>
               </div>
               <input
                 id="imageSpacingDesktop"
@@ -837,22 +837,22 @@ export default function SettingsPanel({
                     onMagneticSnapToggle()
                   }
                 }}
-                className="w-full h-2 bg-purple-200 rounded-lg appearance-none cursor-pointer accent-purple-500"
+                className="w-full h-2 bg-purple-200 dark:bg-purple-800 rounded-lg appearance-none cursor-pointer accent-purple-500"
               />
-              <div className="flex justify-between text-xs text-purple-600">
+              <div className="flex justify-between text-xs text-purple-600 dark:text-purple-400">
                 <span>0px</span>
                 <span>20px</span>
               </div>
               {imageSpacing > 0 && (
-                <p className="text-xs text-purple-700 mt-1">
+                <p className="text-xs text-purple-700 dark:text-purple-300 mt-1">
                   拖动时图片间距离不能小于 {imageSpacing}px
                 </p>
               )}
             </div>
 
             {/* 自动排列开关 */}
-            <div className="flex items-center justify-between mt-3 pt-3 border-t border-purple-200">
-              <label className="text-xs font-medium text-purple-900">自动排列</label>
+            <div className="flex items-center justify-between mt-3 pt-3 border-t border-purple-200 dark:border-purple-700">
+              <label className="text-xs font-medium text-purple-900 dark:text-purple-100">自动排列</label>
               <button
                 onClick={(e) => {
                   e.preventDefault();
@@ -880,10 +880,10 @@ export default function SettingsPanel({
 
             {/* 列数设置 */}
             {autoArrange && (
-              <div className="space-y-1.5 mt-3 pt-3 border-t border-purple-200">
+              <div className="space-y-1.5 mt-3 pt-3 border-t border-purple-200 dark:border-purple-700">
                 <div className="flex items-center justify-between">
-                  <label htmlFor="columnsDesktop" className="text-xs font-medium text-purple-900">列数</label>
-                  <span className="text-xs text-purple-700 font-medium">{columns}</span>
+                  <label htmlFor="columnsDesktop" className="text-xs font-medium text-purple-900 dark:text-purple-100">列数</label>
+                  <span className="text-xs text-purple-700 dark:text-purple-300 font-medium">{columns}</span>
                 </div>
                 <input
                   id="columnsDesktop"
@@ -896,13 +896,13 @@ export default function SettingsPanel({
                     const newColumns = Number(e.target.value)
                     onColumnsChange?.(newColumns)
                   }}
-                  className="w-full h-2 bg-purple-200 rounded-lg appearance-none cursor-pointer accent-purple-500"
+                  className="w-full h-2 bg-purple-200 dark:bg-purple-800 rounded-lg appearance-none cursor-pointer accent-purple-500"
                 />
-                <div className="flex justify-between text-xs text-purple-600">
+                <div className="flex justify-between text-xs text-purple-600 dark:text-purple-400">
                   <span>1</span>
                   <span>6</span>
                 </div>
-                <p className="text-xs text-purple-700 mt-1">
+                <p className="text-xs text-purple-700 dark:text-purple-300 mt-1">
                   超出列数将自动换行
                 </p>
               </div>

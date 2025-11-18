@@ -78,7 +78,7 @@ export default function MobileBottomSheet({
       {/* 底部面板 */}
       <div
         ref={sheetRef}
-        className="lg:hidden fixed left-0 right-0 z-[70] bg-white rounded-t-3xl shadow-2xl transition-all duration-300 ease-out flex flex-col"
+        className="lg:hidden fixed left-0 right-0 z-[70] bg-white dark:bg-[#111111] rounded-t-3xl shadow-2xl transition-all duration-300 ease-out flex flex-col"
         style={{
           bottom: 0,
           maxHeight: '90vh',
@@ -92,15 +92,15 @@ export default function MobileBottomSheet({
           onTouchMove={handleTouchMove}
           onTouchEnd={handleTouchEnd}
         >
-          <div className="w-12 h-1.5 bg-gray-300 rounded-full mb-2" />
+          <div className="w-12 h-1.5 bg-gray-300 dark:bg-[#2a2a2a] rounded-full mb-2" />
           <div className="flex items-center justify-between w-full px-4">
-            <h3 className="text-base font-semibold text-gray-800">{title}</h3>
+            <h3 className="text-base font-semibold text-gray-800 dark:text-gray-200">{title}</h3>
             <button
               onClick={onClose}
-              className="p-1.5 rounded-full hover:bg-gray-100 transition-colors touch-none"
+              className="p-1.5 rounded-full hover:bg-gray-100 dark:hover:bg-[#2a2a2a] transition-colors touch-none"
               onTouchStart={(e) => e.stopPropagation()}
             >
-              <X size={18} className="text-gray-600" />
+              <X size={18} className="text-gray-600 dark:text-gray-400" />
             </button>
           </div>
         </div>

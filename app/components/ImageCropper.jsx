@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useRef, useEffect, useState } from "react"
+import React, { useRef, useEffect, useLayoutEffect, useState, useCallback } from "react"
 
 /**
  * 简单的图片裁剪组件
@@ -16,6 +16,9 @@ export default function ImageCropper({ imageSrc, isOpen, onClose, onCropComplete
   const [imagePos, setImagePos] = useState({ x: 0, y: 0 })
   const [isDraggingImage, setIsDraggingImage] = useState(false)
   const [dragStart, setDragStart] = useState({ x: 0, y: 0 })
+  
+  // 使用 ref 存储最新的处理函数，避免依赖项问题
+  const handlersRef = useRef(null)
 
   // 加载图片
   useEffect(() => {
@@ -306,10 +309,67 @@ export default function ImageCropper({ imageSrc, isOpen, onClose, onCropComplete
   const handleMouseMove = (e) => handleMove(e)
   const handleMouseUp = (e) => handleEnd(e)
 
-  // 触摸事件（移动端支持）
-  const handleTouchStart = (e) => handleStart(e)
-  const handleTouchMove = (e) => handleMove(e)
-  const handleTouchEnd = (e) => handleEnd(e)
+  // 使用 useLayoutEffect 确保在 DOM 更新后立即更新 ref
+  useLayoutEffect(() => {
+    handlersRef.current = { 
+      handleStart, 
+      handleMove, 
+      handleEnd,
+      dragging,
+      isDraggingImage,
+      dragStart,
+      imagePos,
+      crop,
+      canvasSize
+    }
+  })
+
+  // 使用 useEffect 手动注册非被动的触摸事件监听器
+  useEffect(() => {
+    const canvas = canvasRef.current
+    if (!canvas || !handlersRef.current) return
+
+    // 触摸事件处理器（直接从 ref 获取最新的处理函数）
+    const touchStartHandler = (e) => {
+      e.preventDefault()
+      e.stopPropagation()
+      const handlers = handlersRef.current
+      if (handlers?.handleStart) {
+        handlers.handleStart(e)
+      }
+    }
+    
+    const touchMoveHandler = (e) => {
+      e.preventDefault()
+      e.stopPropagation()
+      const handlers = handlersRef.current
+      if (handlers?.handleMove) {
+        handlers.handleMove(e)
+      }
+    }
+    
+    const touchEndHandler = (e) => {
+      e.preventDefault()
+      e.stopPropagation()
+      const handlers = handlersRef.current
+      if (handlers?.handleEnd) {
+        handlers.handleEnd(e)
+      }
+    }
+
+    // 添加非被动事件监听器
+    canvas.addEventListener('touchstart', touchStartHandler, { passive: false })
+    canvas.addEventListener('touchmove', touchMoveHandler, { passive: false })
+    canvas.addEventListener('touchend', touchEndHandler, { passive: false })
+    canvas.addEventListener('touchcancel', touchEndHandler, { passive: false })
+
+    return () => {
+      canvas.removeEventListener('touchstart', touchStartHandler)
+      canvas.removeEventListener('touchmove', touchMoveHandler)
+      canvas.removeEventListener('touchend', touchEndHandler)
+      canvas.removeEventListener('touchcancel', touchEndHandler)
+    }
+  }, [image, canvasSize]) // 当图片和画布尺寸变化时重新注册
 
   // 确认裁剪
   const handleCrop = () => {
@@ -395,15 +455,15 @@ export default function ImageCropper({ imageSrc, isOpen, onClose, onCropComplete
       onClick={(e) => e.target === e.currentTarget && handleClose()}
       style={{ touchAction: "none" }} // 防止移动端背景滚动
     >
-      <div className="relative w-[95vw] h-[95vh] max-w-7xl max-h-[90vh] bg-white rounded-lg shadow-2xl flex flex-col overflow-hidden md:rounded-lg">
+      <div className="relative w-[95vw] h-[95vh] max-w-7xl max-h-[90vh] bg-white dark:bg-[#111111] rounded-lg shadow-2xl flex flex-col overflow-hidden md:rounded-lg">
         {/* 头部工具栏 */}
-        <div className="flex items-center justify-between px-3 md:px-6 py-3 md:py-4 border-b border-gray-200 bg-gray-50">
-          <h2 className="text-lg md:text-xl font-semibold text-gray-800">裁剪图片</h2>
+        <div className="flex items-center justify-between px-3 md:px-6 py-3 md:py-4 border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-[#0a0a0a]">
+          <h2 className="text-lg md:text-xl font-semibold text-gray-800 dark:text-gray-200">裁剪图片</h2>
           
           <div className="flex items-center gap-1 md:gap-2">
             <button
               onClick={() => handleZoom(0.1)}
-              className="px-2 md:px-3 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 active:bg-gray-100"
+              className="px-2 md:px-3 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-[#1f1f1f] border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-50 dark:hover:bg-[#2a2a2a] active:bg-gray-100 dark:active:bg-[#333333]"
               title="放大"
             >
               <svg className="w-4 h-4 md:w-5 md:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -413,7 +473,7 @@ export default function ImageCropper({ imageSrc, isOpen, onClose, onCropComplete
             
             <button
               onClick={() => handleZoom(-0.1)}
-              className="px-2 md:px-3 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 active:bg-gray-100"
+              className="px-2 md:px-3 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-[#1f1f1f] border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-50 dark:hover:bg-[#2a2a2a] active:bg-gray-100 dark:active:bg-[#333333]"
               title="缩小"
             >
               <svg className="w-4 h-4 md:w-5 md:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -421,11 +481,11 @@ export default function ImageCropper({ imageSrc, isOpen, onClose, onCropComplete
               </svg>
             </button>
             
-            <div className="w-px h-6 bg-gray-300 mx-1"></div>
+            <div className="w-px h-6 bg-gray-300 dark:bg-[#2a2a2a] mx-1"></div>
             
             <button
               onClick={handleReset}
-              className="px-2 md:px-3 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 active:bg-gray-100"
+              className="px-2 md:px-3 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-[#1f1f1f] border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-50 dark:hover:bg-[#2a2a2a] active:bg-gray-100 dark:active:bg-[#333333]"
               title="重置"
             >
               <svg className="w-4 h-4 md:w-5 md:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -436,7 +496,7 @@ export default function ImageCropper({ imageSrc, isOpen, onClose, onCropComplete
 
           <button
             onClick={handleClose}
-            className="p-2 text-gray-500 hover:text-gray-700 hover:bg-gray-200 active:bg-gray-300 rounded-full"
+            className="p-2 text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300 hover:bg-gray-200 dark:hover:bg-[#2a2a2a] active:bg-gray-300 dark:active:bg-[#2a2a2a] rounded-full"
           >
             <svg className="w-5 h-5 md:w-6 md:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -445,12 +505,12 @@ export default function ImageCropper({ imageSrc, isOpen, onClose, onCropComplete
         </div>
 
         {/* 裁剪区域 */}
-        <div className="flex-1 overflow-hidden p-4 bg-gray-100 flex items-center justify-center">
+        <div className="flex-1 overflow-hidden p-4 bg-gray-100 dark:bg-[#0a0a0a] flex items-center justify-center">
           <canvas
             ref={canvasRef}
             width={canvasSize.width}
             height={canvasSize.height}
-            className="cursor-move border border-gray-300 touch-none"
+            className="cursor-move border border-gray-300 dark:border-gray-600 touch-none"
             style={{
               imageRendering: "high-quality",
               WebkitFontSmoothing: "antialiased",
@@ -460,24 +520,20 @@ export default function ImageCropper({ imageSrc, isOpen, onClose, onCropComplete
             onMouseMove={handleMouseMove}
             onMouseUp={handleMouseUp}
             onMouseLeave={handleMouseUp}
-            onTouchStart={handleTouchStart}
-            onTouchMove={handleTouchMove}
-            onTouchEnd={handleTouchEnd}
-            onTouchCancel={handleTouchEnd}
           />
         </div>
 
         {/* 底部操作栏 */}
-        <div className="flex items-center justify-end gap-3 px-3 md:px-6 py-3 md:py-4 border-t border-gray-200 bg-gray-50">
+        <div className="flex items-center justify-end gap-3 px-3 md:px-6 py-3 md:py-4 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-[#0a0a0a]">
           <button
             onClick={handleClose}
-            className="px-4 md:px-6 py-2.5 md:py-2.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 active:bg-gray-100 min-h-[44px] md:min-h-0"
+            className="px-4 md:px-6 py-2.5 md:py-2.5 text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-[#1f1f1f] border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-50 dark:hover:bg-[#2a2a2a] active:bg-gray-100 dark:active:bg-[#333333] min-h-[44px] md:min-h-0"
           >
             取消
           </button>
           <button
             onClick={handleCrop}
-            className="px-4 md:px-6 py-2.5 md:py-2.5 text-sm font-medium text-white bg-blue-600 rounded-md hover:bg-blue-700 active:bg-blue-800 min-h-[44px] md:min-h-0"
+            className="px-4 md:px-6 py-2.5 md:py-2.5 text-sm font-medium text-white bg-blue-600 dark:bg-blue-500 rounded-md hover:bg-blue-700 dark:hover:bg-blue-600 active:bg-blue-800 dark:active:bg-blue-700 min-h-[44px] md:min-h-0"
           >
             确认裁剪
           </button>

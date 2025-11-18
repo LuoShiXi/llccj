@@ -13,6 +13,7 @@ import "~/static/css/app.css"
 import GlobalHeader from "~/components/GlobalHeader"
 import BaiduAutoPush from "~/components/BaiduAutoPush"
 import BaiduAnalytics from "~/components/BaiduAnalytics"
+import { ThemeProvider } from "~/contexts/ThemeContext"
 import logo from "~/static/img/LOGO.png"
 import type { ReactNode } from "react"
 
@@ -26,18 +27,36 @@ export const links: Route.LinksFunction = () => [
 
 export function Layout({ children }: { children: ReactNode }) {
   return (
-    <html lang="zh-CN">
+    <html lang="zh-CN" suppressHydrationWarning>
       <head>
         <meta name="baidu-site-verification" content="codeva-KvTPGPM6Gy" />
         <meta name="baidu-site-verification" content="codeva-vWO9f5OdHi" />
         <meta name="google-site-verification" content="HNcrKYpwX0PxOAhc7uTNZcD63cDn2XVC7RzHu66zqPM" />
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=yes, viewport-fit=cover" />
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `
+              (function() {
+                try {
+                  const theme = localStorage.getItem('themeMode');
+                  if (theme === 'dark') {
+                    document.documentElement.classList.add('dark');
+                  } else {
+                    document.documentElement.classList.remove('dark');
+                  }
+                } catch (e) {}
+              })();
+            `,
+          }}
+        />
         <Meta />
         <Links />
       </head>
       <body>
-        {children}
+        <ThemeProvider>
+          {children}
+        </ThemeProvider>
         <BaiduAnalytics />
         <BaiduAutoPush />
         <ScrollRestoration />
@@ -61,16 +80,19 @@ export default function App() {
       display: 'flex',
       flexDirection: 'column',
       height: '100vh',
-      overflow: 'hidden'
+      overflow: 'hidden',
+      width: '100%',
+      maxWidth: '100vw'
     }}>
       <GlobalHeader />
       <div style={{
         display: 'flex',
         flexDirection: 'column',
         flex: 1,
-        overflow: 'auto',
+        overflow: 'hidden',
         minHeight: 0,
-        width: '100%'
+        width: '100%',
+        maxWidth: '100vw'
       }}>
         <Outlet />
       </div>

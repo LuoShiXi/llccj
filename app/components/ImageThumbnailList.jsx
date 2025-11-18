@@ -44,8 +44,8 @@ export default function ImageThumbnailList({
     return (
       <div className="flex items-center justify-center py-6">
         <div className="text-center">
-          <ImageIcon size={24} className="text-gray-300 mx-auto mb-1" />
-          <p className="text-xs text-gray-500 font-medium">还没有上传图片</p>
+          <ImageIcon size={24} className="text-gray-300 dark:text-gray-600 mx-auto mb-1" />
+          <p className="text-xs text-gray-500 dark:text-gray-400 font-medium">还没有上传图片</p>
         </div>
       </div>
     );
@@ -70,7 +70,7 @@ export default function ImageThumbnailList({
             className={`
               relative flex-shrink-0 w-16 h-16 rounded-lg overflow-hidden border-2 cursor-grab active:cursor-grabbing
               transition-all duration-200 group
-              ${isSelected ? 'border-blue-500 shadow-lg ring-2 ring-blue-400 ring-offset-1' : 'border-gray-300'}
+              ${isSelected ? 'border-blue-500 dark:border-blue-400 shadow-lg ring-2 ring-blue-400 dark:ring-blue-500 ring-offset-1' : 'border-gray-300 dark:border-gray-600'}
               ${isDragging ? 'opacity-50 scale-95' : ''}
             `.trim().replace(/\s+/g, ' ')}
             style={{

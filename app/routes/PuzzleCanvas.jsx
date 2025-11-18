@@ -2,6 +2,7 @@
 
 // 导入必要的 React 钩子、UI 组件和图标
 import React, { useState, useRef, useEffect, useCallback, useImperativeHandle } from "react"
+import { useTheme } from "../contexts/ThemeContext"
 
 // 导入自定义 Hooks
 import { useCanvasSize } from "../hooks/useCanvasSize"
@@ -43,11 +44,13 @@ import CanvasTip from "../components/CanvasTip"
  * @param {React.RefObject} props.fileInputRef - 文件输入框的引用
  * @param {number} props.exportResolution - 导出分辨率倍数（1, 2, 4, 6等）
  * @param {Function} props.onExportResolutionChange - 分辨率改变回调函数
+ * @param {number} props.totalImageCount - 所有上传的图片总数（用于限制上传）
  */
 function PuzzleCanvas({
   images = [],
   onImageDoubleClick,
   maxImages = 20,
+  totalImageCount = 0,
   previewMode = false,
   magneticSnapEnabled = true,
   magneticSnapDistance = 10,
@@ -82,6 +85,8 @@ function PuzzleCanvas({
   const [selectedImageId, setSelectedImageId] = useState(null)
   // 提示信息显示状态
   const [showTip, setShowTip] = useState(true)
+  // 获取主题模式
+  const { themeMode } = useTheme()
 
   // 使用自定义 Hooks
   const { aspectRatio, setAspectRatio, getCanvasSize, aspectRatioOptions } = useCanvasSize(maxImages)
@@ -313,9 +318,9 @@ function PuzzleCanvas({
         onDownload={handleDownload}
       />
       {/* 支持缩放的画布容器 - 全屏显示，确保严格按比例缩放 */}
-      <div className="flex-1 flex items-center justify-center overflow-auto bg-gray-50 relative lg:pb-0 pb-32">
+      <div className="flex-1 flex items-center justify-center overflow-hidden bg-gray-50 dark:bg-[#0a0a0a] relative transition-colors">
         <div
-          className="puzzle-canvas-container overflow-hidden flex items-center justify-center bg-white shadow-lg"
+          className="puzzle-canvas-container overflow-hidden flex items-center justify-center shadow-lg border border-gray-200 dark:border-gray-700 transition-colors"
           style={{
             width: getCanvasSize().width * scale,
             height: getCanvasSize().height * scale,
@@ -323,19 +328,30 @@ function PuzzleCanvas({
             maxHeight: '100%',
             position: "relative",
             transformOrigin: "center",
-            transition: "width 0.3s ease, height 0.3s ease",
-            border: "1px solid #e5e7eb",
+            transition: "width 0.3s ease, height 0.3s ease, background-color 0.3s ease, border-color 0.3s ease",
             borderRadius: "2px",
-            backgroundImage: `
-              linear-gradient(45deg, #f0f0f0 25%, transparent 25%),
-              linear-gradient(-45deg, #f0f0f0 25%, transparent 25%),
-              linear-gradient(45deg, transparent 75%, #f0f0f0 75%),
-              linear-gradient(-45deg, transparent 75%, #f0f0f0 75%)
-            `,
-            backgroundSize: '20px 20px',
-            backgroundPosition: '0 0, 0 10px, 10px -10px, -10px 0px',
+            boxSizing: "border-box",
           }}
         >
+          {/* 网格背景层 - 响应主题变化 */}
+          <div 
+            className="absolute inset-0 pointer-events-none"
+            style={{
+              backgroundImage: themeMode === 'dark'
+                ? `linear-gradient(45deg, rgba(100, 116, 139, 0.08) 25%, transparent 25%),
+                   linear-gradient(-45deg, rgba(100, 116, 139, 0.08) 25%, transparent 25%),
+                   linear-gradient(45deg, transparent 75%, rgba(100, 116, 139, 0.08) 75%),
+                   linear-gradient(-45deg, transparent 75%, rgba(100, 116, 139, 0.08) 75%)`
+                : `linear-gradient(45deg, #f0f0f0 25%, transparent 25%),
+                   linear-gradient(-45deg, #f0f0f0 25%, transparent 25%),
+                   linear-gradient(45deg, transparent 75%, #f0f0f0 75%),
+                   linear-gradient(-45deg, transparent 75%, #f0f0f0 75%)`,
+              backgroundColor: themeMode === 'dark' ? '#1a1a1a' : '#ffffff',
+              backgroundSize: '20px 20px',
+              backgroundPosition: '0 0, 0 10px, 10px -10px, -10px 0px',
+              transition: 'background-color 0.3s ease, background-image 0.3s ease',
+            }}
+          />
           <canvas
             ref={canvasRef}
             className="block"
@@ -356,6 +372,8 @@ function PuzzleCanvas({
           fileInputRef={fileInputRef}
           onDeleteImage={onDeleteImage}
           onClearSelection={handleClearSelection}
+          currentImageCount={totalImageCount}
+          maxImages={maxImages}
         />
       </div>
     </div>
