@@ -99,9 +99,8 @@ export default function SettingsPanel({
                 <div className="flex items-center gap-2">
                   <label className="text-xs font-medium text-sky-900 dark:text-sky-100 whitespace-nowrap">背景颜色</label>
                   <div className="relative flex-1 flex items-center gap-2">
-                    <label
-                      htmlFor="mobile-color-picker"
-                      className="flex-1 h-8 rounded-lg cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed border-2 border-gray-300 dark:border-gray-600 hover:border-sky-400 dark:hover:border-sky-500 transition-colors flex items-center justify-center touch-manipulation"
+                    <div
+                      className="flex-1 h-8 rounded-lg border-2 border-gray-300 dark:border-gray-600 flex items-center justify-center relative overflow-hidden touch-manipulation"
                       style={{
                         backgroundColor: backgroundColor === "transparent" ? "transparent" : backgroundColor.startsWith("rgb") ? backgroundColor : backgroundColor,
                         backgroundImage: backgroundColor === "transparent" 
@@ -109,58 +108,56 @@ export default function SettingsPanel({
                           : "none",
                         backgroundSize: backgroundColor === "transparent" ? "8px 8px" : "auto",
                         backgroundPosition: backgroundColor === "transparent" ? "0 0, 0 4px, 4px -4px, -4px 0px" : "0 0",
-                        position: 'relative',
-                        zIndex: 10,
                         pointerEvents: backgroundImage ? 'none' : 'auto',
-                        userSelect: 'none',
-                        WebkitUserSelect: 'none',
-                      }}
-                      onTouchStart={(e) => {
-                        if (!backgroundImage) {
-                          e.stopPropagation();
-                        }
-                      }}
-                      onTouchEnd={(e) => {
-                        if (!backgroundImage) {
-                          e.stopPropagation();
-                        }
-                      }}
-                      onClick={(e) => {
-                        if (!backgroundImage) {
-                          e.stopPropagation();
-                        }
                       }}
                     >
                       {backgroundColor === "transparent" && (
-                        <span className="text-xs text-gray-500 dark:text-gray-400 font-medium">透明</span>
+                        <span className="text-xs text-gray-500 dark:text-gray-400 font-medium relative z-10">透明</span>
                       )}
-                    </label>
-                    <input
-                      id="mobile-color-picker"
-                      ref={colorPickerRef}
-                      type="color"
-                      value={backgroundColor === "transparent" ? "#f8fafc" : backgroundColor.startsWith("rgb") ? rgbToHex(backgroundColor) : backgroundColor}
-                      onChange={(e) => {
-                        const hex = e.target.value
-                        const rgb = hexToRgb(hex)
-                        if (rgb) {
-                          onBackgroundColorChange(`rgb(${rgb.r}, ${rgb.g}, ${rgb.b})`)
-                        }
-                      }}
-                      disabled={backgroundImage !== null}
-                      style={{ 
-                        position: 'absolute',
-                        width: '1px',
-                        height: '1px',
-                        opacity: 0,
-                        overflow: 'hidden',
-                        clip: 'rect(0, 0, 0, 0)',
-                        whiteSpace: 'nowrap',
-                        border: 0,
-                        padding: 0,
-                        margin: 0
-                      }}
-                    />
+                      <input
+                        id="mobile-color-picker"
+                        ref={colorPickerRef}
+                        type="color"
+                        value={backgroundColor === "transparent" ? "#f8fafc" : backgroundColor.startsWith("rgb") ? rgbToHex(backgroundColor) : backgroundColor}
+                        onChange={(e) => {
+                          e.stopPropagation();
+                          const hex = e.target.value
+                          const rgb = hexToRgb(hex)
+                          if (rgb) {
+                            onBackgroundColorChange(`rgb(${rgb.r}, ${rgb.g}, ${rgb.b})`)
+                          }
+                        }}
+                        onTouchStart={(e) => {
+                          if (!backgroundImage) {
+                            e.stopPropagation();
+                          }
+                        }}
+                        onTouchEnd={(e) => {
+                          if (!backgroundImage) {
+                            e.stopPropagation();
+                          }
+                        }}
+                        onClick={(e) => {
+                          if (!backgroundImage) {
+                            e.stopPropagation();
+                          }
+                        }}
+                        disabled={backgroundImage !== null}
+                        className="absolute inset-0 w-full h-full opacity-0 cursor-pointer touch-manipulation"
+                        style={{
+                          position: 'absolute',
+                          top: 0,
+                          left: 0,
+                          right: 0,
+                          bottom: 0,
+                          width: '100%',
+                          height: '100%',
+                          opacity: 0,
+                          zIndex: 20,
+                          cursor: 'pointer',
+                        }}
+                      />
+                    </div>
                   </div>
                 </div>
               </div>
@@ -545,25 +542,63 @@ export default function SettingsPanel({
               <div className="space-y-1.5">
                 <label className="text-xs font-medium text-orange-900 dark:text-orange-100 block">下载方式</label>
                 <div className="space-y-1.5">
-                  <label className="flex items-center gap-2 cursor-pointer">
+                  <label 
+                    className="flex items-center gap-2 cursor-pointer touch-manipulation"
+                    onTouchEnd={(e) => {
+                      e.stopPropagation();
+                    }}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                    }}
+                  >
                     <input
                       type="radio"
                       name="downloadMode"
                       value="canvas"
                       checked={downloadMode === 'canvas'}
-                      onChange={(e) => onDownloadModeChange?.(e.target.value)}
-                      className="w-4 h-4 text-orange-500 focus:ring-orange-500 focus:ring-2"
+                      onChange={(e) => {
+                        e.stopPropagation();
+                        onDownloadModeChange?.(e.target.value);
+                      }}
+                      onTouchEnd={(e) => {
+                        e.stopPropagation();
+                        onDownloadModeChange?.('canvas');
+                      }}
+                      className="w-4 h-4 text-orange-500 focus:ring-orange-500 focus:ring-2 touch-manipulation"
+                      style={{
+                        position: 'relative',
+                        zIndex: 10,
+                      }}
                     />
                     <span className="text-xs text-orange-900 dark:text-orange-100">按画布尺寸下载</span>
                   </label>
-                  <label className="flex items-center gap-2 cursor-pointer">
+                  <label 
+                    className="flex items-center gap-2 cursor-pointer touch-manipulation"
+                    onTouchEnd={(e) => {
+                      e.stopPropagation();
+                    }}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                    }}
+                  >
                     <input
                       type="radio"
                       name="downloadMode"
                       value="content"
                       checked={downloadMode === 'content'}
-                      onChange={(e) => onDownloadModeChange?.(e.target.value)}
-                      className="w-4 h-4 text-orange-500 focus:ring-orange-500 focus:ring-2"
+                      onChange={(e) => {
+                        e.stopPropagation();
+                        onDownloadModeChange?.(e.target.value);
+                      }}
+                      onTouchEnd={(e) => {
+                        e.stopPropagation();
+                        onDownloadModeChange?.('content');
+                      }}
+                      className="w-4 h-4 text-orange-500 focus:ring-orange-500 focus:ring-2 touch-manipulation"
+                      style={{
+                        position: 'relative',
+                        zIndex: 10,
+                      }}
                     />
                     <span className="text-xs text-orange-900 dark:text-orange-100">按内容区域下载</span>
                   </label>
