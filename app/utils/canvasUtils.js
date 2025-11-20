@@ -25,11 +25,17 @@ export function exportHighResImage({
   multiplier = 4,
   downloadMode = 'canvas'
 }) {
+  // 保存当前选中的对象，以便导出后恢复（在 try 块外部声明，以便在 catch 中也能访问）
+  let activeObject = null
+  
   try {
     if (!canvas) {
       console.error("Fabric.js canvas not found")
       return null
     }
+
+    // 保存当前选中的对象，以便导出后恢复
+    activeObject = canvas.getActiveObject()
 
     // 确保背景图的状态是最新的（缩放和透明度）
     if (backgroundImageRef?.current) {
@@ -46,7 +52,7 @@ export function exportHighResImage({
         opacity: backgroundImageOpacity,
       })
     }
-
+    
     // 清除选中状态，确保导出时不会影响对象位置
     canvas.discardActiveObject()
     
@@ -222,6 +228,12 @@ export function exportHighResImage({
           const finalDataUrl = cropCanvas.toDataURL('image/png', 1.0)
           console.log('Final dataURL length:', finalDataUrl.length)
           
+          // 恢复之前选中的对象
+          if (activeObject) {
+            canvas.setActiveObject(activeObject)
+            canvas.renderAll()
+          }
+          
           return finalDataUrl
         }
         
@@ -263,6 +275,12 @@ export function exportHighResImage({
           canvas.clipToCanvas = originalClipToCanvas
           canvas.renderAll()
           
+          // 恢复之前选中的对象
+          if (activeObject) {
+            canvas.setActiveObject(activeObject)
+            canvas.renderAll()
+          }
+          
           console.log('Exported using clipPath method')
           return clippedDataUrl
         } catch (error) {
@@ -272,6 +290,12 @@ export function exportHighResImage({
           canvas.clipPath = originalClipPath
           canvas.clipToCanvas = originalClipToCanvas
           canvas.renderAll()
+          
+          // 恢复之前选中的对象
+          if (activeObject) {
+            canvas.setActiveObject(activeObject)
+            canvas.renderAll()
+          }
           
           // 最终降级：返回完整画布
           return fullCanvasDataUrl
@@ -307,9 +331,26 @@ export function exportHighResImage({
     canvas.clipToCanvas = originalClipToCanvas
     canvas.renderAll()
 
+    // 恢复之前选中的对象
+    if (activeObject) {
+      canvas.setActiveObject(activeObject)
+      canvas.renderAll()
+    }
+
     return dataUrl
   } catch (error) {
     console.error("Error during export:", error)
+    
+    // 即使出错也要恢复选中状态
+    if (activeObject) {
+      try {
+        canvas.setActiveObject(activeObject)
+        canvas.renderAll()
+      } catch (restoreError) {
+        console.error("Error restoring selection:", restoreError)
+      }
+    }
+    
     return null
   }
 }

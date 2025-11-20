@@ -1,18 +1,21 @@
 "use client"
 
 import { useState, useRef, useCallback, useMemo, useEffect } from "react"
+import { useNavigate } from "react-router"
+import { Info } from "lucide-react"
 import PuzzleCanvas from "./PuzzleCanvas"
 import ImageCropper from "../components/ImageCropper"
 import ImageThumbnailList from "../components/ImageThumbnailList"
 import FloatingToolbar from "../components/FloatingToolbar"
+import ThemeToggle from "../components/ThemeToggle"
 
 // SEO 配置常量
 const SITE_URL = "https://llccj.cn";
-const PAGE_URL = `${SITE_URL}/img_collage`;
+const PAGE_URL = SITE_URL;
 const TITLE_CN = "在线拼图 - 拼接图片 - 合并长图 - 免费拼图";
 const TITLE_EN = "Combine images Online with HTML5 canvas, Stitch, Merge";
 const TITLE = `${TITLE_CN} - ${TITLE_EN}`;
-const DESCRIPTION_CN = "免费在线图片拼贴工具，100%安全不上传服务器，纯前端HTML5 Canvas处理。支持上传多张图片进行自由拼贴编辑，提供拖拽移动、缩放调整、旋转角度、双击裁剪等编辑功能，支持磁性吸附对齐、自定义背景颜色和背景图片、多倍分辨率导出高清作品。完全免费，无需注册，支持手机和电脑使用。";
+const DESCRIPTION_CN = "免费在线图片拼贴工具，100%安全不上传服务器，纯前端HTML5 Canvas处理。支持上传多张图片进行自由拼贴编辑，提供拖拽移动、缩放调整、旋转角度、双击裁剪等编辑功能，支持磁性吸附对齐、自定义背景颜色和背景图片、多倍清晰度导出高清作品。完全免费，无需注册，支持手机和电脑使用。";
 const DESCRIPTION_EN = "Free online image collage tool, 100% secure with no server upload, pure frontend HTML5 Canvas processing. Upload multiple images for free collage editing with drag, scale, rotate, crop, magnetic snap alignment, custom background colors and images, multi-resolution HD export. Completely free, no registration required, works on mobile and desktop.";
 const DESCRIPTION = `${DESCRIPTION_CN} ${DESCRIPTION_EN}`;
 const KEYWORDS = "在线拼图,拼接图片,合并长图,免费拼图,图片拼贴,图片编辑,图片合成,图片拼接,在线拼图工具,图片排版,图片设计,图片处理工具,长图生成器,HTML5 canvas,Stitch images,Merge images,Combine images,Image collage,Online puzzle tool";
@@ -66,6 +69,7 @@ export function links() {
 
 // 图片拼贴应用，使用PuzzleCanvas组件处理拼图逻辑
 const ImageCollage = () => {
+  const navigate = useNavigate()
   // 配置项
   const maxImages = 10 // 最多支持的图片数量
 
@@ -85,7 +89,7 @@ const ImageCollage = () => {
   const [backgroundImage, setBackgroundImage] = useState(null) // 背景图片URL（固定比例填充画布）
   const [backgroundImageScale, setBackgroundImageScale] = useState(1.0) // 背景图片缩放比例（0.1-3.0）
   const [backgroundImageOpacity, setBackgroundImageOpacity] = useState(1.0) // 背景图片透明度（0-1）
-  // 分辨率选择状态
+  // 清晰度选择状态
   const [exportResolution, setExportResolution] = useState(4) // 默认4x超高清
   // 下载方式状态
   const [downloadMode, setDownloadMode] = useState('canvas') // 'canvas' | 'content' - 按画布尺寸或按内容区域
@@ -415,7 +419,7 @@ const ImageCollage = () => {
       "磁性吸附对齐",
       "自定义背景颜色",
       "自定义背景图片",
-      "多倍分辨率导出",
+      "多倍清晰度导出",
       "100%安全不上传服务器",
       "纯前端HTML5 Canvas处理"
     ],
@@ -437,6 +441,8 @@ const ImageCollage = () => {
       <div className="w-full h-full bg-white dark:bg-[#0a0a0a] p-0 relative transition-colors flex flex-col overflow-hidden">
       {/* SEO: H1 标题 - 对屏幕阅读器可见，视觉上隐藏 */}
       <h1 className="sr-only">{TITLE_CN}</h1>
+      {/* 主题切换组件 */}
+      <ThemeToggle />
       {/* 桌面端布局：flex-col */}
       <div className="hidden lg:flex flex-1 min-h-0 flex-col overflow-hidden relative">
         {/* 画布区域 */}
@@ -472,6 +478,9 @@ const ImageCollage = () => {
             aspectRatio={aspectRatio}
             onAspectRatioChange={setAspectRatio}
             aspectRatioOptions={aspectRatioOptions}
+            selectedImageId={selectedImageIdFromCanvas}
+            onDeleteImage={handleDeleteImageById}
+            onClearSelection={() => puzzleCanvasRef.current?.clearSelection?.()}
           />
           
           {/* 画布 */}
@@ -508,7 +517,7 @@ const ImageCollage = () => {
         {/* 图片库 - 悬浮显示在画布下方 */}
         {images.length > 0 && (
           <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-[80] max-w-[calc(100vw-4rem)]">
-            <div className="bg-white/95 dark:bg-[#111111]/95 backdrop-blur-md rounded-2xl shadow-2xl border border-gray-200/50 dark:border-gray-700/50 overflow-hidden">
+            <div className="bg-white/60 dark:bg-[#111111]/60 backdrop-blur-xl rounded-2xl shadow-2xl border border-gray-200/30 dark:border-gray-700/30 overflow-hidden">
               <div className="p-3">
                 <ImageThumbnailList
                   images={images}
@@ -558,8 +567,8 @@ const ImageCollage = () => {
         
         {/* 图片库 - 悬浮显示在画布下方 */}
         {images.length > 0 && (
-          <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-[80] max-w-[calc(100vw-4rem)] mb-24">
-            <div className="bg-white/95 dark:bg-[#111111]/95 backdrop-blur-md rounded-2xl shadow-2xl border border-gray-200/50 dark:border-gray-700/50 overflow-hidden">
+          <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-[80] max-w-[calc(100vw-4rem)]">
+            <div className="bg-gray-50/50 dark:bg-gray-800/50 backdrop-blur-xl shadow-2xl overflow-hidden">
               <div className="p-2">
                 <ImageThumbnailList
                   images={images}
@@ -621,6 +630,48 @@ const ImageCollage = () => {
         onClose={handleCloseCropper}
         onCropComplete={handleCropComplete}
       />
+
+      {/* 产品介绍入口 - 右下角悬浮按钮 */}
+      <style>{`
+        @keyframes bounce-slow {
+          0%, 100% {
+            transform: translateY(0);
+          }
+          50% {
+            transform: translateY(-10px);
+          }
+        }
+        .animate-bounce-slow {
+          animation: bounce-slow 2.5s ease-in-out infinite;
+        }
+      `}</style>
+      <button
+        onClick={() => navigate('/img_collage')}
+        onTouchEnd={(e) => {
+          e.preventDefault()
+          navigate('/img_collage')
+        }}
+        className="fixed bottom-6 right-6 sm:bottom-8 sm:right-8 z-[100] flex items-center gap-2 px-4 py-3 rounded-full shadow-lg hover:shadow-xl transition-all touch-manipulation animate-bounce-slow"
+        style={{
+          backgroundColor: 'rgba(99, 102, 241, 0.9)',
+          backdropFilter: 'blur(10px)',
+          color: '#ffffff',
+        }}
+        onMouseEnter={(e) => {
+          e.currentTarget.style.backgroundColor = 'rgba(99, 102, 241, 1)'
+          e.currentTarget.style.transform = 'scale(1.05) translateY(0)'
+          e.currentTarget.style.animationPlayState = 'paused'
+        }}
+        onMouseLeave={(e) => {
+          e.currentTarget.style.backgroundColor = 'rgba(99, 102, 241, 0.9)'
+          e.currentTarget.style.transform = 'scale(1)'
+          e.currentTarget.style.animationPlayState = 'running'
+        }}
+        aria-label="查看产品介绍"
+      >
+        <Info size={18} className="sm:w-5 sm:h-5" />
+        <span className="text-sm sm:text-base font-medium whitespace-nowrap">产品介绍</span>
+      </button>
     </>
   )
 }

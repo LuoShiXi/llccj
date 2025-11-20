@@ -2,6 +2,7 @@
 
 import React, { useState } from "react"
 import ImageCropper from "../components/ImageCropper"
+import ThemeToggle from "../components/ThemeToggle"
 
 /**
  * 图片裁剪功能演示页面
@@ -75,6 +76,8 @@ export default function CropDemo() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 py-12 px-4">
+      {/* 主题切换组件 */}
+      <ThemeToggle />
       <div className="max-w-7xl mx-auto">
         {/* 页面标题 */}
         <div className="text-center mb-12">

@@ -27,10 +27,10 @@ export default function GlobalHeader() {
       </div>
       <nav className="flex items-center gap-2 sm:gap-4 flex-shrink-0">
         <button
-          onClick={() => navigate("/")}
+          onClick={() => navigate("/img_collage")}
           className="text-xs sm:text-sm text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-gray-100 transition-colors whitespace-nowrap"
         >
-          首页
+          产品介绍
         </button>
       </nav>
     </div>

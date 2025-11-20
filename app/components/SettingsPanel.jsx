@@ -28,8 +28,8 @@ import MobileBottomSheet from "./MobileBottomSheet"
  * @param {Function} props.onBackgroundImageChange - 背景图片改变的回调
  * @param {Function} props.onBackgroundImageScaleChange - 背景图片缩放改变的回调
  * @param {Function} props.onBackgroundImageOpacityChange - 背景图片透明度改变的回调
- * @param {number} props.exportResolution - 导出分辨率倍数
- * @param {Function} props.onExportResolutionChange - 分辨率改变回调
+ * @param {number} props.exportResolution - 导出清晰度倍数
+ * @param {Function} props.onExportResolutionChange - 清晰度改变回调
  * @param {string} props.downloadMode - 下载方式：'canvas' | 'content'
  * @param {Function} props.onDownloadModeChange - 下载方式改变回调
  * @param {string} props.mobileActiveTab - 移动端当前激活的标签 ('images' | 'settings')
@@ -610,10 +610,10 @@ export default function SettingsPanel({
                 )}
               </div>
 
-              {/* 分辨率选择 */}
+              {/* 清晰度选择 */}
               <div className="space-y-1.5 pt-2 border-t border-orange-200 dark:border-orange-700">
                 <div className="flex items-center justify-between">
-                  <label className="text-xs font-medium text-orange-900 dark:text-orange-100">导出分辨率</label>
+                  <label className="text-xs font-medium text-orange-900 dark:text-orange-100">导出清晰度</label>
                   <span className="text-xs font-bold text-orange-600 dark:text-orange-400">{exportResolution}x</span>
                 </div>
                 <select
@@ -1061,10 +1061,10 @@ export default function SettingsPanel({
                 )}
               </div>
 
-              {/* 分辨率选择 */}
+              {/* 清晰度选择 */}
               <div className="space-y-1.5 pt-2 border-t border-orange-200 dark:border-orange-700">
                 <div className="flex items-center justify-between">
-                  <label className="text-xs font-medium text-orange-900 dark:text-orange-100">导出分辨率</label>
+                  <label className="text-xs font-medium text-orange-900 dark:text-orange-100">导出清晰度</label>
                   <span className="text-xs font-bold text-orange-600 dark:text-orange-400">{exportResolution}x</span>
                 </div>
                 <select

@@ -68,9 +68,10 @@ export function Layout({ children }: { children: ReactNode }) {
 export default function App() {
   const location = useLocation()
   const isHomePage = location.pathname === '/'
+  const isProductPage = location.pathname === '/img_collage'
 
-  // 首页使用自然滚动布局，其他页面使用固定高度布局
-  if (isHomePage) {
+  // 首页和产品介绍页使用自然滚动布局，其他页面使用固定高度布局
+  if (isHomePage || isProductPage) {
     return <Outlet />
   }
 

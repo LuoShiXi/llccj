@@ -43,8 +43,8 @@ import CanvasTip from "../components/CanvasTip"
  * @param {Function} props.onDeleteImage - 删除图片的回调函数 (imageUrl)
  * @param {Function} props.onImageUpload - 上传图片的回调函数
  * @param {React.RefObject} props.fileInputRef - 文件输入框的引用
- * @param {number} props.exportResolution - 导出分辨率倍数（1, 2, 4, 6等）
- * @param {Function} props.onExportResolutionChange - 分辨率改变回调函数
+ * @param {number} props.exportResolution - 导出清晰度倍数（1, 2, 4, 6等）
+ * @param {Function} props.onExportResolutionChange - 清晰度改变回调函数
  * @param {string} props.downloadMode - 下载方式：'canvas' | 'content'
  * @param {number} props.totalImageCount - 所有上传的图片总数（用于限制上传）
  */
@@ -139,15 +139,8 @@ function PuzzleCanvas({
       const newSize = getCanvasSize(aspectRatio)
       canvas.setWidth(newSize.width)
       canvas.setHeight(newSize.height)
-      setScale(1)
       canvas.renderAll()
       prevAspectRatioRef.current = aspectRatio
-      
-      // 触发重新计算缩放
-      setTimeout(() => {
-        const newScale = calculateScale()
-        setScale(newScale)
-      }, 100)
       return
     }
     
@@ -216,38 +209,41 @@ function PuzzleCanvas({
     }, 10)
   }, [aspectRatio, getCanvasSize, setScale, calculateScale])
 
-  // 当 scale 或画布尺寸变化时，更新 canvas 的显示尺寸
+  // 当画布尺寸变化时，更新 canvas 的显示尺寸
   useEffect(() => {
     const canvas = fabricCanvasRef.current
     if (!canvas || !canvasRef.current) return
 
     const canvasSize = getCanvasSize(aspectRatio)
-    const containerWidth = canvasSize.width * scale
-    const containerHeight = canvasSize.height * scale
+    
+    // 使用精确计算的画布尺寸，无需缩放
+    // getCanvasSize 已经返回了适配视口的精确尺寸
+    const canvasWidth = canvasSize.width
+    const canvasHeight = canvasSize.height
 
     // 获取 canvas 的容器元素（Fabric.js 创建的 wrapper）
     const canvasWrapper = canvasRef.current.parentElement
     if (canvasWrapper) {
-      // 确保 wrapper 的尺寸与外层容器一致，并设置 overflow: hidden 防止内容溢出
-      canvasWrapper.style.width = `${containerWidth}px`
-      canvasWrapper.style.height = `${containerHeight}px`
+      // 设置 wrapper 的尺寸与画布尺寸一致
+      canvasWrapper.style.width = `${canvasWidth}px`
+      canvasWrapper.style.height = `${canvasHeight}px`
       canvasWrapper.style.overflow = 'hidden'
       canvasWrapper.style.position = 'relative'
     }
 
-    // 直接设置 canvas 元素的 CSS 尺寸，让浏览器自动缩放
-    // 保持 canvas 的实际绘制尺寸不变（通过 setWidth/setHeight 设置的）
+    // 设置 canvas 元素的 CSS 显示尺寸
+    // 由于我们的画布尺寸已经精确计算，CSS 尺寸和实际绘制尺寸应该一致
     if (canvas.lowerCanvasEl) {
-      canvas.lowerCanvasEl.style.width = `${containerWidth}px`
-      canvas.lowerCanvasEl.style.height = `${containerHeight}px`
+      canvas.lowerCanvasEl.style.width = `${canvasWidth}px`
+      canvas.lowerCanvasEl.style.height = `${canvasHeight}px`
     }
     if (canvas.upperCanvasEl) {
-      canvas.upperCanvasEl.style.width = `${containerWidth}px`
-      canvas.upperCanvasEl.style.height = `${containerHeight}px`
+      canvas.upperCanvasEl.style.width = `${canvasWidth}px`
+      canvas.upperCanvasEl.style.height = `${canvasHeight}px`
     }
 
     canvas.renderAll()
-  }, [scale, aspectRatio, getCanvasSize])
+  }, [aspectRatio, getCanvasSize])
 
   // 使用画布初始化和管理 Hook
   useCanvas({
@@ -359,19 +355,19 @@ function PuzzleCanvas({
 
   // 渲染拼图画布组件
   return (
-    <div className="w-full h-full flex flex-col overflow-hidden">
+    <div className="w-full h-full flex flex-col overflow-hidden relative">
       {/* 画布工具栏 */}
       {!previewMode && images.length > 0 && (
-        <div className="flex items-center justify-between px-2 sm:px-3 py-2.5 border-b border-gray-200/50 dark:border-gray-700/50 bg-white/50 dark:bg-[#0a0a0a]/50 backdrop-blur-sm gap-2 transition-colors">
-          <div className="flex-1"></div>
-          <div className="flex items-center gap-2 flex-wrap">
-            {/* 分辨率选择器 */}
+        <div className="absolute top-0 right-0 z-50" style={{ marginRight: '80px' }}>
+          <div className="inline-flex items-center justify-end px-2 sm:px-3 py-2.5 border-b border-gray-200/50 dark:border-gray-700/50 bg-white/50 dark:bg-[#0a0a0a]/50 backdrop-blur-sm gap-2 transition-colors">
+            <div className="flex items-center gap-2 flex-wrap flex-shrink-0 w-auto">
+            {/* 清晰度选择器 */}
             {onExportResolutionChange && (
               <select
                 value={exportResolution}
                 onChange={(e) => onExportResolutionChange(Number(e.target.value))}
                 className="px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-[#111111] text-gray-900 dark:text-gray-100 hover:border-green-400 dark:hover:border-green-500 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-green-500 transition-all flex-shrink-0 shadow-sm hover:shadow-md"
-                title="选择导出分辨率"
+                title="选择导出清晰度"
               >
                 <option value={1}>标准 (1x)</option>
                 <option value={2}>高清 (2x)</option>
@@ -391,22 +387,28 @@ function PuzzleCanvas({
                 <span className="sm:hidden">下载</span>
               </button>
             )}
+            </div>
           </div>
         </div>
       )}
       {/* 支持缩放的画布容器 - 全屏显示，确保严格按比例缩放 */}
-      <div className="flex-1 flex items-center justify-center overflow-hidden bg-gradient-to-br from-gray-50 via-gray-100 to-gray-50 dark:from-[#0a0a0a] dark:via-[#111111] dark:to-[#0a0a0a] relative transition-colors pb-20 lg:pb-24 lg:pt-20" style={{ zIndex: 10 }}>
+      {/* 去除所有 padding，边距已在 useCanvasSize 中精确计算 */}
+      <div 
+        className="flex-1 flex items-center justify-center overflow-hidden bg-gradient-to-br from-gray-50 via-gray-100 to-gray-50 dark:from-[#0a0a0a] dark:via-[#111111] dark:to-[#0a0a0a] relative transition-colors" 
+        style={{ 
+          zIndex: 10,
+        }}
+      >
         <div
-          className="puzzle-canvas-container overflow-hidden flex items-center justify-center shadow-2xl border-2 border-gray-300 dark:border-gray-600 transition-all"
+          className="puzzle-canvas-container overflow-hidden flex items-center justify-center shadow-2xl transition-all"
           style={{
-            width: getCanvasSize().width * scale,
-            height: getCanvasSize().height * scale,
-            maxWidth: 'calc(100vw - 2rem)',
-            maxHeight: 'calc(100vh - 8rem)',
+            // 使用精确计算的画布尺寸，直接设置宽度和高度
+            // getCanvasSize() 已经根据 aspectRatio 和可用空间计算了精确尺寸
+            width: `${getCanvasSize().width}px`,
+            height: `${getCanvasSize().height}px`,
             position: "relative",
             transformOrigin: "center",
-            transition: "width 0.3s ease, height 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease",
-            borderRadius: "12px",
+            transition: "width 0.3s ease, height 0.3s ease, background-color 0.3s ease, box-shadow 0.3s ease",
             boxSizing: "border-box",
             margin: "auto",
             boxShadow: "0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)",

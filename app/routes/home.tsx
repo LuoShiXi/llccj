@@ -5,8 +5,6 @@ import {
   Move, 
   Download, 
   ArrowUp, 
-  Sun, 
-  Moon,
   Scissors,
   ZoomIn,
   RotateCw,
@@ -22,13 +20,15 @@ import Galaxy from "~/components/bits/Galaxy";
 import Footer from "~/components/Footer";
 import { detectPerformance } from "~/utils/performance";
 import { useTheme } from "~/contexts/ThemeContext";
+import ThemeToggle from "~/components/ThemeToggle";
 
 // SEO 配置常量
 const SITE_URL = "https://llccj.cn";
-const TITLE = "在线拼图-拼接图片-免费在线拼图 & 超高清导出";
-const DESCRIPTION = "免费在线图片拼贴工具，支持上传多张图片进行自由拼贴。提供拖拽移动、缩放调整、旋转角度、双击裁剪等编辑功能，支持磁性吸附对齐、自定义背景颜色和背景图片，可导出高清作品。完全免费，无需注册，支持手机和电脑使用。";
+const PAGE_URL = `${SITE_URL}/img_collage`;
+const TITLE = "产品介绍 - 在线拼图工具功能说明";
+const DESCRIPTION = "了解我们的免费在线图片拼贴工具的所有功能特性。支持上传多张图片进行自由拼贴，提供拖拽移动、缩放调整、旋转角度、双击裁剪等编辑功能，支持磁性吸附对齐、自定义背景颜色和背景图片，可导出高清作品。完全免费，无需注册，支持手机和电脑使用。";
 // 关键词：确保在页面文本中出现，使用英文逗号分隔，包含2-3个字的关键词
-const KEYWORDS = "拼图,图片拼贴,在线拼图,图片编辑,图片拼接,免费拼图,拼图高清导出,合并图片,拼接长图,长图,拼接图片,长图生成器";
+const KEYWORDS = "拼图工具介绍,图片拼贴功能,在线拼图说明,产品介绍,功能特性,拼图教程";
 const IMAGE_URL = `${SITE_URL}/static/img/LOGO.png`; // 建议替换为专门的分享图片（1200x630px）
 
 // Meta 标签配置 - 用于 SEO 和社交媒体分享
@@ -39,7 +39,7 @@ export function meta() {
     { name: "keywords", content: KEYWORDS },
     // Open Graph 标签 - 用于社交媒体分享（Facebook, LinkedIn, 微信等）
     { property: "og:type", content: "website" },
-    { property: "og:url", content: SITE_URL },
+    { property: "og:url", content: PAGE_URL },
     { property: "og:title", content: TITLE },
     { property: "og:description", content: DESCRIPTION },
     { property: "og:image", content: IMAGE_URL },
@@ -62,7 +62,7 @@ export function meta() {
 // Links 配置 - 用于 canonical URL 等链接标签
 export function links() {
   return [
-    { rel: "canonical", href: SITE_URL },
+    { rel: "canonical", href: PAGE_URL },
   ];
 }
 
@@ -139,7 +139,7 @@ const features = [
   { 
     icon: Download, 
     title: "高清导出", 
-    desc: "支持1x到8x多倍分辨率导出，最高可导出超高清作品。导出格式为PNG，保留透明背景，适合打印和分享。",
+    desc: "支持1x到8x多倍清晰度导出，最高可导出超高清作品。导出格式为PNG，保留透明背景，适合打印和分享。",
     alt: "高清导出功能"
   },
 ];
@@ -155,7 +155,7 @@ const tips = [
 export default function Home() {
   const navigate = useNavigate();
   const [showBackToTop, setShowBackToTop] = useState(false);
-  const { themeMode, toggleTheme } = useTheme();
+  const { themeMode } = useTheme();
   const theme = useMemo(() => getTheme(themeMode), [themeMode]);
 
   // 性能检测：默认不加载，异步检测后如果支持再启用
@@ -234,6 +234,8 @@ export default function Home() {
 
       {/* 内容层 */}
       <div className="relative z-10 min-h-screen">
+        {/* 主题切换组件 */}
+        <ThemeToggle />
 
         {/* 头部导航 */}
         <header className="fixed top-0 left-0 right-0 z-50 px-4 sm:px-6 py-4">
@@ -254,55 +256,6 @@ export default function Home() {
                 图片拼贴工具
               </span>
             </div>
-            {/* 右侧导航 */}
-            <nav
-              className="flex items-center gap-1 sm:gap-2 px-2 sm:px-4 py-2 backdrop-blur-md rounded-full border"
-              style={{
-                backgroundColor: theme.background.card,
-                borderColor: theme.border.default,
-                willChange: 'background-color, border-color',
-              }}
-            >
-              <button
-                onClick={() => navigate("/img_collage")}
-                onTouchEnd={(e) => {
-                  e.preventDefault();
-                  navigate("/img_collage");
-                }}
-                className="px-3 sm:px-4 py-1.5 text-xs sm:text-sm font-medium rounded-full transition-all touch-manipulation"
-                style={{
-                  color: theme.text.primary,
-                }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.backgroundColor = theme.background.cardHover;
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.backgroundColor = 'transparent';
-                }}
-              >
-                开始拼图
-              </button>
-              <button
-                onClick={toggleTheme}
-                onTouchEnd={(e) => {
-                  e.preventDefault();
-                  toggleTheme();
-                }}
-                className="px-3 sm:px-4 py-1.5 text-xs sm:text-sm font-medium rounded-full transition-all flex items-center gap-1 touch-manipulation"
-                style={{
-                  color: theme.text.primary,
-                }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.backgroundColor = theme.background.cardHover;
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.backgroundColor = 'transparent';
-                }}
-                aria-label="切换主题"
-              >
-                {themeMode === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
-              </button>
-            </nav>
           </div>
         </header>
 
@@ -344,10 +297,10 @@ export default function Home() {
             </div>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4 pt-1">
               <Button
-                onClick={() => navigate('/img_collage')}
+                onClick={() => navigate('/')}
                 onTouchEnd={(e) => {
                   e.preventDefault();
-                  navigate('/img_collage');
+                  navigate('/');
                 }}
                 className="w-full sm:w-auto px-8 sm:px-10 py-4 sm:py-5 text-base sm:text-lg rounded-full transition-all font-semibold shadow-lg hover:shadow-xl touch-manipulation"
                 style={{
