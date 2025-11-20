@@ -10,7 +10,6 @@ import {
 
 import type { Route } from "./+types/root"
 import "~/static/css/app.css"
-import GlobalHeader from "~/components/GlobalHeader"
 import BaiduAutoPush from "~/components/BaiduAutoPush"
 import BaiduAnalytics from "~/components/BaiduAnalytics"
 import { ThemeProvider } from "~/contexts/ThemeContext"
@@ -84,18 +83,7 @@ export default function App() {
       width: '100%',
       maxWidth: '100vw'
     }}>
-      <GlobalHeader />
-      <div style={{
-        display: 'flex',
-        flexDirection: 'column',
-        flex: 1,
-        overflow: 'hidden',
-        minHeight: 0,
-        width: '100%',
-        maxWidth: '100vw'
-      }}>
-        <Outlet />
-      </div>
+      <Outlet />
     </div>
   )
 }

@@ -310,6 +310,7 @@ export function useImageSpacing(imageSpacing = 0, autoArrange = false, columns =
     }
 
     // 计算网格布局的总宽度和总高度
+    // 使用完整列数计算总宽度，确保整个网格完全居中
     const totalGridWidth = columnWidths.reduce((sum, w) => sum + w, 0) + (numCols - 1) * spacing
     const totalGridHeight = rowHeights.reduce((sum, h) => sum + h, 0) + (numRows - 1) * spacing
 
@@ -338,11 +339,42 @@ export function useImageSpacing(imageSpacing = 0, autoArrange = false, columns =
       const actualWidth = imageSizes[index].width
       const actualHeight = imageSizes[index].height
 
-      // 计算该图片在网格中的位置（在单元格中居中）
-      const cellLeft = columnStartX[col]
-      const cellTop = rowStartY[row]
-      const cellWidth = columnWidths[col]
-      const cellHeight = rowHeights[row]
+      // 检查是否是最后一行，且最后一行图片数量不足
+      const isLastRow = row === numRows - 1
+      const lastRowItemCount = objects.length % numCols
+      const isIncompleteLastRow = isLastRow && lastRowItemCount > 0 && lastRowItemCount < numCols
+
+      let cellLeft, cellTop, cellWidth, cellHeight
+
+      if (isIncompleteLastRow) {
+        // 最后一行图片数量不足时，让这行在完整列数中居中
+        // 计算最后一行实际使用的总宽度
+        let lastRowWidth = 0
+        for (let c = 0; c < lastRowItemCount; c++) {
+          lastRowWidth += columnWidths[c]
+        }
+        lastRowWidth += (lastRowItemCount - 1) * spacing
+        
+        // 计算最后一行在完整网格中的居中起始位置
+        const lastRowStartX = startX + (totalGridWidth - lastRowWidth) / 2
+        
+        // 计算该列在最后一行中的位置
+        let colOffsetX = 0
+        for (let c = 0; c < col; c++) {
+          colOffsetX += columnWidths[c] + spacing
+        }
+        
+        cellLeft = lastRowStartX + colOffsetX
+        cellTop = rowStartY[row]
+        cellWidth = columnWidths[col]
+        cellHeight = rowHeights[row]
+      } else {
+        // 正常情况：使用标准网格位置
+        cellLeft = columnStartX[col]
+        cellTop = rowStartY[row]
+        cellWidth = columnWidths[col]
+        cellHeight = rowHeights[row]
+      }
 
       // 图片在单元格中居中
       const actualLeft = cellLeft + (cellWidth - actualWidth) / 2

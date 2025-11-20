@@ -94,6 +94,7 @@ export function setupPuzzlePiece({
     top: piece.currentY,
     // 交互控制
     selectable: !previewMode,
+    evented: !previewMode,
     hasControls: !previewMode,
     hasBorders: !previewMode,
     lockMovementX: previewMode,
@@ -103,6 +104,9 @@ export function setupPuzzlePiece({
     lockRotation: false,
     // 可见性 - 确保对象始终可见
     visible: true,
+    // 触摸和指针事件支持
+    hoverCursor: 'move',
+    moveCursor: 'move',
     // 样式
     cornerStyle: "circle",
     cornerColor: "#6366f1",

@@ -52,7 +52,7 @@ export default function ImageThumbnailList({
   }
 
   return (
-    <div className="flex gap-2 overflow-x-auto px-4 py-3 scrollbar-hide">
+    <div className="flex gap-2 overflow-x-auto px-3 py-2 scrollbar-hide" style={{ WebkitOverflowScrolling: 'touch' }}>
       {images.map((img, index) => {
         const isSelected = selectedImageIds.includes(img.id);
         const isDragging = dragIndex.current === index;

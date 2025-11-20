@@ -28,14 +28,14 @@ export default function FloatingActionPanel({
   const isMaxReached = currentImageCount >= maxImages
 
   return (
-    <div className="lg:hidden fixed right-3 top-1/2 -translate-y-1/2 z-50 animate-slide-in-right">
-      <div className="bg-white/98 dark:bg-[#111111]/98 backdrop-blur-md rounded-3xl shadow-[0_8px_32px_rgba(0,0,0,0.12)] dark:shadow-[0_8px_32px_rgba(0,0,0,0.3)] border border-gray-100/50 dark:border-gray-700/50 overflow-hidden flex flex-col transition-colors">
+    <div className="lg:hidden fixed right-2 top-1/2 -translate-y-1/2 z-50 animate-slide-in-right">
+      <div className="flex flex-col gap-2">
         {/* 上传按钮 - 始终显示 */}
         {onImageUpload && fileInputRef && (
-          <label className={`w-16 h-16 flex flex-col items-center justify-center gap-1 transition-all duration-200 active:scale-95 ${
+          <label className={`w-12 h-12 flex items-center justify-center transition-all duration-200 active:scale-95 rounded-full ${
             isMaxReached
               ? 'text-gray-400 dark:text-gray-500 cursor-not-allowed opacity-50'
-              : 'text-blue-500 dark:text-blue-400 hover:text-blue-600 dark:hover:text-blue-300 active:text-blue-700 dark:active:text-blue-200 hover:bg-blue-50/80 dark:hover:bg-blue-900/50 active:bg-blue-100/80 dark:active:bg-blue-800/50 cursor-pointer'
+              : 'text-blue-500 dark:text-blue-400 hover:text-blue-600 dark:hover:text-blue-300 active:text-blue-700 dark:active:text-blue-200 cursor-pointer'
           }`}>
             <input
               type="file"
@@ -46,14 +46,13 @@ export default function FloatingActionPanel({
               ref={fileInputRef}
               disabled={isMaxReached}
             />
-            <div className={`w-10 h-10 rounded-full flex items-center justify-center transition-all duration-200 ${
+            <div className={`w-12 h-12 rounded-full flex items-center justify-center transition-all duration-200 backdrop-blur-sm ${
               isMaxReached
-                ? 'bg-gray-50 dark:bg-gray-800/50'
-                : 'bg-blue-50 dark:bg-blue-900/50 hover:bg-blue-100 dark:hover:bg-blue-800/50 active:scale-90'
+                ? 'bg-gray-50/80 dark:bg-gray-800/50'
+                : 'bg-blue-50/80 dark:bg-blue-900/50 hover:bg-blue-100/80 dark:hover:bg-blue-800/50 active:scale-90'
             }`}>
-              <Plus size={18} strokeWidth={2} />
+              <Plus size={20} strokeWidth={2} />
             </div>
-            <span className="text-[10px] font-medium">上传</span>
           </label>
         )}
         {/* 删除按钮 - 当选中图片时显示 */}
@@ -66,11 +65,11 @@ export default function FloatingActionPanel({
                 onClearSelection && onClearSelection()
               }
             }}
-            className="w-16 h-16 flex flex-col items-center justify-center gap-1 text-red-500 dark:text-red-400 hover:text-red-600 dark:hover:text-red-300 active:text-red-700 dark:active:text-red-200 hover:bg-red-50/80 dark:hover:bg-red-900/50 active:bg-red-100/80 dark:active:bg-red-800/50 transition-all duration-200 active:scale-95"
+            className="w-12 h-12 flex items-center justify-center text-red-500 dark:text-red-400 hover:text-red-600 dark:hover:text-red-300 active:text-red-700 dark:active:text-red-200 transition-all duration-200 active:scale-95 rounded-full"
             title="删除"
           >
-            <div className="w-10 h-10 rounded-full bg-red-50 dark:bg-red-900/50 flex items-center justify-center transition-all duration-200 hover:bg-red-100 dark:hover:bg-red-800/50 active:scale-90">
-              <Trash2 size={18} strokeWidth={2} />
+            <div className="w-12 h-12 rounded-full bg-red-50/80 dark:bg-red-900/50 flex items-center justify-center transition-all duration-200 hover:bg-red-100/80 dark:hover:bg-red-800/50 active:scale-90 backdrop-blur-sm">
+              <Trash2 size={20} strokeWidth={2} />
             </div>
           </button>
         )}

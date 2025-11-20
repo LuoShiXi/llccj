@@ -3,10 +3,8 @@
 import { useState, useRef, useCallback, useMemo, useEffect } from "react"
 import PuzzleCanvas from "./PuzzleCanvas"
 import ImageCropper from "../components/ImageCropper"
-import ImageLibrary from "../components/ImageLibrary"
 import ImageThumbnailList from "../components/ImageThumbnailList"
-import SettingsPanel from "../components/SettingsPanel"
-import { ImageIcon, Settings } from "lucide-react"
+import FloatingToolbar from "../components/FloatingToolbar"
 
 // SEO 配置常量
 const SITE_URL = "https://llccj.cn";
@@ -79,12 +77,6 @@ const ImageCollage = () => {
   const [imageSpacing, setImageSpacing] = useState(0) // 图片间距（0-20），非0时与吸附功能互斥
   const [autoArrange, setAutoArrange] = useState(false) // 自动排列开关
   const [columns, setColumns] = useState(3) // 自动排列时的列数
-  // 默认状态：大屏展开，小屏关闭
-  const [leftPanelOpen, setLeftPanelOpen] = useState(true) // 左侧面板展开状态
-  const [rightPanelOpen, setRightPanelOpen] = useState(true) // 右侧面板展开状态
-  // 移动端底部导航栏状态
-  const [mobileActiveTab, setMobileActiveTab] = useState('') // 'images' | 'settings'
-  const [settingsSheetOpen, setSettingsSheetOpen] = useState(false) // 设置面板打开状态
   const puzzleCanvasRef = useRef(null) // Add ref to access PuzzleCanvas export function
   const fileInputRef = useRef(null) // 文件输入框引用，用于上传图片
   const alertRef = useRef({ shouldShow: false, message: '' }) // 用于避免重复弹窗
@@ -98,26 +90,45 @@ const ImageCollage = () => {
   // 下载方式状态
   const [downloadMode, setDownloadMode] = useState('canvas') // 'canvas' | 'content' - 按画布尺寸或按内容区域
   
+  // 画布比例状态（从PuzzleCanvas中移出，在这里管理）
+  const [aspectRatio, setAspectRatio] = useState("1:1")
+  
+  // 检测是否为移动端
+  const [isMobile, setIsMobile] = useState(false)
+  useEffect(() => {
+    const checkMobile = () => {
+      const mobile = window.innerWidth < 1024
+      setIsMobile(mobile)
+      
+      // 如果切换到移动端，且当前比例不支持，则切换到1:1
+      if (mobile && (aspectRatio === "16:9" || aspectRatio === "4:3")) {
+        setAspectRatio("1:1")
+      }
+    }
+    checkMobile()
+    window.addEventListener('resize', checkMobile)
+    return () => window.removeEventListener('resize', checkMobile)
+  }, [aspectRatio])
+  
+  // 移动端和桌面端使用不同的比例选项
+  const aspectRatioOptions = isMobile 
+    ? [
+        { key: "1:1", label: "1:1 (正方形)" },
+        { key: "9:16", label: "9:16 (竖屏)" },
+      ]
+    : [
+        { key: "1:1", label: "1:1 (正方形)" },
+        { key: "16:9", label: "16:9 (宽屏)" },
+        { key: "4:3", label: "4:3 (标准)" },
+        { key: "9:16", label: "9:16 (竖屏)" },
+      ]
+  
   // 裁剪器状态
   const [cropperState, setCropperState] = useState({
     isOpen: false,
     imageSrc: null,
     imageIndex: null,
   })
-  
-  // 根据屏幕大小初始化面板状态
-  useEffect(() => {
-    const checkScreenSize = () => {
-      const isLargeScreen = window.innerWidth >= 1024 // lg breakpoint
-      setLeftPanelOpen(isLargeScreen)
-      setRightPanelOpen(isLargeScreen)
-    }
-    
-    checkScreenSize()
-    window.addEventListener('resize', checkScreenSize)
-    
-    return () => window.removeEventListener('resize', checkScreenSize)
-  }, [])
   
   // 调试：监控 images 状态变化
   useEffect(() => {
@@ -184,6 +195,10 @@ const ImageCollage = () => {
         }
       }, 0)
       
+      // 自动选中新上传的图片，直接显示到画布上
+      const newImageIds = newImages.map(img => img.id)
+      setSelectedImageIds((prevIds) => [...prevIds, ...newImageIds])
+      
       // 返回更新后的图片数组
       return [...prevImages, ...newImages]
     })
@@ -196,14 +211,6 @@ const ImageCollage = () => {
         alertRef.current = { shouldShow: false, message: '' }
       }
     }, 50)
-    
-    // 上传后自动显示图片库（移动端）
-    if (window.innerWidth < 1024) { // lg breakpoint
-      setMobileActiveTab('images')
-      setLeftPanelOpen(true)
-      setRightPanelOpen(false)
-      setSettingsSheetOpen(false)
-    }
   }, [maxImages])
 
   // 选择图片处理函数
@@ -235,6 +242,36 @@ const ImageCollage = () => {
       handleDeleteImage(image.id, { stopPropagation: () => {} })
     }
   }, [images, handleDeleteImage])
+
+  // 根据 selectedImageId 删除图片（用于移动端操作栏）
+  const handleDeleteImageById = useCallback((imageId) => {
+    const image = images.find((img) => img.id === imageId)
+    if (image) {
+      // 同时从选中列表中移除
+      setSelectedImageIds((prevIds) => prevIds.filter((id) => id !== image.id))
+      // 删除图片
+      handleDeleteImage(image.id, { stopPropagation: () => {} })
+    }
+  }, [images, handleDeleteImage])
+
+  // 获取当前选中的图片ID（从 PuzzleCanvas ref）
+  const [selectedImageIdFromCanvas, setSelectedImageIdFromCanvas] = useState(null)
+  
+  // 定期检查 selectedImageId 变化（因为 ref 的变化不会触发重新渲染）
+  useEffect(() => {
+    const checkSelectedImageId = () => {
+      const currentId = puzzleCanvasRef.current?.selectedImageId || null
+      setSelectedImageIdFromCanvas(prev => {
+        // 只有当值真正变化时才更新，避免不必要的重新渲染
+        return currentId !== prev ? currentId : prev
+      })
+    }
+    
+    const interval = setInterval(checkSelectedImageId, 200)
+    checkSelectedImageId() // 立即检查一次
+    
+    return () => clearInterval(interval)
+  }, [])
 
   // 图片重新排序处理函数
   const handleImageReorder = useCallback((fromIndex, toIndex) => {
@@ -397,26 +434,97 @@ const ImageCollage = () => {
           __html: JSON.stringify(structuredData)
         }}
       />
-      <div className="w-full h-full bg-white dark:bg-[#0a0a0a] p-0 sm:p-4 lg:p-6 relative transition-colors flex flex-col overflow-hidden">
+      <div className="w-full h-full bg-white dark:bg-[#0a0a0a] p-0 relative transition-colors flex flex-col overflow-hidden">
       {/* SEO: H1 标题 - 对屏幕阅读器可见，视觉上隐藏 */}
       <h1 className="sr-only">{TITLE_CN}</h1>
-      {/* 桌面端布局：grid */}
-      <div className="hidden lg:grid lg:grid-cols-[auto_1fr_auto] gap-4 flex-1 min-h-0">
-        {/* 左边操作面板 */}
-        <ImageLibrary
-          images={images}
-          selectedImageIds={selectedImageIds}
-          maxImages={maxImages}
-          isOpen={leftPanelOpen}
-          onClose={() => setLeftPanelOpen(false)}
-          onImageSelect={handleImageSelect}
-          onImageUpload={handleImageUpload}
-          onDeleteImage={handleDeleteImage}
-          onImageReorder={handleImageReorder}
-          mobileActiveTab={mobileActiveTab}
-        />
-
-        {/* 中间画布 */}
+      {/* 桌面端布局：flex-col */}
+      <div className="hidden lg:flex flex-1 min-h-0 flex-col overflow-hidden relative">
+        {/* 画布区域 */}
+        <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
+          {/* 悬浮操作栏 */}
+          <FloatingToolbar
+            backgroundColor={backgroundColor}
+            backgroundImage={backgroundImage}
+            backgroundImageScale={backgroundImageScale}
+            backgroundImageOpacity={backgroundImageOpacity}
+            onBackgroundColorChange={setBackgroundColor}
+            onBackgroundImageChange={setBackgroundImage}
+            onBackgroundImageScaleChange={setBackgroundImageScale}
+            onBackgroundImageOpacityChange={setBackgroundImageOpacity}
+            magneticSnapEnabled={magneticSnapEnabled}
+            magneticSnapDistance={magneticSnapDistance}
+            onMagneticSnapToggle={() => setMagneticSnapEnabled(!magneticSnapEnabled)}
+            onMagneticSnapDistanceChange={setMagneticSnapDistance}
+            imageSpacing={imageSpacing}
+            onImageSpacingChange={setImageSpacing}
+            autoArrange={autoArrange}
+            onAutoArrangeChange={setAutoArrange}
+            columns={columns}
+            onColumnsChange={setColumns}
+            exportResolution={exportResolution}
+            onExportResolutionChange={setExportResolution}
+            downloadMode={downloadMode}
+            onDownloadModeChange={setDownloadMode}
+            onImageUpload={handleImageUpload}
+            fileInputRef={fileInputRef}
+            currentImageCount={images.length}
+            maxImages={maxImages}
+            aspectRatio={aspectRatio}
+            onAspectRatioChange={setAspectRatio}
+            aspectRatioOptions={aspectRatioOptions}
+          />
+          
+          {/* 画布 */}
+          <PuzzleCanvas
+            ref={puzzleCanvasRef}
+            images={selectedImageUrls}
+            onImageDoubleClick={handleCanvasImageDoubleClick}
+            maxImages={maxImages}
+            totalImageCount={images.length}
+            previewMode={false}
+            magneticSnapEnabled={magneticSnapEnabled}
+            magneticSnapDistance={magneticSnapDistance}
+            imageSpacing={imageSpacing}
+            autoArrange={autoArrange}
+            columns={columns}
+            backgroundColor={backgroundColor}
+            backgroundImage={backgroundImage}
+            backgroundImageScale={backgroundImageScale}
+            backgroundImageOpacity={backgroundImageOpacity}
+            onDownload={downloadImage}
+            selectedImageUrls={selectedImageUrls}
+            onDeleteImage={handleDeleteImageByUrl}
+            onImageUpload={handleImageUpload}
+            fileInputRef={fileInputRef}
+            exportResolution={exportResolution}
+            onExportResolutionChange={setExportResolution}
+            downloadMode={downloadMode}
+            aspectRatio={aspectRatio}
+            onAspectRatioChange={setAspectRatio}
+            aspectRatioOptions={aspectRatioOptions}
+          />
+        </div>
+        
+        {/* 图片库 - 悬浮显示在画布下方 */}
+        {images.length > 0 && (
+          <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-[80] max-w-[calc(100vw-4rem)]">
+            <div className="bg-white/95 dark:bg-[#111111]/95 backdrop-blur-md rounded-2xl shadow-2xl border border-gray-200/50 dark:border-gray-700/50 overflow-hidden">
+              <div className="p-3">
+                <ImageThumbnailList
+                  images={images}
+                  selectedImageIds={selectedImageIds}
+                  onImageSelect={handleImageSelect}
+                  onImageReorder={handleImageReorder}
+                />
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+      
+      {/* 移动端布局：flex-col */}
+      <div className="lg:hidden flex-1 min-h-0 flex flex-col overflow-hidden relative">
+        {/* 画布区域 */}
         <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
           <PuzzleCanvas
             ref={puzzleCanvasRef}
@@ -442,213 +550,68 @@ const ImageCollage = () => {
             exportResolution={exportResolution}
             onExportResolutionChange={setExportResolution}
             downloadMode={downloadMode}
-          />
-        </div>
-
-        {/* 右边操作面板 */}
-        <SettingsPanel
-          isOpen={rightPanelOpen}
-          onClose={() => setRightPanelOpen(false)}
-          magneticSnapEnabled={magneticSnapEnabled}
-          magneticSnapDistance={magneticSnapDistance}
-          onMagneticSnapToggle={() => setMagneticSnapEnabled(!magneticSnapEnabled)}
-          onMagneticSnapDistanceChange={setMagneticSnapDistance}
-          imageSpacing={imageSpacing}
-          onImageSpacingChange={setImageSpacing}
-          autoArrange={autoArrange}
-          onAutoArrangeChange={setAutoArrange}
-          columns={columns}
-          onColumnsChange={setColumns}
-          backgroundColor={backgroundColor}
-          backgroundImage={backgroundImage}
-          backgroundImageScale={backgroundImageScale}
-          backgroundImageOpacity={backgroundImageOpacity}
-          onBackgroundColorChange={setBackgroundColor}
-          onBackgroundImageChange={setBackgroundImage}
-          onBackgroundImageScaleChange={setBackgroundImageScale}
-          onBackgroundImageOpacityChange={setBackgroundImageOpacity}
-          exportResolution={exportResolution}
-          onExportResolutionChange={setExportResolution}
-          downloadMode={downloadMode}
-          onDownloadModeChange={setDownloadMode}
-          mobileActiveTab={mobileActiveTab}
-          isSheetOpen={settingsSheetOpen}
-          onSheetOpenChange={(open) => {
-            setSettingsSheetOpen(open)
-            if (!open) {
-              setMobileActiveTab('')
-              setRightPanelOpen(false)
-            }
-          }}
-        />
-      </div>
-      
-      {/* 移动端布局：flex-col */}
-      <div className="lg:hidden flex-1 min-h-0 flex flex-col overflow-hidden">
-        {/* 画布区域 */}
-        <div className="flex-1 min-h-0 flex flex-col overflow-hidden relative">
-          <PuzzleCanvas
-            ref={puzzleCanvasRef}
-            images={selectedImageUrls}
-            onImageDoubleClick={handleCanvasImageDoubleClick}
-            maxImages={maxImages}
-            totalImageCount={images.length}
-            previewMode={false}
-            magneticSnapEnabled={magneticSnapEnabled}
-            magneticSnapDistance={magneticSnapDistance}
-            imageSpacing={imageSpacing}
-            autoArrange={autoArrange}
-            columns={columns}
-            backgroundColor={backgroundColor}
-            backgroundImage={backgroundImage}
-            backgroundImageScale={backgroundImageScale}
-            backgroundImageOpacity={backgroundImageOpacity}
-            onDownload={downloadImage}
-            selectedImageUrls={selectedImageUrls}
-            onDeleteImage={handleDeleteImageByUrl}
-            onImageUpload={handleImageUpload}
-            fileInputRef={fileInputRef}
-            exportResolution={exportResolution}
-            onExportResolutionChange={setExportResolution}
-            downloadMode={downloadMode}
+            aspectRatio={aspectRatio}
+            onAspectRatioChange={setAspectRatio}
+            aspectRatioOptions={aspectRatioOptions}
           />
         </div>
         
-        {/* 图片库紧挨着画布底部 */}
-        {mobileActiveTab === 'images' && (
-          <div className="bg-white dark:bg-[#111111] shadow-lg border-t border-gray-200 dark:border-gray-700 flex-shrink-0 max-h-[40vh] flex flex-col overflow-hidden">
-            {/* 标题栏 */}
-            <div className="flex items-center justify-center p-2 bg-gray-50 dark:bg-[#1f1f1f] flex-shrink-0">
-              <span className="text-xs font-semibold text-gray-800 dark:text-gray-200">
-                图片库 ({images.length}/{maxImages})
-              </span>
-            </div>
-            {/* 缩略图列表 */}
-            <div className="flex-1 min-h-0 overflow-y-auto">
-              <ImageThumbnailList
-                images={images}
-                selectedImageIds={selectedImageIds}
-                onImageSelect={handleImageSelect}
-                onImageReorder={handleImageReorder}
-              />
+        {/* 图片库 - 悬浮显示在画布下方 */}
+        {images.length > 0 && (
+          <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-[80] max-w-[calc(100vw-4rem)] mb-24">
+            <div className="bg-white/95 dark:bg-[#111111]/95 backdrop-blur-md rounded-2xl shadow-2xl border border-gray-200/50 dark:border-gray-700/50 overflow-hidden">
+              <div className="p-2">
+                <ImageThumbnailList
+                  images={images}
+                  selectedImageIds={selectedImageIds}
+                  onImageSelect={handleImageSelect}
+                  onImageReorder={handleImageReorder}
+                />
+              </div>
             </div>
           </div>
         )}
         
-        {/* 移动端：浮动圆形按钮组 - 放在图片库下方或画布下方 */}
-        <div className="flex items-center justify-center gap-3 p-2 sm:p-3 flex-shrink-0 relative z-[55]">
-          <button
-            onClick={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              if (mobileActiveTab === 'images') {
-                setMobileActiveTab('')
-                setLeftPanelOpen(false)
-              } else {
-                setMobileActiveTab('images')
-                setLeftPanelOpen(true)
-                setRightPanelOpen(false)
-                setSettingsSheetOpen(false)
+        {/* 移动端：悬浮操作栏 - 已在 FloatingToolbar 内部处理 */}
+        <FloatingToolbar
+            backgroundColor={backgroundColor}
+            backgroundImage={backgroundImage}
+            backgroundImageScale={backgroundImageScale}
+            backgroundImageOpacity={backgroundImageOpacity}
+            onBackgroundColorChange={setBackgroundColor}
+            onBackgroundImageChange={setBackgroundImage}
+            onBackgroundImageScaleChange={setBackgroundImageScale}
+            onBackgroundImageOpacityChange={setBackgroundImageOpacity}
+            magneticSnapEnabled={magneticSnapEnabled}
+            magneticSnapDistance={magneticSnapDistance}
+            onMagneticSnapToggle={() => setMagneticSnapEnabled(!magneticSnapEnabled)}
+            onMagneticSnapDistanceChange={setMagneticSnapDistance}
+            imageSpacing={imageSpacing}
+            onImageSpacingChange={setImageSpacing}
+            autoArrange={autoArrange}
+            onAutoArrangeChange={setAutoArrange}
+            columns={columns}
+            onColumnsChange={setColumns}
+            exportResolution={exportResolution}
+            onExportResolutionChange={setExportResolution}
+            downloadMode={downloadMode}
+            onDownloadModeChange={setDownloadMode}
+            onImageUpload={handleImageUpload}
+            fileInputRef={fileInputRef}
+            onDeleteImage={handleDeleteImageById}
+            selectedImageId={selectedImageIdFromCanvas}
+            currentImageCount={images.length}
+            maxImages={maxImages}
+            onClearSelection={() => {
+              if (puzzleCanvasRef.current?.clearSelection) {
+                puzzleCanvasRef.current.clearSelection()
               }
             }}
-            onTouchEnd={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              if (mobileActiveTab === 'images') {
-                setMobileActiveTab('')
-                setLeftPanelOpen(false)
-              } else {
-                setMobileActiveTab('images')
-                setLeftPanelOpen(true)
-                setRightPanelOpen(false)
-                setSettingsSheetOpen(false)
-              }
-            }}
-            className={`w-14 h-14 rounded-full shadow-xl flex items-center justify-center transition-all duration-200 active:scale-95 touch-manipulation ${
-              mobileActiveTab === 'images'
-                ? 'bg-blue-500 text-white'
-                : 'bg-white dark:bg-[#111111] text-gray-600 dark:text-gray-300 border-2 border-gray-200 dark:border-gray-700'
-            }`}
-            title="图片库"
-          >
-            <ImageIcon size={24} />
-          </button>
-          <button
-            onClick={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              if (mobileActiveTab === 'settings') {
-                setMobileActiveTab('')
-                setRightPanelOpen(false)
-                setSettingsSheetOpen(false)
-              } else {
-                setMobileActiveTab('settings')
-                setLeftPanelOpen(false)
-                setRightPanelOpen(true)
-                setSettingsSheetOpen(true)
-              }
-            }}
-            onTouchEnd={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              if (mobileActiveTab === 'settings') {
-                setMobileActiveTab('')
-                setRightPanelOpen(false)
-                setSettingsSheetOpen(false)
-              } else {
-                setMobileActiveTab('settings')
-                setLeftPanelOpen(false)
-                setRightPanelOpen(true)
-                setSettingsSheetOpen(true)
-              }
-            }}
-            className={`w-14 h-14 rounded-full shadow-xl flex items-center justify-center transition-all duration-200 active:scale-95 touch-manipulation ${
-              mobileActiveTab === 'settings'
-                ? 'bg-emerald-500 text-white'
-                : 'bg-white dark:bg-[#111111] text-gray-600 dark:text-gray-300 border-2 border-gray-200 dark:border-gray-700'
-            }`}
-            title="设置"
-          >
-            <Settings size={24} />
-          </button>
+            aspectRatio={aspectRatio}
+            onAspectRatioChange={setAspectRatio}
+            aspectRatioOptions={aspectRatioOptions}
+          />
         </div>
-        
-        {/* 移动端：设置面板（用于显示 MobileBottomSheet） */}
-        <SettingsPanel
-          isOpen={false}
-          onClose={() => {}}
-          magneticSnapEnabled={magneticSnapEnabled}
-          magneticSnapDistance={magneticSnapDistance}
-          onMagneticSnapToggle={() => setMagneticSnapEnabled(!magneticSnapEnabled)}
-          onMagneticSnapDistanceChange={setMagneticSnapDistance}
-          imageSpacing={imageSpacing}
-          onImageSpacingChange={setImageSpacing}
-          autoArrange={autoArrange}
-          onAutoArrangeChange={setAutoArrange}
-          columns={columns}
-          onColumnsChange={setColumns}
-          backgroundColor={backgroundColor}
-          backgroundImage={backgroundImage}
-          backgroundImageScale={backgroundImageScale}
-          backgroundImageOpacity={backgroundImageOpacity}
-          onBackgroundColorChange={setBackgroundColor}
-          onBackgroundImageChange={setBackgroundImage}
-          onBackgroundImageScaleChange={setBackgroundImageScale}
-          onBackgroundImageOpacityChange={setBackgroundImageOpacity}
-          exportResolution={exportResolution}
-          onExportResolutionChange={setExportResolution}
-          downloadMode={downloadMode}
-          onDownloadModeChange={setDownloadMode}
-          mobileActiveTab={mobileActiveTab}
-          isSheetOpen={settingsSheetOpen}
-          onSheetOpenChange={(open) => {
-            setSettingsSheetOpen(open)
-            if (!open) {
-              setMobileActiveTab('')
-              setRightPanelOpen(false)
-            }
-          }}
-        />
       </div>
 
       {/* 图片裁剪组件 */}
@@ -658,7 +621,6 @@ const ImageCollage = () => {
         onClose={handleCloseCropper}
         onCropComplete={handleCropComplete}
       />
-      </div>
     </>
   )
 }

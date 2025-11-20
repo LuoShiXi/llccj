@@ -99,6 +99,9 @@ export function useCanvas({
       // 提高性能同时保持质量
       fireRightClick: true,
       stopContextMenu: false,
+      // 移动端触摸事件支持
+      allowTouchScrolling: false,
+      enablePointerEvents: true,
     })
 
     fabricCanvasRef.current = canvas
@@ -304,9 +307,12 @@ export function useCanvas({
     // 监听画布选中对象的事件
     const handleSelectionCreated = () => {
       const activeObject = canvas.getActiveObject()
+      console.log('[useCanvas] Selection created:', activeObject)
       if (activeObject) {
         const pieceData = activeObject.get("pieceData")
+        console.log('[useCanvas] Piece data:', pieceData)
         if (pieceData && pieceData.imageId) {
+          console.log('[useCanvas] Setting selected image ID:', pieceData.imageId)
           setSelectedImageId(pieceData.imageId)
         }
       }
@@ -314,17 +320,21 @@ export function useCanvas({
 
     const handleSelectionUpdated = () => {
       const activeObject = canvas.getActiveObject()
+      console.log('[useCanvas] Selection updated:', activeObject)
       if (activeObject) {
         const pieceData = activeObject.get("pieceData")
         if (pieceData && pieceData.imageId) {
+          console.log('[useCanvas] Setting selected image ID:', pieceData.imageId)
           setSelectedImageId(pieceData.imageId)
         }
       } else {
+        console.log('[useCanvas] Clearing selected image ID')
         setSelectedImageId(null)
       }
     }
 
     const handleSelectionCleared = () => {
+      console.log('[useCanvas] Selection cleared')
       setSelectedImageId(null)
     }
 

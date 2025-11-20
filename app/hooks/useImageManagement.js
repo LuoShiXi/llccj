@@ -137,7 +137,6 @@ export function useImageManagement({
     const toAdd = newImageIds.filter(id => !currentImageIds.includes(id))
 
     // 更新所有现有图片的 sortIndex
-    // 注意：不在这里调整层级，避免在用户操作时触发导致图片消失
     currentImageIds.forEach(imageId => {
       const piece = allPieces.find(p => p.imageId === imageId)
       if (piece) {
@@ -151,6 +150,42 @@ export function useImageManagement({
         }
       }
     })
+
+    // 如果只是顺序改变了（URL 列表相同但顺序不同，且没有添加或删除），需要重新调整层级
+    // 检查是否只是顺序改变：URL 集合相同但顺序不同
+    const prevUrlsSet = new Set(prevUrls)
+    const currentUrlsSet = new Set(imageUrls)
+    const isOnlyOrderChanged = 
+      urlsChanged && 
+      toRemove.length === 0 && 
+      toAdd.length === 0 && 
+      imageUrls.length > 0 &&
+      prevUrls.length === imageUrls.length &&
+      prevUrlsSet.size === currentUrlsSet.size &&
+      [...prevUrlsSet].every(url => currentUrlsSet.has(url))
+    
+    if (isOnlyOrderChanged) {
+      // 按照新的顺序调整所有对象的层级：索引越小的图片，显示层级越高（显示在前面）
+      // 按照新顺序对所有对象进行排序
+      const sortedObjects = imageUrls
+        .map(url => {
+          const loadedImg = loadedImagesRef.current[url]
+          return loadedImg?.fabricObject || null
+        })
+        .filter(obj => obj !== null)
+      
+      // 按照新顺序调整层级：从后往前，依次将对象移到前面
+      // 这样索引小的对象会在前面（上层）
+      // 注意：在 Fabric.js 中，应该使用 canvas.bringObjectToFront(obj) 或 obj.bringToFront()
+      sortedObjects.forEach((obj) => {
+        if (obj && canvas.getObjects().includes(obj)) {
+          canvas.bringObjectToFront(obj)
+        }
+      })
+      
+      // 渲染画布以反映层级变化
+      canvas.renderAll()
+    }
 
     // 如果没有新图片需要添加，直接返回
     if (toAdd.length === 0) {

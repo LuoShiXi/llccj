@@ -1,7 +1,7 @@
 "use client"
 
 // 导入必要的 React 钩子、UI 组件和图标
-import React, { useState, useRef, useEffect, useCallback, useImperativeHandle } from "react"
+import React, { useState, useRef, useEffect, useCallback, useImperativeHandle, useMemo } from "react"
 import { useTheme } from "../contexts/ThemeContext"
 
 // 导入自定义 Hooks
@@ -17,9 +17,10 @@ import { useCanvas } from "../hooks/useCanvas"
 // 导入工具函数
 import { exportHighResImage } from "../utils/canvasUtils"
 
+// 导入图标
+import { Download } from "lucide-react"
+
 // 导入子组件
-import CanvasToolbar from "../components/CanvasToolbar"
-import FloatingActionPanel from "../components/FloatingActionPanel"
 import CanvasTip from "../components/CanvasTip"
 
 /**
@@ -51,7 +52,7 @@ function PuzzleCanvas({
   images = [],
   onImageDoubleClick,
   maxImages = 20,
-  totalImageCount = 0,
+  totalImageCount: _totalImageCount = 0,
   previewMode = false,
   magneticSnapEnabled = true,
   magneticSnapDistance = 10,
@@ -63,13 +64,15 @@ function PuzzleCanvas({
   backgroundImageScale = 1.0,
   backgroundImageOpacity = 1.0,
   onDownload,
-  selectedImageUrls = [],
-  onDeleteImage,
-  onImageUpload,
-  fileInputRef,
+  onDeleteImage: _onDeleteImage,
+  onImageUpload: _onImageUpload,
+  fileInputRef: _fileInputRef,
   exportResolution = 4,
   onExportResolutionChange,
   downloadMode = 'canvas',
+  aspectRatio = "1:1",
+  onAspectRatioChange: _onAspectRatioChange,
+  aspectRatioOptions: _aspectRatioOptions = [],
 }, ref) {
   // canvas DOM 元素的引用
   const canvasRef = useRef(null)
@@ -91,7 +94,19 @@ function PuzzleCanvas({
   const { themeMode } = useTheme()
 
   // 使用自定义 Hooks
-  const { aspectRatio, setAspectRatio, getCanvasSize, aspectRatioOptions } = useCanvasSize(maxImages)
+  // aspectRatio 和 aspectRatioOptions 现在从 props 传入
+  const { getCanvasSize: getCanvasSizeOriginal } = useCanvasSize(maxImages)
+  
+  // 使用 props 中的 aspectRatio，如果没有则使用默认值
+  const currentAspectRatio = aspectRatio || "1:1"
+  
+  // 包装 getCanvasSize，确保使用当前的 aspectRatio prop
+  const getCanvasSize = useMemo(() => {
+    return (ratio) => {
+      return getCanvasSizeOriginal(ratio || aspectRatio)
+    }
+  }, [getCanvasSizeOriginal, aspectRatio])
+  
   const { scale, setScale, calculateScale } = useAutoScale(getCanvasSize)
   const { calculateMagneticSnap, magneticSnapParamsRef } = useMagneticSnap(magneticSnapEnabled, magneticSnapDistance)
   const { imageSpacingRef, applySpacingConstraint, arrangeImagesInGrid } = useImageSpacing(imageSpacing, autoArrange, columns)
@@ -102,77 +117,111 @@ function PuzzleCanvas({
     positionedPiecesRef,
   })
 
-  // 处理画布比例变化
-  const handleAspectRatioChange = useCallback((newRatio) => {
-    if (newRatio !== aspectRatio) {
-      const canvas = fabricCanvasRef.current
-      if (canvas) {
-        // 计算所有图片的边界框（找出最小和最大坐标）
-        let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity
-
-        canvas.getObjects().forEach((obj) => {
-          const pieceData = obj.get("pieceData")
-          if (pieceData) {
-            const bounds = obj.getBoundingRect()
-            minX = Math.min(minX, bounds.left)
-            minY = Math.min(minY, bounds.top)
-            maxX = Math.max(maxX, bounds.left + bounds.width)
-            maxY = Math.max(maxY, bounds.top + bounds.height)
-          }
-        })
-
-        // 计算图片组的中心点
-        const groupCenterX = (minX + maxX) / 2
-        const groupCenterY = (minY + maxY) / 2
-
-        // 保存所有图片相对于组中心的偏移量
-        canvas.getObjects().forEach((obj) => {
-          const pieceData = obj.get("pieceData")
-          if (pieceData) {
-            const offsetX = obj.left - groupCenterX
-            const offsetY = obj.top - groupCenterY
-
-            positionedPiecesRef.current[pieceData.imageId] = {
-              offsetX: offsetX,
-              offsetY: offsetY,
-              scaleX: obj.scaleX,
-              scaleY: obj.scaleY,
-              angle: obj.angle || 0,
-            }
-          }
-        })
-
-        // 清除画布（但保留了位置引用）
-        canvas.clear()
-        loadedImagesRef.current = {}
-
-        // 更新画布尺寸（使用新比例计算）
-        const newSize = getCanvasSize(newRatio)
-        canvas.setWidth(newSize.width)
-        canvas.setHeight(newSize.height)
-
-        // 更新比例状态
-        setAspectRatio(newRatio)
-        setScale(1)
-        canvas.renderAll()
-
-        // 延迟触发图片重新加载，确保画布尺寸已更新
-        setTimeout(() => {
-          setForceReloadImages(prev => prev + 1)
-        }, 10)
-      } else {
-        setAspectRatio(newRatio)
-        setScale(1)
-      }
+  // 保存上一次的 aspectRatio，用于检测变化
+  const prevAspectRatioRef = useRef(aspectRatio)
+  
+  // 处理画布比例变化 - 当 aspectRatio prop 变化时触发
+  useEffect(() => {
+    if (!aspectRatio) return
+    
+    // 如果比例没有变化，不执行
+    if (prevAspectRatioRef.current === aspectRatio) return
+    
+    const canvas = fabricCanvasRef.current
+    if (!canvas) {
+      // 即使没有初始化，也要更新比例引用
+      prevAspectRatioRef.current = aspectRatio
+      return
     }
-  }, [aspectRatio, getCanvasSize, setAspectRatio, setScale])
+    
+    // 如果没有图片，只更新画布尺寸
+    if (canvas.getObjects().length === 0) {
+      const newSize = getCanvasSize(aspectRatio)
+      canvas.setWidth(newSize.width)
+      canvas.setHeight(newSize.height)
+      setScale(1)
+      canvas.renderAll()
+      prevAspectRatioRef.current = aspectRatio
+      
+      // 触发重新计算缩放
+      setTimeout(() => {
+        const newScale = calculateScale()
+        setScale(newScale)
+      }, 100)
+      return
+    }
+    
+    // 计算所有图片的边界框（找出最小和最大坐标）
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity
+
+    canvas.getObjects().forEach((obj) => {
+      const pieceData = obj.get("pieceData")
+      if (pieceData) {
+        const bounds = obj.getBoundingRect()
+        minX = Math.min(minX, bounds.left)
+        minY = Math.min(minY, bounds.top)
+        maxX = Math.max(maxX, bounds.left + bounds.width)
+        maxY = Math.max(maxY, bounds.top + bounds.height)
+      }
+    })
+
+    // 计算图片组的中心点
+    const groupCenterX = (minX + maxX) / 2
+    const groupCenterY = (minY + maxY) / 2
+
+    // 保存所有图片相对于组中心的偏移量
+    canvas.getObjects().forEach((obj) => {
+      const pieceData = obj.get("pieceData")
+      if (pieceData) {
+        const offsetX = obj.left - groupCenterX
+        const offsetY = obj.top - groupCenterY
+
+        positionedPiecesRef.current[pieceData.imageId] = {
+          offsetX: offsetX,
+          offsetY: offsetY,
+          scaleX: obj.scaleX,
+          scaleY: obj.scaleY,
+          angle: obj.angle || 0,
+        }
+      }
+    })
+
+    // 清除画布（但保留了位置引用）
+    canvas.clear()
+    loadedImagesRef.current = {}
+
+    // 更新画布尺寸（使用新比例计算）
+    const newSize = getCanvasSize(aspectRatio)
+    canvas.setWidth(newSize.width)
+    canvas.setHeight(newSize.height)
+
+    setScale(1)
+    canvas.renderAll()
+
+    // 更新比例引用
+    prevAspectRatioRef.current = aspectRatio
+    
+    // 延迟触发图片重新加载，确保画布尺寸已更新
+    setTimeout(() => {
+      setForceReloadImages(prev => prev + 1)
+      // 重新计算缩放比例
+      const newScale = calculateScale()
+      setScale(newScale)
+      
+      // 确保画布容器居中显示
+      const canvasContainer = document.querySelector('.puzzle-canvas-container')
+      if (canvasContainer) {
+        canvasContainer.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' })
+      }
+    }, 10)
+  }, [aspectRatio, getCanvasSize, setScale, calculateScale])
 
   // 当 scale 或画布尺寸变化时，更新 canvas 的显示尺寸
   useEffect(() => {
     const canvas = fabricCanvasRef.current
     if (!canvas || !canvasRef.current) return
 
-    const canvasSize = getCanvasSize()
+    const canvasSize = getCanvasSize(aspectRatio)
     const containerWidth = canvasSize.width * scale
     const containerHeight = canvasSize.height * scale
 
@@ -226,7 +275,7 @@ function PuzzleCanvas({
     backgroundColor,
     backgroundImageScale,
     backgroundImageOpacity,
-    aspectRatio,
+    aspectRatio: currentAspectRatio,
   })
   // 同步 backgroundImageRef
   useEffect(() => {
@@ -302,38 +351,68 @@ function PuzzleCanvas({
     () => ({
       exportHighResImage: exportHighResImageCallback,
       updateImage,
+      selectedImageId,
+      clearSelection: handleClearSelection,
     }),
-    [exportHighResImageCallback, updateImage],
+    [exportHighResImageCallback, updateImage, selectedImageId, handleClearSelection],
   )
 
   // 渲染拼图画布组件
   return (
     <div className="w-full h-full flex flex-col overflow-hidden">
       {/* 画布工具栏 */}
-      <CanvasToolbar
-        aspectRatio={aspectRatio}
-        onAspectRatioChange={handleAspectRatioChange}
-        aspectRatioOptions={aspectRatioOptions}
-        previewMode={previewMode}
-        showDownload={selectedImageUrls.length > 0}
-        exportResolution={exportResolution}
-        onExportResolutionChange={onExportResolutionChange}
-        onDownload={handleDownload}
-      />
+      {!previewMode && images.length > 0 && (
+        <div className="flex items-center justify-between px-2 sm:px-3 py-2.5 border-b border-gray-200/50 dark:border-gray-700/50 bg-white/50 dark:bg-[#0a0a0a]/50 backdrop-blur-sm gap-2 transition-colors">
+          <div className="flex-1"></div>
+          <div className="flex items-center gap-2 flex-wrap">
+            {/* 分辨率选择器 */}
+            {onExportResolutionChange && (
+              <select
+                value={exportResolution}
+                onChange={(e) => onExportResolutionChange(Number(e.target.value))}
+                className="px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-[#111111] text-gray-900 dark:text-gray-100 hover:border-green-400 dark:hover:border-green-500 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-green-500 transition-all flex-shrink-0 shadow-sm hover:shadow-md"
+                title="选择导出分辨率"
+              >
+                <option value={1}>标准 (1x)</option>
+                <option value={2}>高清 (2x)</option>
+                <option value={4}>超高清 (4x)</option>
+                <option value={6}>极高清 (6x)</option>
+                <option value={8}>打印级 (8x)</option>
+              </select>
+            )}
+            {/* 下载按钮 */}
+            {onDownload && (
+              <button
+                onClick={handleDownload}
+                className="bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white shadow-md hover:shadow-xl transition-all duration-200 flex items-center justify-center gap-2 py-2 px-3 sm:px-4 text-xs sm:text-sm font-semibold rounded-lg flex-shrink-0 transform hover:scale-105 active:scale-95"
+              >
+                <Download size={16} className="flex-shrink-0" />
+                <span className="hidden sm:inline">下载高清作品</span>
+                <span className="sm:hidden">下载</span>
+              </button>
+            )}
+          </div>
+        </div>
+      )}
       {/* 支持缩放的画布容器 - 全屏显示，确保严格按比例缩放 */}
-      <div className="flex-1 flex items-center justify-center overflow-hidden bg-gray-50 dark:bg-[#0a0a0a] relative transition-colors">
+      <div className="flex-1 flex items-center justify-center overflow-hidden bg-gradient-to-br from-gray-50 via-gray-100 to-gray-50 dark:from-[#0a0a0a] dark:via-[#111111] dark:to-[#0a0a0a] relative transition-colors pb-20 lg:pb-24 lg:pt-20" style={{ zIndex: 10 }}>
         <div
-          className="puzzle-canvas-container overflow-hidden flex items-center justify-center shadow-lg border border-gray-200 dark:border-gray-700 transition-colors"
+          className="puzzle-canvas-container overflow-hidden flex items-center justify-center shadow-2xl border-2 border-gray-300 dark:border-gray-600 transition-all"
           style={{
             width: getCanvasSize().width * scale,
             height: getCanvasSize().height * scale,
-            maxWidth: '100%',
-            maxHeight: '100%',
+            maxWidth: 'calc(100vw - 2rem)',
+            maxHeight: 'calc(100vh - 8rem)',
             position: "relative",
             transformOrigin: "center",
-            transition: "width 0.3s ease, height 0.3s ease, background-color 0.3s ease, border-color 0.3s ease",
-            borderRadius: "2px",
+            transition: "width 0.3s ease, height 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease",
+            borderRadius: "12px",
             boxSizing: "border-box",
+            margin: "auto",
+            boxShadow: "0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)",
+            zIndex: 20,
+            pointerEvents: "auto",
+            touchAction: "none",
           }}
         >
           {/* 网格背景层 - 响应主题变化 */}
@@ -362,22 +441,15 @@ function PuzzleCanvas({
               width: "100%",
               height: "100%",
               display: "block",
+              position: "relative",
+              zIndex: 30,
+              pointerEvents: "auto",
+              touchAction: "none",
             }}
           />
+          {/* 浮动提示信息 - 放在画布容器底部 */}
+          <CanvasTip show={showTip} onClose={() => setShowTip(false)} previewMode={previewMode} />
         </div>
-        {/* 浮动提示信息 */}
-        <CanvasTip show={showTip} onClose={() => setShowTip(false)} previewMode={previewMode} />
-        {/* 移动端：右侧浮动操作面板 */}
-        <FloatingActionPanel
-          previewMode={previewMode}
-          selectedImageId={selectedImageId}
-          onImageUpload={onImageUpload}
-          fileInputRef={fileInputRef}
-          onDeleteImage={onDeleteImage}
-          onClearSelection={handleClearSelection}
-          currentImageCount={totalImageCount}
-          maxImages={maxImages}
-        />
       </div>
     </div>
   )
