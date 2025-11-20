@@ -1,11 +1,21 @@
-"use client"
+import { createContext, useContext, useState, useEffect, useLayoutEffect, type ReactNode } from "react"
 
-import { createContext, useContext, useState, useEffect, useLayoutEffect } from "react"
+type ThemeMode = 'light' | 'dark'
 
-const ThemeContext = createContext(null)
+interface ThemeContextType {
+  themeMode: ThemeMode
+  setThemeMode: (mode: ThemeMode) => void
+  toggleTheme: () => void
+}
 
-export function ThemeProvider({ children }) {
-  const [themeMode, setThemeMode] = useState(() => {
+const ThemeContext = createContext<ThemeContextType | null>(null)
+
+interface ThemeProviderProps {
+  children: ReactNode
+}
+
+export function ThemeProvider({ children }: ThemeProviderProps) {
+  const [themeMode, setThemeMode] = useState<ThemeMode>(() => {
     if (typeof window !== 'undefined') {
       const savedTheme = localStorage.getItem('themeMode')
       const mode = (savedTheme === 'dark' || savedTheme === 'light') ? savedTheme : 'light'
@@ -51,16 +61,17 @@ export function ThemeProvider({ children }) {
   // 监听 localStorage 变化（跨标签页）和 themeChange 事件（同页面内切换）
   useEffect(() => {
     if (typeof window !== 'undefined') {
-      const handleStorageChange = (e) => {
+      const handleStorageChange = (e: StorageEvent) => {
         if (e.key === 'themeMode' && e.newValue) {
           const mode = (e.newValue === 'dark' || e.newValue === 'light') ? e.newValue : 'light'
           setThemeMode(mode)
         }
       }
       
-      const handleThemeChange = (e) => {
-        if (e.detail?.themeMode) {
-          setThemeMode(e.detail.themeMode)
+      const handleThemeChange = (e: Event) => {
+        const customEvent = e as CustomEvent<{ themeMode?: ThemeMode }>
+        if (customEvent.detail?.themeMode) {
+          setThemeMode(customEvent.detail.themeMode)
         } else {
           // 如果没有 detail，重新读取 localStorage
           const savedTheme = localStorage.getItem('themeMode')

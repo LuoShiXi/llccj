@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 import { Button } from "~/components/ui/Button";
 import logo from '~/static/img/LOGO.png';
-import { getTheme, type ThemeMode } from "~/theme/homeTheme";
+import { getTheme } from "~/theme/homeTheme";
 import Galaxy from "~/components/bits/Galaxy";
 import Footer from "~/components/Footer";
 import { detectPerformance } from "~/utils/performance";
