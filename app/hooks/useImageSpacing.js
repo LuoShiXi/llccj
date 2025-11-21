@@ -267,7 +267,7 @@ export function useImageSpacing(imageSpacing = 0, autoArrange = false, columns =
    * @param {Object} loadedImagesRef - 已加载图片的引用（可选）
    * @returns {void}
    */
-  const arrangeImagesInGrid = (canvas, getCanvasSize, positionedPiecesRef, loadedImagesRef) => {
+  const arrangeImagesInGrid = (canvas, getCanvasSize, positionedPiecesRef, loadedImagesRef, updateCanvasSizeCallback) => {
     if (!autoArrangeRef.current) return
 
     const spacing = imageSpacingRef.current
@@ -513,10 +513,32 @@ export function useImageSpacing(imageSpacing = 0, autoArrange = false, columns =
     // 渲染画布
     canvas.renderAll()
     
-    // 如果开启了不限制比例，触发画布尺寸更新事件
-    // 这样画布可以根据排列后的图片位置自动调整尺寸
+    // 在移动图片后，重新计算边界框（因为图片位置可能已经改变）
+    // 强制更新所有对象的坐标
+    objects.forEach((obj) => {
+      obj.setCoords()
+    })
+    
+    // 重新计算边界框（使用已声明的变量，重新赋值）
+    minX = Infinity
+    minY = Infinity
+    maxX = -Infinity
+    maxY = -Infinity
+    objects.forEach((obj) => {
+      const bounds = obj.getBoundingRect()
+      minX = Math.min(minX, bounds.left)
+      minY = Math.min(minY, bounds.top)
+      maxX = Math.max(maxX, bounds.left + bounds.width)
+      maxY = Math.max(maxY, bounds.top + bounds.height)
+    })
+    
+    // 触发 images:arranged 事件，确保画布尺寸更新逻辑能够执行
+    // 这个事件会被 PuzzleCanvas 中的 useEffect 监听，触发画布尺寸更新
     if (canvas.fire) {
-      canvas.fire('images:arranged')
+      // 使用 requestAnimationFrame 确保在下一帧执行，让图片有足够时间渲染
+      requestAnimationFrame(() => {
+        canvas.fire('images:arranged')
+      })
     }
   }
 

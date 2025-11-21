@@ -246,9 +246,25 @@ export function useImageManagement({
           // 延迟一下，确保所有图片都已正确渲染
           setTimeout(() => {
             if (!isCancelled && canvas) {
-              arrangeImagesInGrid(canvas, getCanvasSize, positionedPiecesRef, loadedImagesRef)
+              arrangeImagesInGrid(canvas, getCanvasSize, positionedPiecesRef, loadedImagesRef, null)
             }
           }, 100)
+        } else {
+          // 如果没有启用自动排列，手动触发画布尺寸更新检查
+          // 这确保新添加的图片能够触发画布自适应扩展
+          setTimeout(() => {
+            if (isCancelled) return
+            
+            // 强制更新所有对象的坐标
+            allObjects.forEach(obj => {
+              obj.setCoords()
+            })
+            
+            // 触发 object:added 事件，让画布尺寸更新逻辑执行
+            if (canvas.fire) {
+              canvas.fire('object:added')
+            }
+          }, 150)
         }
         
         // 只渲染，不调整层级，避免导致图片消失

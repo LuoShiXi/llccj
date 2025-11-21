@@ -126,8 +126,10 @@ export function useMagneticSnap(magneticSnapEnabled = true, magneticSnapDistance
       ]
 
       // 找最近的水平吸附
+      // 排除接近画布边缘（0附近）的吸附，允许向左扩展
+      const edgeThreshold = 50 // 50px 内的边缘不吸附
       for (const snap of snapOptions) {
-        if (snap.distance < minDistanceX) {
+        if (snap.distance < minDistanceX && snap.offset >= edgeThreshold) {
           snapLeft = snap.offset
           minDistanceX = snap.distance
           snappedX = true
@@ -135,8 +137,9 @@ export function useMagneticSnap(magneticSnapEnabled = true, magneticSnapDistance
       }
 
       // 找最近的垂直吸附
+      // 排除接近画布边缘（0附近）的吸附，允许向上扩展
       for (const snap of snapOptionsY) {
-        if (snap.distance < minDistanceY) {
+        if (snap.distance < minDistanceY && snap.offset >= edgeThreshold) {
           snapTop = snap.offset
           minDistanceY = snap.distance
           snappedY = true

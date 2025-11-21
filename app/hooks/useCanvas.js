@@ -231,17 +231,34 @@ export function useCanvas({
           // 间距为0时，使用原有的吸附逻辑
           // 只在慢速拖动且启用吸附时进行磁性吸附检测
           if (snapEnabled && velocity < VELOCITY_THRESHOLD) {
-            const snapResult = calculateMagneticSnap(canvas, obj)
+            // 检查对象是否接近画布边缘
+            // 如果接近边缘（距离 < 30px），禁用吸附，允许画布扩展
+            const canvasWidth = canvas.width || canvas.getWidth()
+            const canvasHeight = canvas.height || canvas.getHeight()
+            const edgeThreshold = 30
+            
+            const nearLeftEdge = obj.left < edgeThreshold
+            const nearTopEdge = obj.top < edgeThreshold
+            const nearRightEdge = obj.left + (obj.width * obj.scaleX) > canvasWidth - edgeThreshold
+            const nearBottomEdge = obj.top + (obj.height * obj.scaleY) > canvasHeight - edgeThreshold
+            const nearEdge = nearLeftEdge || nearTopEdge || nearRightEdge || nearBottomEdge
+            
+            // 如果不接近边缘，才应用磁性吸附
+            if (!nearEdge) {
+              const snapResult = calculateMagneticSnap(canvas, obj)
 
-            if (snapResult) {
-              console.log('[useCanvas] Applying magnetic snap:', snapResult)
-              // 应用吸附位置
-              obj.set({
-                left: snapResult.left,
-                top: snapResult.top,
-              })
-              obj.setCoords()
-              dragStateRef.current.isSnapped = true
+              if (snapResult) {
+                console.log('[useCanvas] Applying magnetic snap:', snapResult)
+                // 应用吸附位置
+                obj.set({
+                  left: snapResult.left,
+                  top: snapResult.top,
+                })
+                obj.setCoords()
+                dragStateRef.current.isSnapped = true
+              } else {
+                dragStateRef.current.isSnapped = false
+              }
             } else {
               dragStateRef.current.isSnapped = false
             }
