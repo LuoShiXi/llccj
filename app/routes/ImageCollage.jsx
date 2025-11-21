@@ -610,7 +610,7 @@ const ImageCollage = () => {
         
         {/* 图片库 - 悬浮显示在画布下方 */}
         {images.length > 0 && (
-          <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-[80] max-w-[calc(100vw-4rem)]">
+          <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-40 max-w-[calc(100vw-4rem)]">
             <div className="bg-white/60 dark:bg-[#111111]/60 backdrop-blur-xl rounded-2xl shadow-2xl border border-gray-200/30 dark:border-gray-700/30 overflow-hidden">
               <div className="p-3">
                 <ImageThumbnailList
@@ -706,7 +706,7 @@ const ImageCollage = () => {
         
         {/* 图片库 - 悬浮显示在画布下方 */}
         {images.length > 0 && (
-          <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-[80] max-w-[calc(100vw-4rem)]">
+          <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-40 max-w-[calc(100vw-4rem)]">
             <div className="bg-gray-50/50 dark:bg-gray-800/50 backdrop-blur-xl shadow-2xl overflow-hidden">
               <div className="p-2">
                 <ImageThumbnailList
@@ -749,7 +749,7 @@ const ImageCollage = () => {
           e.preventDefault()
           navigate('/img_collage')
         }}
-        className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-[100] flex items-center gap-1.5 px-2.5 py-1.5 rounded-full shadow-lg hover:shadow-xl transition-all touch-manipulation animate-bounce-slow"
+        className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-40 flex items-center gap-1.5 px-2.5 py-1.5 rounded-full shadow-lg hover:shadow-xl transition-all touch-manipulation animate-bounce-slow"
         style={{
           backgroundColor: 'rgba(99, 102, 241, 0.9)',
           backdropFilter: 'blur(10px)',
