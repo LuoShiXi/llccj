@@ -349,38 +349,6 @@ function PuzzleCanvas({
         return
       }
 
-      // 移动端屏蔽画布的自动扩展
-      const isMobile = window.innerWidth < 1024
-      if (isMobile) {
-        // 移动端只使用基础尺寸，不进行自动扩展
-        const baseCanvasSize = getCanvasSize(aspectRatio)
-        const baseWidth = baseCanvasSize.width
-        const baseHeight = baseCanvasSize.height
-        
-        if (canvas.lowerCanvasEl && canvas.upperCanvasEl) {
-          canvas.setWidth(baseWidth)
-          canvas.setHeight(baseHeight)
-          
-          const canvasWrapper = canvasRef.current.parentElement
-          if (canvasWrapper) {
-            canvasWrapper.style.width = `${baseWidth}px`
-            canvasWrapper.style.height = `${baseHeight}px`
-          }
-
-          if (canvas.lowerCanvasEl) {
-            canvas.lowerCanvasEl.style.width = `${baseWidth}px`
-            canvas.lowerCanvasEl.style.height = `${baseHeight}px`
-          }
-          if (canvas.upperCanvasEl) {
-            canvas.upperCanvasEl.style.width = `${baseWidth}px`
-            canvas.upperCanvasEl.style.height = `${baseHeight}px`
-          }
-
-          canvas.renderAll()
-        }
-        return
-      }
-
       const objects = canvas.getObjects().filter(obj => {
         const pieceData = obj.get("pieceData")
         return pieceData && pieceData.imageId
@@ -720,33 +688,6 @@ function PuzzleCanvas({
     const updateCanvasSize = () => {
       // 检查 canvas 是否已经完全初始化
       if (!canvas || !canvas.lowerCanvasEl || !canvas.upperCanvasEl) {
-        return
-      }
-
-      // 移动端屏蔽画布的自动扩展
-      const isMobile = window.innerWidth < 1024
-      if (isMobile) {
-        // 移动端只使用可见区域尺寸，不进行自动扩展
-        const canvasSize = getCanvasSize(aspectRatio)
-        canvas.setWidth(canvasSize.width)
-        canvas.setHeight(canvasSize.height)
-        
-        const canvasWrapper = canvasRef.current?.parentElement
-        if (canvasWrapper) {
-          canvasWrapper.style.width = `${canvasSize.width}px`
-          canvasWrapper.style.height = `${canvasSize.height}px`
-        }
-
-        if (canvas.lowerCanvasEl) {
-          canvas.lowerCanvasEl.style.width = `${canvasSize.width}px`
-          canvas.lowerCanvasEl.style.height = `${canvasSize.height}px`
-        }
-        if (canvas.upperCanvasEl) {
-          canvas.upperCanvasEl.style.width = `${canvasSize.width}px`
-          canvas.upperCanvasEl.style.height = `${canvasSize.height}px`
-        }
-
-        canvas.renderAll()
         return
       }
 
