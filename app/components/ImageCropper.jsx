@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useRef, useEffect, useLayoutEffect, useState, useCallback } from "react"
+import React, { useRef, useEffect, useLayoutEffect, useState } from "react"
 
 /**
  * 简单的图片裁剪组件
