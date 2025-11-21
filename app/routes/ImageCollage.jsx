@@ -631,7 +631,7 @@ const ImageCollage = () => {
         onCropComplete={handleCropComplete}
       />
 
-      {/* 产品介绍入口 - 右下角悬浮按钮 */}
+      {/* 了解更多入口 - 右下角悬浮按钮 */}
       <style>{`
         @keyframes bounce-slow {
           0%, 100% {
@@ -651,7 +651,7 @@ const ImageCollage = () => {
           e.preventDefault()
           navigate('/img_collage')
         }}
-        className="fixed bottom-6 right-6 sm:bottom-8 sm:right-8 z-[100] flex items-center gap-2 px-4 py-3 rounded-full shadow-lg hover:shadow-xl transition-all touch-manipulation animate-bounce-slow"
+        className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-[100] flex items-center gap-1.5 px-2.5 py-1.5 rounded-full shadow-lg hover:shadow-xl transition-all touch-manipulation animate-bounce-slow"
         style={{
           backgroundColor: 'rgba(99, 102, 241, 0.9)',
           backdropFilter: 'blur(10px)',
@@ -667,10 +667,10 @@ const ImageCollage = () => {
           e.currentTarget.style.transform = 'scale(1)'
           e.currentTarget.style.animationPlayState = 'running'
         }}
-        aria-label="查看产品介绍"
+        aria-label="了解更多"
       >
-        <Info size={18} className="sm:w-5 sm:h-5" />
-        <span className="text-sm sm:text-base font-medium whitespace-nowrap">产品介绍</span>
+        <Info size={14} className="sm:w-4 sm:h-4" />
+        <span className="text-xs sm:text-sm font-medium whitespace-nowrap">了解更多</span>
       </button>
     </>
   )

@@ -20,7 +20,7 @@ export default function GlobalHeader() {
             <ImageIcon size={20} className="text-white" />
           </div>
           <div className="min-w-0">
-            <h1 className="text-base font-bold text-gray-900 dark:text-gray-100 truncate">图片拼贴工具</h1>
+            <h1 className="text-base font-bold text-gray-900 dark:text-gray-100 truncate">在线拼图工具</h1>
             <p className="text-xs text-gray-600 dark:text-gray-400 truncate">上传图片，自由拼贴，导出高清作品</p>
           </div>
         </div>
@@ -30,7 +30,7 @@ export default function GlobalHeader() {
           onClick={() => navigate("/img_collage")}
           className="text-xs sm:text-sm text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-gray-100 transition-colors whitespace-nowrap"
         >
-          产品介绍
+          了解更多
         </button>
       </nav>
     </div>

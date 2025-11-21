@@ -1,10 +1,10 @@
 import { useState, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router";
-import { 
-  Upload, 
-  Move, 
-  Download, 
-  ArrowUp, 
+import {
+  Upload,
+  Move,
+  Download,
+  ArrowUp,
   Scissors,
   ZoomIn,
   RotateCw,
@@ -82,63 +82,63 @@ const featureColors = [
 
 // 数据定义
 const features = [
-  { 
-    icon: Upload, 
-    title: "上传图片", 
+  {
+    icon: Upload,
+    title: "上传图片",
     desc: "支持同时上传多张图片（最多10张），支持JPG、PNG等常见格式。图片库中可预览、选择、删除和重新排序，轻松管理你的图片素材。",
     alt: "上传图片功能"
   },
-  { 
-    icon: Move, 
-    title: "拖拽移动", 
+  {
+    icon: Move,
+    title: "拖拽移动",
     desc: "自由拖拽图片到画布任意位置，实时预览拼贴效果。支持鼠标和触摸操作，移动端也能流畅使用。",
     alt: "拖拽移动功能"
   },
-  { 
-    icon: ZoomIn, 
-    title: "缩放调整", 
+  {
+    icon: ZoomIn,
+    title: "缩放调整",
     desc: "通过拖拽边缘或角落控制点，自由调整图片大小。支持等比缩放和自由缩放，精确控制每张图片的显示尺寸。",
     alt: "缩放调整功能"
   },
-  { 
-    icon: RotateCw, 
-    title: "旋转角度", 
+  {
+    icon: RotateCw,
+    title: "旋转角度",
     desc: "轻松旋转图片到任意角度，支持360度自由旋转。通过旋转控制点或设置面板精确调整，打造完美的拼贴角度。",
     alt: "旋转角度功能"
   },
-  { 
-    icon: Scissors, 
-    title: "裁剪图片", 
+  {
+    icon: Scissors,
+    title: "裁剪图片",
     desc: "双击图片即可进入裁剪模式，自由选择裁剪区域。支持自定义裁剪框大小和位置，精确裁剪出你需要的部分。",
     alt: "裁剪图片功能"
   },
-  { 
-    icon: Magnet, 
-    title: "磁性吸附", 
+  {
+    icon: Magnet,
+    title: "磁性吸附",
     desc: "智能对齐功能，拖拽图片时自动吸附到其他图片的边缘或中心。可自定义吸附距离，让拼贴更加整齐美观。",
     alt: "磁性吸附功能"
   },
-  { 
-    icon: Palette, 
-    title: "背景设置", 
+  {
+    icon: Palette,
+    title: "背景设置",
     desc: "支持自定义背景颜色，或上传背景图片。可调整背景图片的透明度和缩放比例，打造独特的拼贴风格。",
     alt: "背景设置功能"
   },
-  { 
-    icon: Grid3x3, 
-    title: "自动排列", 
+  {
+    icon: Grid3x3,
+    title: "自动排列",
     desc: "一键启用自动排列功能，按照网格布局自动排列所有图片。支持自定义列数（1-6列），快速生成整齐的拼贴效果。",
     alt: "自动排列功能"
   },
-  { 
-    icon: Layers, 
-    title: "图片间距", 
+  {
+    icon: Layers,
+    title: "图片间距",
     desc: "可设置图片之间的间距（0-20像素），创建留白效果或紧密拼贴。间距功能与磁性吸附互斥，根据需要灵活选择。",
     alt: "图片间距功能"
   },
-  { 
-    icon: Download, 
-    title: "高清导出", 
+  {
+    icon: Download,
+    title: "高清导出",
     desc: "支持1x到8x多倍清晰度导出，最高可导出超高清作品。导出格式为PNG，保留透明背景，适合打印和分享。",
     alt: "高清导出功能"
   },
@@ -253,7 +253,7 @@ export default function Home() {
             >
               <img src={logo} alt="logo" className="w-5 h-5 sm:w-6 sm:h-6 cursor-pointer flex-shrink-0" onClick={() => navigate("/")} />
               <span className="text-xs sm:text-sm font-medium whitespace-nowrap" style={{ color: theme.text.primary }}>
-                图片拼贴工具
+                在线拼图工具
               </span>
             </div>
           </div>
@@ -350,9 +350,9 @@ export default function Home() {
                         role="img"
                         aria-label={feature.alt}
                       >
-                        <Icon 
-                          size={32} 
-                          className="sm:w-10 sm:h-10" 
+                        <Icon
+                          size={32}
+                          className="sm:w-10 sm:h-10"
                           style={{ color: colorScheme.textColor }}
                           aria-hidden="true"
                         />
