@@ -30,6 +30,29 @@ export function useMagneticSnap(magneticSnapEnabled = true, magneticSnapDistance
   const calculateMagneticSnap = (canvas, movingObj) => {
     if (!canvas || !movingObj) return null
 
+    // 对于旋转后的多选对象，直接跳过吸附计算
+    // Fabric.js 中 ActiveSelection 的类型可能是 'activeSelection' 或类名（如 '_Jo'）
+    const isActiveSelection = (movingObj.type === 'activeSelection' || movingObj.constructor?.name === 'ActiveSelection') && movingObj._objects && movingObj._objects.length > 1
+    const hasRotation = Math.abs(movingObj.angle || 0) > 0.01
+    
+    if (isActiveSelection && hasRotation) {
+      console.log('[calculateMagneticSnap] Skipping rotated selection, type:', movingObj.type, 'constructor:', movingObj.constructor?.name, 'angle:', movingObj.angle)
+      return null // 不应用任何吸附
+    }
+    
+    // 额外检查：如果没有 pieceData 且有 _objects，也可能是多选对象
+    const pieceData = movingObj.get?.('pieceData')
+    if (!pieceData && movingObj._objects && movingObj._objects.length > 1 && hasRotation) {
+      console.log('[calculateMagneticSnap] Skipping rotated multi-object (no pieceData), type:', movingObj.type, 'angle:', movingObj.angle)
+      return null
+    }
+    
+    // 对于旋转后的单张图片，也跳过吸附计算，因为 getBoundingRect() 在旋转后计算不准确
+    if (hasRotation && pieceData) {
+      console.log('[calculateMagneticSnap] Skipping rotated single object, angle:', movingObj.angle)
+      return null
+    }
+
     const objects = canvas.getObjects()
     const snapDistance = magneticSnapParamsRef.current.distance
 

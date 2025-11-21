@@ -147,6 +147,15 @@ export function useCanvas({
         dragStateRef.current.lastTime = Date.now()
         dragStateRef.current.velocity = 0
         dragStateRef.current.isSnapped = false
+        
+        // 检查是否为旋转后的多选对象
+        const isActiveSelection = obj.type === 'activeSelection' && obj._objects && obj._objects.length > 1
+        const isRotatedSelection = isActiveSelection && Math.abs(obj.angle || 0) > 0.01
+        
+        // 对于旋转后的多选对象，标记为特殊处理
+        if (isRotatedSelection) {
+          obj._isRotatedSelection = true
+        }
       } else {
         // 如果点击的是空白区域，清除选中
         canvas.discardActiveObject()
@@ -158,6 +167,31 @@ export function useCanvas({
     canvas.on("object:moving", (e) => {
       const obj = e.target
       if (!obj) return
+
+      // 检查是否为多选对象（ActiveSelection）
+      // Fabric.js 中 ActiveSelection 的类型可能是 'activeSelection' 或类名（如 '_Jo'）
+      const isActiveSelection = (obj.type === 'activeSelection' || obj.constructor?.name === 'ActiveSelection') && obj._objects && obj._objects.length > 1
+      const hasRotation = Math.abs(obj.angle || 0) > 0.01
+      const isRotatedSelection = isActiveSelection && hasRotation
+
+      // 对于旋转后的多选对象，完全不处理，让 Fabric.js 自己处理
+      if (isRotatedSelection) {
+        console.log('[useCanvas] Skipping rotated selection, type:', obj.type, 'constructor:', obj.constructor?.name, 'angle:', obj.angle, 'objects:', obj._objects?.length)
+        return // 立即返回，不做任何操作
+      }
+      
+      // 对于任何有旋转的多选对象，也跳过
+      if (isActiveSelection && hasRotation) {
+        console.log('[useCanvas] Skipping any rotated active selection')
+        return
+      }
+      
+      // 额外检查：如果没有 pieceData 且有 _objects，也可能是多选对象
+      const pieceData = obj.get?.('pieceData')
+      if (!pieceData && obj._objects && obj._objects.length > 1 && hasRotation) {
+        console.log('[useCanvas] Skipping rotated multi-object (no pieceData), type:', obj.type, 'angle:', obj.angle)
+        return
+      }
 
       // 计算拖动速度
       const currentTime = Date.now()
@@ -178,10 +212,11 @@ export function useCanvas({
         const snapEnabled = magneticSnapParamsRef.current.enabled
         const spacing = imageSpacingRef.current
 
-        // 如果间距非0，屏蔽吸附功能并限制图片间距离
+        // 如果间距非0，限制图片间距离
         if (spacing > 0) {
           const constraint = applySpacingConstraint(canvas, obj, dragStateRef)
           if (constraint) {
+            console.log('[useCanvas] Applying spacing constraint:', constraint)
             obj.set({
               left: constraint.left,
               top: constraint.top,
@@ -190,8 +225,6 @@ export function useCanvas({
             // 更新拖动状态
             dragStateRef.current.lastX = constraint.left
             dragStateRef.current.lastY = constraint.top
-            // 应用约束后需要重新渲染
-            canvas.requestRenderAll()
           }
           dragStateRef.current.isSnapped = false
         } else {
@@ -201,6 +234,7 @@ export function useCanvas({
             const snapResult = calculateMagneticSnap(canvas, obj)
 
             if (snapResult) {
+              console.log('[useCanvas] Applying magnetic snap:', snapResult)
               // 应用吸附位置
               obj.set({
                 left: snapResult.left,
@@ -208,8 +242,6 @@ export function useCanvas({
               })
               obj.setCoords()
               dragStateRef.current.isSnapped = true
-              // 应用吸附后需要重新渲染
-              canvas.requestRenderAll()
             } else {
               dragStateRef.current.isSnapped = false
             }
@@ -221,7 +253,6 @@ export function useCanvas({
       }
 
       // 注意：Fabric.js 在 object:moving 时会自动渲染，不需要手动调用 renderAll()
-      // 只在应用约束或吸附时才调用 requestRenderAll()
     })
 
     // 监听拼图块移动结束的事件
@@ -229,8 +260,62 @@ export function useCanvas({
       const obj = e.target
       if (!obj) return
 
+      // 检查是否为多选对象（ActiveSelection）
+      const isActiveSelection = obj.type === 'activeSelection' && obj._objects && obj._objects.length > 1
+      const isRotatedSelection = isActiveSelection && Math.abs(obj.angle || 0) > 0.01
+
+      // 对于旋转后的多选对象，完全不处理，让 Fabric.js 自己处理
+      if (isRotatedSelection) {
+        // 清理标记
+        delete obj._isRotatedSelection
+        
+        // 重置拖动状态
+        dragStateRef.current.velocity = 0
+        dragStateRef.current.isSnapped = false
+        
+        return // 立即返回，不做任何操作
+      }
+
       const pieceData = obj.get("pieceData")
-      if (!pieceData) return
+      if (!pieceData) {
+        // 如果是多选对象（但未旋转），需要更新所有子对象的位置信息
+        if (isActiveSelection && obj._objects) {
+          obj._objects.forEach((subObj) => {
+            const subPieceData = subObj.get("pieceData")
+            if (subPieceData) {
+              const currentCanvasSize = getCanvasSize()
+              const centerX = currentCanvasSize.width / 2
+              const centerY = currentCanvasSize.height / 2
+              const offsetX = subObj.left - centerX
+              const offsetY = subObj.top - centerY
+
+              positionedPiecesRef.current = {
+                ...positionedPiecesRef.current,
+                [subPieceData.imageId]: {
+                  offsetX: offsetX,
+                  offsetY: offsetY,
+                  scaleX: subObj.scaleX,
+                  scaleY: subObj.scaleY,
+                  angle: subObj.angle || 0,
+                },
+              }
+
+              if (loadedImagesRef.current[subPieceData.imageId]) {
+                loadedImagesRef.current[subPieceData.imageId].left = subObj.left
+                loadedImagesRef.current[subPieceData.imageId].top = subObj.top
+                loadedImagesRef.current[subPieceData.imageId].scaleX = subObj.scaleX
+                loadedImagesRef.current[subPieceData.imageId].scaleY = subObj.scaleY
+                loadedImagesRef.current[subPieceData.imageId].angle = subObj.angle || 0
+              }
+            }
+          })
+        }
+        
+        // 重置拖动状态
+        dragStateRef.current.velocity = 0
+        dragStateRef.current.isSnapped = false
+        return
+      }
 
       // 保存当前位置和变换信息（使用相对于画布中心的偏移量）
       const currentCanvasSize = getCanvasSize()
@@ -263,8 +348,10 @@ export function useCanvas({
       dragStateRef.current.velocity = 0
       dragStateRef.current.isSnapped = false
 
-      // Fabric.js 会自动渲染，但为了确保状态更新，可以调用 renderAll()
-      canvas.renderAll()
+      // 对于非多选对象或未旋转的多选对象，正常渲染
+      if (!(isActiveSelection && obj.angle !== 0)) {
+        canvas.renderAll()
+      }
     })
 
     // 监听对象缩放和旋转事件
@@ -272,8 +359,61 @@ export function useCanvas({
       const obj = e.target
       if (!obj) return
 
+      // 检查是否为多选对象（ActiveSelection）
+      const isActiveSelection = obj.type === 'activeSelection' && obj._objects && obj._objects.length > 1
+      const isRotatedSelection = isActiveSelection && Math.abs(obj.angle || 0) > 0.01
+
+      // 对于旋转后的多选对象，完全跳过坐标更新，让 Fabric.js 自己处理
+      if (isRotatedSelection) {
+        // 不进行任何坐标更新，完全依赖 Fabric.js 的自动处理
+        // 这样可以避免坐标计算导致的跳动
+      } else if (isActiveSelection && obj._objects) {
+        // 对于未旋转的多选对象，正常更新
+        obj._objects.forEach((subObj) => {
+          if (subObj && subObj.setCoords) {
+            subObj.setCoords()
+          }
+        })
+        obj.setCoords()
+      }
+
       const pieceData = obj.get("pieceData")
-      if (!pieceData) return
+      if (!pieceData) {
+        // 如果是多选对象，需要更新所有子对象的位置信息
+        if (isActiveSelection && obj._objects) {
+          obj._objects.forEach((subObj) => {
+            const subPieceData = subObj.get("pieceData")
+            if (subPieceData) {
+              const currentCanvasSize = getCanvasSize()
+              const centerX = currentCanvasSize.width / 2
+              const centerY = currentCanvasSize.height / 2
+              const offsetX = subObj.left - centerX
+              const offsetY = subObj.top - centerY
+
+              positionedPiecesRef.current = {
+                ...positionedPiecesRef.current,
+                [subPieceData.imageId]: {
+                  ...positionedPiecesRef.current[subPieceData.imageId],
+                  offsetX: offsetX,
+                  offsetY: offsetY,
+                  scaleX: subObj.scaleX,
+                  scaleY: subObj.scaleY,
+                  angle: subObj.angle || 0,
+                },
+              }
+
+              if (loadedImagesRef.current[subPieceData.imageId]) {
+                loadedImagesRef.current[subPieceData.imageId].left = subObj.left
+                loadedImagesRef.current[subPieceData.imageId].top = subObj.top
+                loadedImagesRef.current[subPieceData.imageId].scaleX = subObj.scaleX
+                loadedImagesRef.current[subPieceData.imageId].scaleY = subObj.scaleY
+                loadedImagesRef.current[subPieceData.imageId].angle = subObj.angle || 0
+              }
+            }
+          })
+        }
+        return
+      }
 
       // 保存缩放、旋转等变换信息（使用相对于画布中心的偏移量）
       const currentCanvasSize = getCanvasSize()

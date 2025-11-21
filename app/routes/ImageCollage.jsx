@@ -84,6 +84,8 @@ const ImageCollage = () => {
   const puzzleCanvasRef = useRef(null) // Add ref to access PuzzleCanvas export function
   const fileInputRef = useRef(null) // 文件输入框引用，用于上传图片
   const alertRef = useRef({ shouldShow: false, message: '' }) // 用于避免重复弹窗
+  const canvasContainerRef = useRef(null) // 画布容器引用，用于计算位置
+  const [toolbarLeft, setToolbarLeft] = useState(0) // 操作面板左侧位置（相对于容器）
   // 背景设置状态
   const [backgroundColor, setBackgroundColor] = useState("transparent") // 背景颜色，默认为透明
   const [backgroundImage, setBackgroundImage] = useState(null) // 背景图片URL（固定比例填充画布）
@@ -113,6 +115,69 @@ const ImageCollage = () => {
     window.addEventListener('resize', checkMobile)
     return () => window.removeEventListener('resize', checkMobile)
   }, [aspectRatio])
+  
+  // 计算画布容器的右侧位置，用于定位操作区域
+  useEffect(() => {
+    if (isMobile) return // 移动端不需要
+    
+    const updateCanvasPosition = () => {
+      const canvasContainer = document.querySelector('.puzzle-canvas-container')
+      const container = canvasContainerRef.current
+      if (canvasContainer && container) {
+        const canvasRect = canvasContainer.getBoundingClientRect()
+        const containerRect = container.getBoundingClientRect()
+        
+        // 计算画布右侧相对于容器的位置（从容器左边界到画布右边界）
+        const canvasRightInContainer = canvasRect.right - containerRect.left
+        
+        // 操作面板与画布的间距
+        const spacing = 16
+        
+        // 操作面板的左侧位置 = 画布右侧位置 + 间距
+        const left = canvasRightInContainer + spacing
+        
+        // 检查是否有足够空间（操作面板宽度约280px）
+        const toolbarWidth = 280
+        const containerWidth = containerRect.width
+        const availableSpace = containerWidth - left
+        
+        if (availableSpace >= toolbarWidth) {
+          // 空间足够，放在画布外侧
+          setToolbarLeft(left)
+        } else if (availableSpace >= 20) {
+          // 空间不足但还有一点，紧贴画布右侧
+          setToolbarLeft(canvasRightInContainer)
+        } else {
+          // 空间很小，覆盖在画布上（稍微向左偏移）
+          setToolbarLeft(Math.max(0, canvasRightInContainer - toolbarWidth + 20))
+        }
+      }
+    }
+    
+    // 初始计算（延迟一下确保 DOM 已渲染）
+    const timer = setTimeout(updateCanvasPosition, 100)
+    
+    // 监听窗口大小变化和画布尺寸变化
+    window.addEventListener('resize', updateCanvasPosition)
+    const observer = new MutationObserver(updateCanvasPosition)
+    const canvasContainer = document.querySelector('.puzzle-canvas-container')
+    if (canvasContainer) {
+      observer.observe(canvasContainer, {
+        attributes: true,
+        attributeFilter: ['style', 'class']
+      })
+    }
+    
+    // 使用定时器定期检查（因为画布尺寸可能通过动画变化）
+    const interval = setInterval(updateCanvasPosition, 300)
+    
+    return () => {
+      clearTimeout(timer)
+      window.removeEventListener('resize', updateCanvasPosition)
+      observer.disconnect()
+      clearInterval(interval)
+    }
+  }, [isMobile, aspectRatio])
   
   // 移动端和桌面端使用不同的比例选项
   const aspectRatioOptions = isMobile 
@@ -248,13 +313,29 @@ const ImageCollage = () => {
   }, [images, handleDeleteImage])
 
   // 根据 selectedImageId 删除图片（用于移动端操作栏）
-  const handleDeleteImageById = useCallback((imageId) => {
-    const image = images.find((img) => img.id === imageId)
+  // 注意：selectedImageId 实际上是图片的 URL，不是 ID
+  const handleDeleteImageById = useCallback((imageIdOrUrl) => {
+    if (!imageIdOrUrl) {
+      console.warn('handleDeleteImageById: imageIdOrUrl is null or undefined')
+      return
+    }
+    // 先尝试通过 URL 查找（因为 selectedImageId 实际上是 URL）
+    let image = images.find((img) => img.url === imageIdOrUrl)
+    // 如果找不到，再尝试通过 ID 查找
+    if (!image) {
+      image = images.find((img) => img.id === imageIdOrUrl)
+    }
     if (image) {
       // 同时从选中列表中移除
       setSelectedImageIds((prevIds) => prevIds.filter((id) => id !== image.id))
       // 删除图片
       handleDeleteImage(image.id, { stopPropagation: () => {} })
+      // 清除画布上的选中状态
+      if (puzzleCanvasRef.current?.clearSelection) {
+        puzzleCanvasRef.current.clearSelection()
+      }
+    } else {
+      console.warn('handleDeleteImageById: image not found for id/url:', imageIdOrUrl)
     }
   }, [images, handleDeleteImage])
 
@@ -445,44 +526,8 @@ const ImageCollage = () => {
       <ThemeToggle />
       {/* 桌面端布局：flex-col */}
       <div className="hidden lg:flex flex-1 min-h-0 flex-col overflow-hidden relative">
-        {/* 画布区域 */}
-        <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
-          {/* 悬浮操作栏 */}
-          <FloatingToolbar
-            backgroundColor={backgroundColor}
-            backgroundImage={backgroundImage}
-            backgroundImageScale={backgroundImageScale}
-            backgroundImageOpacity={backgroundImageOpacity}
-            onBackgroundColorChange={setBackgroundColor}
-            onBackgroundImageChange={setBackgroundImage}
-            onBackgroundImageScaleChange={setBackgroundImageScale}
-            onBackgroundImageOpacityChange={setBackgroundImageOpacity}
-            magneticSnapEnabled={magneticSnapEnabled}
-            magneticSnapDistance={magneticSnapDistance}
-            onMagneticSnapToggle={() => setMagneticSnapEnabled(!magneticSnapEnabled)}
-            onMagneticSnapDistanceChange={setMagneticSnapDistance}
-            imageSpacing={imageSpacing}
-            onImageSpacingChange={setImageSpacing}
-            autoArrange={autoArrange}
-            onAutoArrangeChange={setAutoArrange}
-            columns={columns}
-            onColumnsChange={setColumns}
-            exportResolution={exportResolution}
-            onExportResolutionChange={setExportResolution}
-            downloadMode={downloadMode}
-            onDownloadModeChange={setDownloadMode}
-            onImageUpload={handleImageUpload}
-            fileInputRef={fileInputRef}
-            currentImageCount={images.length}
-            maxImages={maxImages}
-            aspectRatio={aspectRatio}
-            onAspectRatioChange={setAspectRatio}
-            aspectRatioOptions={aspectRatioOptions}
-            selectedImageId={selectedImageIdFromCanvas}
-            onDeleteImage={handleDeleteImageById}
-            onClearSelection={() => puzzleCanvasRef.current?.clearSelection?.()}
-          />
-          
+        {/* 画布区域 - 改为横向布局，画布居中，操作区域在右侧 */}
+        <div ref={canvasContainerRef} className="flex-1 min-h-0 flex items-center justify-center overflow-hidden relative">
           {/* 画布 */}
           <PuzzleCanvas
             ref={puzzleCanvasRef}
@@ -512,6 +557,55 @@ const ImageCollage = () => {
             onAspectRatioChange={setAspectRatio}
             aspectRatioOptions={aspectRatioOptions}
           />
+          
+          {/* 操作区域容器 - 紧贴画布右侧，尽量在画布外侧 */}
+          <div 
+            className="absolute bottom-0 flex flex-col items-end justify-start gap-4 p-4 pointer-events-none" 
+            style={{ 
+              zIndex: 50,
+              left: `${toolbarLeft}px`,
+              top: '60px', // 避免与下载按钮重叠
+              transition: 'left 0.3s ease'
+            }}
+          >
+            {/* 悬浮操作栏 */}
+            <div className="pointer-events-auto">
+              <FloatingToolbar
+                backgroundColor={backgroundColor}
+                backgroundImage={backgroundImage}
+                backgroundImageScale={backgroundImageScale}
+                backgroundImageOpacity={backgroundImageOpacity}
+                onBackgroundColorChange={setBackgroundColor}
+                onBackgroundImageChange={setBackgroundImage}
+                onBackgroundImageScaleChange={setBackgroundImageScale}
+                onBackgroundImageOpacityChange={setBackgroundImageOpacity}
+                magneticSnapEnabled={magneticSnapEnabled}
+                magneticSnapDistance={magneticSnapDistance}
+                onMagneticSnapToggle={() => setMagneticSnapEnabled(!magneticSnapEnabled)}
+                onMagneticSnapDistanceChange={setMagneticSnapDistance}
+                imageSpacing={imageSpacing}
+                onImageSpacingChange={setImageSpacing}
+                autoArrange={autoArrange}
+                onAutoArrangeChange={setAutoArrange}
+                columns={columns}
+                onColumnsChange={setColumns}
+                exportResolution={exportResolution}
+                onExportResolutionChange={setExportResolution}
+                downloadMode={downloadMode}
+                onDownloadModeChange={setDownloadMode}
+                onImageUpload={handleImageUpload}
+                fileInputRef={fileInputRef}
+                currentImageCount={images.length}
+                maxImages={maxImages}
+                aspectRatio={aspectRatio}
+                onAspectRatioChange={setAspectRatio}
+                aspectRatioOptions={aspectRatioOptions}
+                selectedImageId={selectedImageIdFromCanvas}
+                onDeleteImage={handleDeleteImageById}
+                onClearSelection={() => puzzleCanvasRef.current?.clearSelection?.()}
+              />
+            </div>
+          </div>
         </div>
         
         {/* 图片库 - 悬浮显示在画布下方 */}
@@ -534,7 +628,7 @@ const ImageCollage = () => {
       {/* 移动端布局：flex-col */}
       <div className="lg:hidden flex-1 min-h-0 flex flex-col overflow-hidden relative">
         {/* 画布区域 */}
-        <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
+        <div className="flex-1 min-h-0 flex flex-col overflow-hidden relative">
           <PuzzleCanvas
             ref={puzzleCanvasRef}
             images={selectedImageUrls}
@@ -563,6 +657,51 @@ const ImageCollage = () => {
             onAspectRatioChange={setAspectRatio}
             aspectRatioOptions={aspectRatioOptions}
           />
+          
+          {/* 移动端操作区域容器 - 从顶部开始，右侧排列 */}
+          <div className="absolute right-0 top-20 bottom-0 flex flex-col items-end justify-start gap-4 p-2 pointer-events-none" style={{ zIndex: 50 }}>
+            {/* 悬浮操作栏 */}
+            <div className="pointer-events-auto">
+              <FloatingToolbar
+                backgroundColor={backgroundColor}
+                backgroundImage={backgroundImage}
+                backgroundImageScale={backgroundImageScale}
+                backgroundImageOpacity={backgroundImageOpacity}
+                onBackgroundColorChange={setBackgroundColor}
+                onBackgroundImageChange={setBackgroundImage}
+                onBackgroundImageScaleChange={setBackgroundImageScale}
+                onBackgroundImageOpacityChange={setBackgroundImageOpacity}
+                magneticSnapEnabled={magneticSnapEnabled}
+                magneticSnapDistance={magneticSnapDistance}
+                onMagneticSnapToggle={() => setMagneticSnapEnabled(!magneticSnapEnabled)}
+                onMagneticSnapDistanceChange={setMagneticSnapDistance}
+                imageSpacing={imageSpacing}
+                onImageSpacingChange={setImageSpacing}
+                autoArrange={autoArrange}
+                onAutoArrangeChange={setAutoArrange}
+                columns={columns}
+                onColumnsChange={setColumns}
+                exportResolution={exportResolution}
+                onExportResolutionChange={setExportResolution}
+                downloadMode={downloadMode}
+                onDownloadModeChange={setDownloadMode}
+                onImageUpload={handleImageUpload}
+                fileInputRef={fileInputRef}
+                onDeleteImage={handleDeleteImageById}
+                selectedImageId={selectedImageIdFromCanvas}
+                currentImageCount={images.length}
+                maxImages={maxImages}
+                onClearSelection={() => {
+                  if (puzzleCanvasRef.current?.clearSelection) {
+                    puzzleCanvasRef.current.clearSelection()
+                  }
+                }}
+                aspectRatio={aspectRatio}
+                onAspectRatioChange={setAspectRatio}
+                aspectRatioOptions={aspectRatioOptions}
+              />
+            </div>
+          </div>
         </div>
         
         {/* 图片库 - 悬浮显示在画布下方 */}
@@ -580,47 +719,6 @@ const ImageCollage = () => {
             </div>
           </div>
         )}
-        
-        {/* 移动端：悬浮操作栏 - 已在 FloatingToolbar 内部处理 */}
-        <FloatingToolbar
-            backgroundColor={backgroundColor}
-            backgroundImage={backgroundImage}
-            backgroundImageScale={backgroundImageScale}
-            backgroundImageOpacity={backgroundImageOpacity}
-            onBackgroundColorChange={setBackgroundColor}
-            onBackgroundImageChange={setBackgroundImage}
-            onBackgroundImageScaleChange={setBackgroundImageScale}
-            onBackgroundImageOpacityChange={setBackgroundImageOpacity}
-            magneticSnapEnabled={magneticSnapEnabled}
-            magneticSnapDistance={magneticSnapDistance}
-            onMagneticSnapToggle={() => setMagneticSnapEnabled(!magneticSnapEnabled)}
-            onMagneticSnapDistanceChange={setMagneticSnapDistance}
-            imageSpacing={imageSpacing}
-            onImageSpacingChange={setImageSpacing}
-            autoArrange={autoArrange}
-            onAutoArrangeChange={setAutoArrange}
-            columns={columns}
-            onColumnsChange={setColumns}
-            exportResolution={exportResolution}
-            onExportResolutionChange={setExportResolution}
-            downloadMode={downloadMode}
-            onDownloadModeChange={setDownloadMode}
-            onImageUpload={handleImageUpload}
-            fileInputRef={fileInputRef}
-            onDeleteImage={handleDeleteImageById}
-            selectedImageId={selectedImageIdFromCanvas}
-            currentImageCount={images.length}
-            maxImages={maxImages}
-            onClearSelection={() => {
-              if (puzzleCanvasRef.current?.clearSelection) {
-                puzzleCanvasRef.current.clearSelection()
-              }
-            }}
-            aspectRatio={aspectRatio}
-            onAspectRatioChange={setAspectRatio}
-            aspectRatioOptions={aspectRatioOptions}
-          />
-        </div>
       </div>
 
       {/* 图片裁剪组件 */}
@@ -672,6 +770,7 @@ const ImageCollage = () => {
         <Info size={14} className="sm:w-4 sm:h-4" />
         <span className="text-xs sm:text-sm font-medium whitespace-nowrap">了解更多</span>
       </button>
+      </div>
     </>
   )
 }

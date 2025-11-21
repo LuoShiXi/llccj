@@ -91,37 +91,12 @@ export default function FloatingToolbar({
   }, [downloadMode, onDownloadModeChange])
 
   // 可复用的按钮组件 - PC端和移动端共用
-  const renderToolbarButtons = (panelPosition = 'bottom') => {
-    // panelPosition: 'bottom' 用于PC端（面板在下方展开），'left' 用于移动端（面板在左侧展开）
-    const panelClass = panelPosition === 'left' 
-      ? 'absolute bottom-0 right-full mr-3 w-[calc(100vw-6rem)] max-w-xs max-h-[calc(100vh-10rem)] overflow-y-auto'
-      : 'absolute top-full left-1/2 -translate-x-1/2 mt-2 w-64 max-w-xs'
+  const renderToolbarButtons = (panelPosition = 'left') => {
+    // panelPosition: 'left' 用于PC端和移动端（面板在左侧展开）
+    const panelClass = 'absolute bottom-0 right-full mr-3 w-[calc(100vw-6rem)] max-w-xs max-h-[calc(100vh-10rem)] overflow-y-auto'
 
     return (
       <>
-        {/* 上传按钮 - 始终显示 */}
-        {onImageUpload && imageUploadFileInputRef && (
-          <label className={`flex flex-col items-center gap-0 transition-all duration-200 active:scale-95 ${
-            currentImageCount >= maxImages
-              ? 'cursor-not-allowed opacity-50'
-              : 'cursor-pointer'
-          }`}>
-            <input
-              type="file"
-              accept="image/*"
-              multiple
-              onChange={onImageUpload}
-              className="hidden"
-              ref={imageUploadFileInputRef}
-              disabled={currentImageCount >= maxImages}
-            />
-            <div className="w-12 h-12 rounded-full flex items-center justify-center transition-all duration-200">
-              <Upload size={22} strokeWidth={2.5} className="text-white [filter:drop-shadow(0_1px_2px_rgba(0,0,0,0.2))_drop-shadow(0_0_4px_rgba(0,0,0,0.3))] dark:[filter:drop-shadow(0_1px_2px_rgba(0,0,0,0.4))_drop-shadow(0_0_4px_rgba(0,0,0,0.5))]" />
-            </div>
-            <span className="text-[10px] font-bold -mt-1 text-white [text-shadow:0_1px_2px_rgba(0,0,0,0.25),0_0_3px_rgba(0,0,0,0.35)] dark:[text-shadow:0_1px_2px_rgba(0,0,0,0.4),0_0_3px_rgba(0,0,0,0.5)]">上传</span>
-          </label>
-        )}
-        
         {/* 删除按钮 - 当选中图片时显示 */}
         {selectedImageId && onDeleteImage && (
           <button
@@ -138,9 +113,9 @@ export default function FloatingToolbar({
             title="删除"
           >
             <div className="w-12 h-12 rounded-full flex items-center justify-center transition-all duration-200">
-              <Trash2 size={22} strokeWidth={2.5} className="text-white [filter:drop-shadow(0_1px_2px_rgba(0,0,0,0.2))_drop-shadow(0_0_4px_rgba(0,0,0,0.3))] dark:[filter:drop-shadow(0_1px_2px_rgba(0,0,0,0.4))_drop-shadow(0_0_4px_rgba(0,0,0,0.5))]" />
+              <Trash2 size={22} strokeWidth={2.5} className="text-rose-400 dark:text-rose-300" />
             </div>
-            <span className="text-[10px] font-bold -mt-1 text-white [text-shadow:0_1px_2px_rgba(0,0,0,0.25),0_0_3px_rgba(0,0,0,0.35)] dark:[text-shadow:0_1px_2px_rgba(0,0,0,0.4),0_0_3px_rgba(0,0,0,0.5)]">删除</span>
+            <span className="text-[10px] -mt-1 text-rose-400 dark:text-rose-300">删除</span>
           </button>
         )}
         
@@ -158,9 +133,9 @@ export default function FloatingToolbar({
                   : 'text-blue-600 dark:text-blue-400'
               }`}
             >
-              <Maximize2 size={22} strokeWidth={2.5} className={`${expandedCategory === 'ratio' ? 'text-white' : 'text-white'} [filter:drop-shadow(0_1px_2px_rgba(0,0,0,0.2))_drop-shadow(0_0_4px_rgba(0,0,0,0.3))] dark:[filter:drop-shadow(0_1px_2px_rgba(0,0,0,0.4))_drop-shadow(0_0_4px_rgba(0,0,0,0.5))]`} />
+              <Maximize2 size={22} strokeWidth={2.5} className={expandedCategory === 'ratio' ? 'text-white' : 'text-indigo-400 dark:text-indigo-300'} />
             </button>
-            <span className={`text-[10px] font-bold -mt-1 text-white [text-shadow:0_1px_2px_rgba(0,0,0,0.25),0_0_3px_rgba(0,0,0,0.35)] dark:[text-shadow:0_1px_2px_rgba(0,0,0,0.4),0_0_3px_rgba(0,0,0,0.5)]`}>比例</span>
+            <span className={`text-[10px] -mt-1 text-indigo-400 dark:text-indigo-300`}>比例</span>
             
             {/* 画布比例展开面板 */}
             {expandedCategory === 'ratio' && (
@@ -200,13 +175,13 @@ export default function FloatingToolbar({
                 : 'text-blue-600 dark:text-blue-400'
             }`}
           >
-            <Palette size={22} strokeWidth={2.5} className={`${expandedCategory === 'background' ? 'text-white' : 'text-white'} [filter:drop-shadow(0_1px_2px_rgba(0,0,0,0.2))_drop-shadow(0_0_4px_rgba(0,0,0,0.3))] dark:[filter:drop-shadow(0_1px_2px_rgba(0,0,0,0.4))_drop-shadow(0_0_4px_rgba(0,0,0,0.5))]`} />
+            <Palette size={22} strokeWidth={2.5} className={expandedCategory === 'background' ? 'text-white' : 'text-violet-400 dark:text-violet-300'} />
           </button>
-          <span className={`text-[10px] font-bold -mt-1 text-white [text-shadow:0_1px_2px_rgba(0,0,0,0.25),0_0_3px_rgba(0,0,0,0.35)] dark:[text-shadow:0_1px_2px_rgba(0,0,0,0.4),0_0_3px_rgba(0,0,0,0.5)]`}>背景</span>
+          <span className={`text-[10px] -mt-1 text-violet-400 dark:text-violet-300`}>背景</span>
           
           {/* 背景设置展开面板 */}
           {expandedCategory === 'background' && (
-            <div className={`expanded-panel ${panelClass} ${panelPosition === 'bottom' ? 'w-80 max-w-sm' : 'w-[calc(100vw-6rem)] max-w-xs max-h-[calc(100vh-10rem)] overflow-y-auto'} bg-white/95 dark:bg-[#1a1a1a]/95 backdrop-blur-xl rounded-xl shadow-2xl border border-gray-200/50 dark:border-gray-700/50 p-3 sm:p-4 z-[110] pointer-events-auto`}>
+            <div className={`expanded-panel ${panelClass} w-80 max-w-sm max-h-[calc(100vh-10rem)] overflow-y-auto bg-white/95 dark:bg-[#1a1a1a]/95 backdrop-blur-xl rounded-xl shadow-2xl border border-gray-200/50 dark:border-gray-700/50 p-3 sm:p-4 z-[110] pointer-events-auto`}>
               <div className="space-y-3">
                 {/* 背景颜色 */}
                 <div className="space-y-2">
@@ -350,9 +325,9 @@ export default function FloatingToolbar({
                 : 'text-emerald-600 dark:text-emerald-400'
             }`}
           >
-            <Magnet size={22} strokeWidth={2.5} className={`${expandedCategory === 'snap' ? 'text-white' : 'text-white'} [filter:drop-shadow(0_1px_2px_rgba(0,0,0,0.2))_drop-shadow(0_0_4px_rgba(0,0,0,0.3))] dark:[filter:drop-shadow(0_1px_2px_rgba(0,0,0,0.4))_drop-shadow(0_0_4px_rgba(0,0,0,0.5))]`} />
+            <Magnet size={22} strokeWidth={2.5} className={expandedCategory === 'snap' ? 'text-white' : 'text-teal-400 dark:text-teal-300'} />
           </button>
-          <span className={`text-[10px] font-bold -mt-1 text-white [text-shadow:0_1px_2px_rgba(0,0,0,0.25),0_0_3px_rgba(0,0,0,0.35)] dark:[text-shadow:0_1px_2px_rgba(0,0,0,0.4),0_0_3px_rgba(0,0,0,0.5)]`}>吸附</span>
+          <span className={`text-[10px] -mt-1 text-teal-400 dark:text-teal-300`}>吸附</span>
           
           {expandedCategory === 'snap' && (
             <div className={`expanded-panel ${panelClass} bg-white/95 dark:bg-[#1a1a1a]/95 backdrop-blur-xl rounded-xl shadow-2xl border border-gray-200/50 dark:border-gray-700/50 p-3 sm:p-4 z-[110] pointer-events-auto`}>
@@ -406,9 +381,9 @@ export default function FloatingToolbar({
                 : 'text-purple-600 dark:text-purple-400'
             }`}
           >
-            <Grid3x3 size={22} strokeWidth={2.5} className={`${expandedCategory === 'spacing' ? 'text-white' : 'text-white'} [filter:drop-shadow(0_1px_2px_rgba(0,0,0,0.2))_drop-shadow(0_0_4px_rgba(0,0,0,0.3))] dark:[filter:drop-shadow(0_1px_2px_rgba(0,0,0,0.4))_drop-shadow(0_0_4px_rgba(0,0,0,0.5))]`} />
+            <Grid3x3 size={22} strokeWidth={2.5} className={expandedCategory === 'spacing' ? 'text-white' : 'text-fuchsia-400 dark:text-fuchsia-300'} />
           </button>
-          <span className={`text-[10px] font-bold -mt-1 text-white [text-shadow:0_1px_2px_rgba(0,0,0,0.25),0_0_3px_rgba(0,0,0,0.35)] dark:[text-shadow:0_1px_2px_rgba(0,0,0,0.4),0_0_3px_rgba(0,0,0,0.5)]`}>排列</span>
+          <span className={`text-[10px] -mt-1 text-fuchsia-400 dark:text-fuchsia-300`}>排列</span>
           
           {expandedCategory === 'spacing' && (
             <div className={`expanded-panel ${panelClass} bg-white/95 dark:bg-[#1a1a1a]/95 backdrop-blur-xl rounded-xl shadow-2xl border border-gray-200/50 dark:border-gray-700/50 p-3 sm:p-4 z-[110] pointer-events-auto`}>
@@ -478,9 +453,9 @@ export default function FloatingToolbar({
             }}
             className="w-12 h-12 rounded-full flex items-center justify-center transition-all"
           >
-            <Download size={22} strokeWidth={2.5} className="text-white [filter:drop-shadow(0_1px_2px_rgba(0,0,0,0.2))_drop-shadow(0_0_4px_rgba(0,0,0,0.3))] dark:[filter:drop-shadow(0_1px_2px_rgba(0,0,0,0.4))_drop-shadow(0_0_4px_rgba(0,0,0,0.5))]" />
+            <Download size={22} strokeWidth={2.5} className="text-amber-400 dark:text-amber-300" />
           </button>
-          <span className="text-[10px] font-bold -mt-1 text-white [text-shadow:0_1px_2px_rgba(0,0,0,0.25),0_0_3px_rgba(0,0,0,0.35)] dark:[text-shadow:0_1px_2px_rgba(0,0,0,0.4),0_0_3px_rgba(0,0,0,0.5)]">下载</span>
+          <span className="text-[10px] -mt-1 text-amber-400 dark:text-amber-300">下载</span>
           
           {expandedCategory === 'download' && (
             <div className={`expanded-panel ${panelClass} bg-white/95 dark:bg-[#1a1a1a]/95 backdrop-blur-xl rounded-xl shadow-2xl border border-gray-200/50 dark:border-gray-700/50 p-3 sm:p-4 z-[110] pointer-events-auto`}>
@@ -541,6 +516,29 @@ export default function FloatingToolbar({
             </div>
           )}
         </div>
+        
+        {/* 上传按钮 - 始终显示 */}
+        {onImageUpload && imageUploadFileInputRef && (
+          <label className={`flex flex-col items-center gap-0 transition-all duration-200 active:scale-95 ${
+            currentImageCount >= maxImages
+              ? 'cursor-not-allowed opacity-50'
+              : 'cursor-pointer'
+          }`}>
+            <input
+              type="file"
+              accept="image/*"
+              multiple
+              onChange={onImageUpload}
+              className="hidden"
+              ref={imageUploadFileInputRef}
+              disabled={currentImageCount >= maxImages}
+            />
+            <div className="w-12 h-12 rounded-full flex items-center justify-center transition-all duration-200">
+              <Upload size={22} strokeWidth={2.5} className="text-sky-400 dark:text-sky-300" />
+            </div>
+            <span className="text-[10px] -mt-1 text-sky-400 dark:text-sky-300">上传</span>
+          </label>
+        )}
       </>
     )
   }
@@ -603,15 +601,15 @@ export default function FloatingToolbar({
   return (
     <>
       
-      {/* 桌面端：顶部居中，横向排列 */}
-      <div ref={desktopToolbarRef} className="hidden lg:block fixed top-4 left-1/2 -translate-x-1/2 z-50 max-w-[calc(100vw-2rem)]">
-        <div className="flex items-center gap-2 flex-nowrap justify-center pointer-events-auto">
-          {renderToolbarButtons('bottom')}
+      {/* 桌面端：相对定位，竖向排列 */}
+      <div ref={desktopToolbarRef} className="hidden lg:block relative z-50 overflow-visible pointer-events-auto">
+        <div className="flex flex-col gap-2 pointer-events-auto">
+          {renderToolbarButtons('left')}
         </div>
       </div>
       
-      {/* 移动端：右侧悬浮，竖向排列 */}
-      <div ref={mobileToolbarRef} className="lg:hidden fixed right-2 top-auto bottom-20 z-[100] max-h-[calc(100vh-6rem)] overflow-visible pointer-events-auto">
+      {/* 移动端：右侧悬浮，从顶部开始竖向排列 */}
+      <div ref={mobileToolbarRef} className="lg:hidden fixed right-2 top-20 z-[100] max-h-[calc(100vh-6rem)] overflow-visible pointer-events-auto">
         <div className="flex flex-col gap-2 pointer-events-auto">
           {renderToolbarButtons('left')}
         </div>

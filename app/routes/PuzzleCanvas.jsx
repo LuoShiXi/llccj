@@ -449,7 +449,7 @@ function PuzzleCanvas({
               touchAction: "none",
             }}
           />
-          {/* 浮动提示信息 - 放在画布容器底部 */}
+          {/* 浮动提示信息 - 放在画布容器顶部 */}
           <CanvasTip show={showTip} onClose={() => setShowTip(false)} previewMode={previewMode} />
         </div>
       </div>

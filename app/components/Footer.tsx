@@ -63,15 +63,8 @@ export default function Footer() {
           className="text-sm"
           style={{ color: 'rgba(107, 114, 128, 1)' }}
         >
-          {' '}ICP备案/许可证号：<a
-            href="https://beian.miit.gov.cn/"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="hover:underline"
-            style={{ color: 'inherit' }}
-          >
-            粤ICP备2025381904号
-          </a>
+          {' '}
+          <a target="_blank" rel="noopener noreferrer" href="https://beian.miit.gov.cn/">粤ICP备2025381904号-1</a>
         </span>
       </div>
     </footer>

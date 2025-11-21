@@ -12,7 +12,7 @@ export default function CanvasTip({ show, onClose, previewMode }) {
   if (previewMode || !show) return null
 
   return (
-    <div className="absolute bottom-2 sm:bottom-2 top-2 sm:top-auto left-1/2 -translate-x-1/2 z-10">
+    <div className="absolute top-2 left-1/2 -translate-x-1/2 z-10">
       <div className="bg-white/90 dark:bg-[#111111]/90 backdrop-blur-sm border border-blue-200 dark:border-blue-700 rounded-full px-4 py-2 shadow-lg transition-colors">
         <div className="flex items-center gap-2 text-xs text-blue-600 dark:text-blue-400">
           <span>💡</span>

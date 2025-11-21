@@ -68,9 +68,9 @@ export default function ImageThumbnailList({
             onDrop={(e) => handleDrop(e, index)}
             onClick={() => onImageSelect(img.id)}
             className={`
-              relative flex-shrink-0 w-16 h-16 rounded-lg overflow-hidden border-2 cursor-grab active:cursor-grabbing
+              relative flex-shrink-0 w-16 h-16 rounded-lg overflow-hidden cursor-grab active:cursor-grabbing
               transition-all duration-200 group
-              ${isSelected ? 'border-blue-500 dark:border-blue-400 shadow-lg ring-2 ring-blue-400 dark:ring-blue-500 ring-offset-1' : 'border-gray-300 dark:border-gray-600'}
+              ${isSelected ? 'ring-2 ring-sky-500 dark:ring-sky-400 ring-offset-2 ring-offset-white dark:ring-offset-[#111111]' : 'border border-gray-200 dark:border-gray-700'}
               ${isDragging ? 'opacity-50 scale-95' : ''}
             `.trim().replace(/\s+/g, ' ')}
             style={{
@@ -84,7 +84,7 @@ export default function ImageThumbnailList({
               draggable={false}
             />
             {isSelected && (
-              <div className="absolute inset-0 bg-blue-500/30 z-10 pointer-events-none" />
+              <div className="absolute inset-0 bg-sky-500/10 dark:bg-sky-400/10 z-10 pointer-events-none" />
             )}
           </div>
         );

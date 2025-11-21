@@ -37,6 +37,29 @@ export function useImageSpacing(imageSpacing = 0, autoArrange = false, columns =
     const spacing = imageSpacingRef.current
     if (spacing <= 0) return null
 
+    // 对于旋转后的多选对象，直接跳过约束计算
+    // Fabric.js 中 ActiveSelection 的类型可能是 'activeSelection' 或类名（如 '_Jo'）
+    const isActiveSelection = (obj.type === 'activeSelection' || obj.constructor?.name === 'ActiveSelection') && obj._objects && obj._objects.length > 1
+    const hasRotation = Math.abs(obj.angle || 0) > 0.01
+    
+    if (isActiveSelection && hasRotation) {
+      console.log('[applySpacingConstraint] Skipping rotated selection, type:', obj.type, 'constructor:', obj.constructor?.name, 'angle:', obj.angle)
+      return null // 不应用任何约束
+    }
+    
+    // 额外检查：如果没有 pieceData 且有 _objects，也可能是多选对象
+    const pieceData = obj.get?.('pieceData')
+    if (!pieceData && obj._objects && obj._objects.length > 1 && hasRotation) {
+      console.log('[applySpacingConstraint] Skipping rotated multi-object (no pieceData), type:', obj.type, 'angle:', obj.angle)
+      return null
+    }
+    
+    // 对于旋转后的单张图片，也跳过约束计算，因为 getBoundingRect() 在旋转后计算不准确
+    if (hasRotation && pieceData) {
+      console.log('[applySpacingConstraint] Skipping rotated single object, angle:', obj.angle)
+      return null
+    }
+
     // 先更新坐标，确保边界框计算准确
     obj.setCoords()
     const currentBounds = obj.getBoundingRect()
