@@ -2,7 +2,6 @@ User-agent: *
 Allow: /
 Disallow: /admin/
 Disallow: /private/
-Disallow: /assets/
 
 # Sitemap
 Sitemap: https://llccj.cn/sitemap.xml

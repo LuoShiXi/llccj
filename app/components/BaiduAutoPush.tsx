@@ -9,6 +9,21 @@ export default function BaiduAutoPush() {
     // 仅在客户端执行
     if (typeof window === "undefined") return;
 
+    // 本地开发环境不加载统计
+    const isLocal = 
+      import.meta.env.DEV || 
+      window.location.hostname === 'localhost' || 
+      window.location.hostname === '127.0.0.1' ||
+      window.location.hostname === '[::1]' ||
+      window.location.hostname.startsWith('192.168.') ||
+      window.location.hostname.startsWith('10.') ||
+      window.location.hostname.startsWith('172.')
+    
+    if (isLocal) {
+      console.log('[BaiduAutoPush] 本地环境，已禁用百度自动推送')
+      return
+    }
+
     // 延迟加载，避免阻塞页面渲染
     const loadScript = () => {
       const bp = document.createElement("script");

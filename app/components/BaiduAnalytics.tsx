@@ -12,6 +12,21 @@ export default function BaiduAnalytics() {
     // 仅在客户端执行
     if (typeof window === "undefined") return
 
+    // 本地开发环境不加载统计
+    const isLocal = 
+      import.meta.env.DEV || 
+      window.location.hostname === 'localhost' || 
+      window.location.hostname === '127.0.0.1' ||
+      window.location.hostname === '[::1]' ||
+      window.location.hostname.startsWith('192.168.') ||
+      window.location.hostname.startsWith('10.') ||
+      window.location.hostname.startsWith('172.')
+    
+    if (isLocal) {
+      console.log('[BaiduAnalytics] 本地环境，已禁用百度统计')
+      return
+    }
+
     // 检查是否已经加载过百度统计
     if (window._hmt) return
 
