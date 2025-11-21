@@ -48,11 +48,11 @@ export default function Footer() {
       <div className="flex flex-col items-center py-2">
         <div
           className="flex flex-row flex-nowrap gap-2 text-sm/6"
-          style={{ color: themeMode === 'dark' ? 'rgba(156, 163, 175, 1)' : 'rgba(107, 114, 128, 1)' }}
+          style={{ color: themeMode === 'dark' ? 'rgba(253, 230, 138, 0.80)' : 'rgba(194, 65, 12, 0.75)' }}
         >
           <span>Copyright ©&nbsp;{currentYear}&nbsp;</span>
           <a
-            className="hover:underline"
+            className="hover:underline hover:text-orange-600 dark:hover:text-orange-400 transition-colors"
             style={{ color: 'inherit' }}
           >
             IMeL
@@ -61,7 +61,7 @@ export default function Footer() {
         </div>
         <span
           className="text-sm"
-          style={{ color: 'rgba(107, 114, 128, 1)' }}
+          style={{ color: themeMode === 'dark' ? 'rgba(253, 230, 138, 0.80)' : 'rgba(194, 65, 12, 0.75)' }}
         >
           {' '}
           <a target="_blank" rel="noopener noreferrer" href="https://beian.miit.gov.cn/">粤ICP备2025381904号-1</a>

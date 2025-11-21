@@ -2,7 +2,7 @@
 
 import { useState, useRef, useCallback, useMemo, useEffect } from "react"
 import { useNavigate } from "react-router"
-import { Info } from "lucide-react"
+import { Info, Crop, Trash2 } from "lucide-react"
 import PuzzleCanvas from "./PuzzleCanvas"
 import ImageCropper from "../components/ImageCropper"
 import ImageThumbnailList from "../components/ImageThumbnailList"
@@ -86,6 +86,10 @@ const ImageCollage = () => {
   const alertRef = useRef({ shouldShow: false, message: '' }) // 用于避免重复弹窗
   const canvasContainerRef = useRef(null) // 画布容器引用，用于计算位置
   const [toolbarLeft, setToolbarLeft] = useState(0) // 操作面板左侧位置（相对于容器）
+  const [imageActionLeft, setImageActionLeft] = useState(0) // 图片操作按钮左侧位置（相对于容器，桌面端）
+  const [imageActionLeftMobile, setImageActionLeftMobile] = useState(0) // 图片操作按钮左侧位置（移动端）
+  const [imageLibraryLeft, setImageLibraryLeft] = useState(0) // 图片库左侧位置（相对于容器，桌面端）
+  const [imageLibraryLeftMobile, setImageLibraryLeftMobile] = useState(0) // 图片库左侧位置（移动端）
   // 背景设置状态
   const [backgroundColor, setBackgroundColor] = useState("transparent") // 背景颜色，默认为透明
   const [backgroundImage, setBackgroundImage] = useState(null) // 背景图片URL（固定比例填充画布）
@@ -98,6 +102,8 @@ const ImageCollage = () => {
   
   // 画布比例状态（从PuzzleCanvas中移出，在这里管理）
   const [aspectRatio, setAspectRatio] = useState("1:1")
+  // 不限制比例状态
+  const [unrestrictedRatio, setUnrestrictedRatio] = useState(false)
   
   // 检测是否为移动端
   const [isMobile, setIsMobile] = useState(false)
@@ -116,9 +122,9 @@ const ImageCollage = () => {
     return () => window.removeEventListener('resize', checkMobile)
   }, [aspectRatio])
   
-  // 计算画布容器的右侧位置，用于定位操作区域
+  // 计算画布容器的位置，用于定位操作区域（桌面端）
   useEffect(() => {
-    if (isMobile) return // 移动端不需要
+    if (isMobile) return // 移动端有单独的计算逻辑
     
     const updateCanvasPosition = () => {
       const canvasContainer = document.querySelector('.puzzle-canvas-container')
@@ -129,6 +135,16 @@ const ImageCollage = () => {
         
         // 计算画布右侧相对于容器的位置（从容器左边界到画布右边界）
         const canvasRightInContainer = canvasRect.right - containerRect.left
+        // 计算画布左侧相对于容器的位置（从容器左边界到画布左边界）
+        const canvasLeftInContainer = canvasRect.left - containerRect.left
+        
+        // 计算画布相对于外层容器（图片库的父容器）的位置
+        const outerContainer = container.closest('.flex.flex-col.overflow-hidden.relative')
+        let canvasLeftInOuterContainer = canvasLeftInContainer
+        if (outerContainer) {
+          const outerRect = outerContainer.getBoundingClientRect()
+          canvasLeftInOuterContainer = canvasRect.left - outerRect.left
+        }
         
         // 操作面板与画布的间距
         const spacing = 16
@@ -151,6 +167,92 @@ const ImageCollage = () => {
           // 空间很小，覆盖在画布上（稍微向左偏移）
           setToolbarLeft(Math.max(0, canvasRightInContainer - toolbarWidth + 20))
         }
+        
+        // 图片操作按钮：按钮右侧对齐到画布左侧边界（类似右侧操作面板左侧对齐到画布右侧）
+        const imageActionButtonWidth = 60 // 按钮宽度约60px
+        // 按钮的左侧位置 = 画布左侧位置 - 间距 - 按钮宽度
+        const imageActionLeft = canvasLeftInContainer - spacing - imageActionButtonWidth
+        
+        if (imageActionLeft >= 0) {
+          // 空间足够，放在画布外侧
+          setImageActionLeft(imageActionLeft)
+        } else if (canvasLeftInContainer >= imageActionButtonWidth) {
+          // 空间不足但还有一点，紧贴画布左侧（按钮右侧对齐画布左侧）
+          setImageActionLeft(canvasLeftInContainer - imageActionButtonWidth)
+        } else {
+          // 空间很小，覆盖在画布上（稍微向右偏移）
+          setImageActionLeft(Math.max(0, canvasLeftInContainer - imageActionButtonWidth + 20))
+        }
+        
+        // 图片库：从画布左边界开始，留一点距离（8px）
+        // 使用相对于外层容器的位置，因为图片库的定位是相对于外层容器的
+        const imageLibrarySpacing = 8
+        const imageLibraryLeft = canvasLeftInOuterContainer + imageLibrarySpacing
+        setImageLibraryLeft(imageLibraryLeft)
+      }
+    }
+    
+    // 初始计算（延迟一下确保 DOM 已渲染）
+    const timer = setTimeout(updateCanvasPosition, 100)
+    
+    // 监听窗口大小变化和画布尺寸变化
+    window.addEventListener('resize', updateCanvasPosition)
+    const observer = new MutationObserver(updateCanvasPosition)
+    const canvasContainer = document.querySelector('.puzzle-canvas-container')
+    if (canvasContainer) {
+      observer.observe(canvasContainer, {
+        attributes: true,
+        attributeFilter: ['style', 'class']
+      })
+    }
+    
+    // 使用定时器定期检查（因为画布尺寸可能通过动画变化）
+    const interval = setInterval(updateCanvasPosition, 300)
+    
+    return () => {
+      clearTimeout(timer)
+      window.removeEventListener('resize', updateCanvasPosition)
+      observer.disconnect()
+      clearInterval(interval)
+    }
+  }, [isMobile, aspectRatio])
+  
+  // 计算画布容器的位置，用于定位操作区域（移动端）
+  useEffect(() => {
+    if (!isMobile) return // 桌面端有单独的计算逻辑
+    
+    const updateCanvasPosition = () => {
+      const canvasContainer = document.querySelector('.puzzle-canvas-container')
+      // 移动端的父容器是画布区域的容器
+      const parentContainer = canvasContainer?.closest('.flex.flex-col.overflow-hidden.relative')
+      if (canvasContainer && parentContainer) {
+        const canvasRect = canvasContainer.getBoundingClientRect()
+        const parentRect = parentContainer.getBoundingClientRect()
+        
+        // 计算画布左侧相对于父容器的位置
+        const canvasLeftInContainer = canvasRect.left - parentRect.left
+        
+        // 图片操作按钮：按钮右侧对齐到画布左侧边界
+        const imageActionButtonWidth = 60 // 按钮宽度约60px
+        const spacing = 8 // 移动端间距稍小
+        // 按钮的左侧位置 = 画布左侧位置 - 间距 - 按钮宽度
+        const imageActionLeft = canvasLeftInContainer - spacing - imageActionButtonWidth
+        
+        if (imageActionLeft >= 0) {
+          // 空间足够，放在画布外侧
+          setImageActionLeftMobile(imageActionLeft)
+        } else if (canvasLeftInContainer >= imageActionButtonWidth) {
+          // 空间不足但还有一点，紧贴画布左侧（按钮右侧对齐画布左侧）
+          setImageActionLeftMobile(canvasLeftInContainer - imageActionButtonWidth)
+        } else {
+          // 空间很小，覆盖在画布上（稍微向右偏移）
+          setImageActionLeftMobile(Math.max(0, canvasLeftInContainer - imageActionButtonWidth + 8))
+        }
+        
+        // 图片库：从画布左边界开始，留一点距离（8px）
+        const imageLibrarySpacing = 8
+        const imageLibraryLeft = canvasLeftInContainer + imageLibrarySpacing
+        setImageLibraryLeftMobile(imageLibraryLeft)
       }
     }
     
@@ -428,13 +530,54 @@ const ImageCollage = () => {
   }, [exportResolution, downloadMode])
 
   // 处理画布上图片双击事件
-  const handleCanvasImageDoubleClick = useCallback((imageSrc, index) => {
+  const handleCanvasImageDoubleClick = useCallback((imageIdOrUrl, index) => {
+    // imageIdOrUrl 实际上是图片的 URL（在 usePuzzlePieces 中，imageId = imageUrl）
+    // index 是图片在 selectedImageUrls 数组中的索引
+    console.log('handleCanvasImageDoubleClick called:', { imageIdOrUrl, index })
+    if (imageIdOrUrl && index !== undefined && index !== null) {
+      console.log('Opening cropper with:', { imageSrc: imageIdOrUrl, imageIndex: index })
+      setCropperState({
+        isOpen: true,
+        imageSrc: imageIdOrUrl,
+        imageIndex: index,
+      })
+    } else {
+      console.warn('handleCanvasImageDoubleClick: invalid parameters', { imageIdOrUrl, index })
+    }
+  }, [])
+
+  // 处理裁剪图片（从操作面板触发）
+  const handleCropImage = useCallback((imageIdOrUrl) => {
+    if (!imageIdOrUrl) {
+      console.warn('handleCropImage: imageIdOrUrl is null or undefined')
+      return
+    }
+    
+    // 找到对应的图片
+    let image = images.find((img) => img.url === imageIdOrUrl)
+    if (!image) {
+      image = images.find((img) => img.id === imageIdOrUrl)
+    }
+    
+    if (!image) {
+      console.warn('handleCropImage: image not found for id/url:', imageIdOrUrl)
+      return
+    }
+    
+    // 找到该图片在 selectedImageUrls 中的索引
+    const imageIndex = selectedImageUrls.findIndex((url) => url === image.url)
+    
+    if (imageIndex === -1) {
+      console.warn('handleCropImage: image not found in selectedImageUrls')
+      return
+    }
+    
     setCropperState({
       isOpen: true,
-      imageSrc: imageSrc,
-      imageIndex: index,
+      imageSrc: image.url,
+      imageIndex: imageIndex,
     })
-  }, [])
+  }, [images, selectedImageUrls])
 
   // 处理裁剪完成
   const handleCropComplete = useCallback((croppedImageUrl, cropInfo) => {
@@ -556,7 +699,58 @@ const ImageCollage = () => {
             aspectRatio={aspectRatio}
             onAspectRatioChange={setAspectRatio}
             aspectRatioOptions={aspectRatioOptions}
+            unrestrictedRatio={unrestrictedRatio}
           />
+          
+          {/* 图片操作按钮容器 - 紧贴画布左侧，仅在选中图片时显示 */}
+          {selectedImageIdFromCanvas && (
+            <div 
+              className="absolute bottom-0 flex flex-col items-start justify-start gap-2 p-4 pointer-events-none" 
+              style={{ 
+                zIndex: 50,
+                left: `${imageActionLeft}px`,
+                top: '60px', // 避免与下载按钮重叠
+                transition: 'left 0.3s ease'
+              }}
+            >
+              <div className="pointer-events-auto flex flex-col gap-2">
+                {/* 裁剪按钮 */}
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    handleCropImage(selectedImageIdFromCanvas)
+                  }}
+                  className="flex flex-col items-center gap-0 transition-all duration-200 active:scale-95"
+                  title="裁剪"
+                >
+                  <div className="w-12 h-12 rounded-full flex items-center justify-center transition-all duration-200">
+                    <Crop size={22} strokeWidth={2.5} className="text-blue-500 dark:text-blue-400" />
+                  </div>
+                  <span className="text-[10px] -mt-1 text-blue-500 dark:text-blue-400 font-medium">裁剪</span>
+                </button>
+                
+                {/* 删除按钮 */}
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    if (window.confirm('确定要删除这张图片吗？')) {
+                      handleDeleteImageById(selectedImageIdFromCanvas)
+                      if (puzzleCanvasRef.current?.clearSelection) {
+                        puzzleCanvasRef.current.clearSelection()
+                      }
+                    }
+                  }}
+                  className="flex flex-col items-center gap-0 transition-all duration-200 active:scale-95"
+                  title="删除"
+                >
+                  <div className="w-12 h-12 rounded-full flex items-center justify-center transition-all duration-200">
+                    <Trash2 size={22} strokeWidth={2.5} className="text-rose-500 dark:text-rose-400" />
+                  </div>
+                  <span className="text-[10px] -mt-1 text-rose-500 dark:text-rose-400 font-medium">删除</span>
+                </button>
+              </div>
+            </div>
+          )}
           
           {/* 操作区域容器 - 紧贴画布右侧，尽量在画布外侧 */}
           <div 
@@ -600,18 +794,21 @@ const ImageCollage = () => {
                 aspectRatio={aspectRatio}
                 onAspectRatioChange={setAspectRatio}
                 aspectRatioOptions={aspectRatioOptions}
-                selectedImageId={selectedImageIdFromCanvas}
-                onDeleteImage={handleDeleteImageById}
+                unrestrictedRatio={unrestrictedRatio}
+                onUnrestrictedRatioChange={setUnrestrictedRatio}
                 onClearSelection={() => puzzleCanvasRef.current?.clearSelection?.()}
               />
             </div>
           </div>
         </div>
         
-        {/* 图片库 - 悬浮显示在画布下方 */}
+        {/* 图片库 - 悬浮显示在画布下方，从画布左边界开始 */}
         {images.length > 0 && (
-          <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-40 max-w-[calc(100vw-4rem)]">
-            <div className="bg-white/60 dark:bg-[#111111]/60 backdrop-blur-xl rounded-2xl shadow-2xl border border-gray-200/30 dark:border-gray-700/30 overflow-hidden">
+          <div 
+            className="absolute bottom-4 z-40 max-w-[calc(100vw-4rem)] pointer-events-none"
+            style={{ left: `${imageLibraryLeft}px` }}
+          >
+            <div className="bg-transparent overflow-hidden pointer-events-auto">
               <div className="p-3">
                 <ImageThumbnailList
                   images={images}
@@ -656,7 +853,57 @@ const ImageCollage = () => {
             aspectRatio={aspectRatio}
             onAspectRatioChange={setAspectRatio}
             aspectRatioOptions={aspectRatioOptions}
+            unrestrictedRatio={unrestrictedRatio}
           />
+          
+          {/* 移动端图片操作按钮容器 - 紧贴画布左侧，仅在选中图片时显示 */}
+          {selectedImageIdFromCanvas && (
+            <div 
+              className="absolute top-20 flex flex-col items-start justify-start gap-2 p-2 pointer-events-none" 
+              style={{ 
+                zIndex: 50,
+                left: `${imageActionLeftMobile}px`,
+                transition: 'left 0.3s ease'
+              }}
+            >
+              <div className="pointer-events-auto flex flex-col gap-2">
+                {/* 裁剪按钮 */}
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    handleCropImage(selectedImageIdFromCanvas)
+                  }}
+                  className="flex flex-col items-center gap-0 transition-all duration-200 active:scale-95"
+                  title="裁剪"
+                >
+                  <div className="w-12 h-12 rounded-full flex items-center justify-center transition-all duration-200">
+                    <Crop size={22} strokeWidth={2.5} className="text-blue-500 dark:text-blue-400" />
+                  </div>
+                  <span className="text-[10px] -mt-1 text-blue-500 dark:text-blue-400 font-medium">裁剪</span>
+                </button>
+                
+                {/* 删除按钮 */}
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    if (window.confirm('确定要删除这张图片吗？')) {
+                      handleDeleteImageById(selectedImageIdFromCanvas)
+                      if (puzzleCanvasRef.current?.clearSelection) {
+                        puzzleCanvasRef.current.clearSelection()
+                      }
+                    }
+                  }}
+                  className="flex flex-col items-center gap-0 transition-all duration-200 active:scale-95"
+                  title="删除"
+                >
+                  <div className="w-12 h-12 rounded-full flex items-center justify-center transition-all duration-200">
+                    <Trash2 size={22} strokeWidth={2.5} className="text-rose-500 dark:text-rose-400" />
+                  </div>
+                  <span className="text-[10px] -mt-1 text-rose-500 dark:text-rose-400 font-medium">删除</span>
+                </button>
+              </div>
+            </div>
+          )}
           
           {/* 移动端操作区域容器 - 从顶部开始，右侧排列 */}
           <div className="absolute right-0 top-20 bottom-0 flex flex-col items-end justify-start gap-4 p-2 pointer-events-none" style={{ zIndex: 50 }}>
@@ -687,8 +934,6 @@ const ImageCollage = () => {
                 onDownloadModeChange={setDownloadMode}
                 onImageUpload={handleImageUpload}
                 fileInputRef={fileInputRef}
-                onDeleteImage={handleDeleteImageById}
-                selectedImageId={selectedImageIdFromCanvas}
                 currentImageCount={images.length}
                 maxImages={maxImages}
                 onClearSelection={() => {
@@ -699,15 +944,20 @@ const ImageCollage = () => {
                 aspectRatio={aspectRatio}
                 onAspectRatioChange={setAspectRatio}
                 aspectRatioOptions={aspectRatioOptions}
+                unrestrictedRatio={unrestrictedRatio}
+                onUnrestrictedRatioChange={setUnrestrictedRatio}
               />
             </div>
           </div>
         </div>
         
-        {/* 图片库 - 悬浮显示在画布下方 */}
+        {/* 图片库 - 悬浮显示在画布下方，从画布左边界开始 */}
         {images.length > 0 && (
-          <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-40 max-w-[calc(100vw-4rem)]">
-            <div className="bg-gray-50/50 dark:bg-gray-800/50 backdrop-blur-xl shadow-2xl overflow-hidden">
+          <div 
+            className="absolute bottom-4 z-40 max-w-[calc(100vw-4rem)] pointer-events-none"
+            style={{ left: `${imageLibraryLeftMobile}px` }}
+          >
+            <div className="bg-transparent overflow-hidden pointer-events-auto">
               <div className="p-2">
                 <ImageThumbnailList
                   images={images}

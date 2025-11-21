@@ -448,6 +448,10 @@ export default function SettingsPanel({
                   if (newSpacing > 0 && magneticSnapEnabled) {
                     onMagneticSnapToggle()
                   }
+                  // 当间距变为0时，自动重新开启吸附功能
+                  if (newSpacing === 0 && !magneticSnapEnabled) {
+                    onMagneticSnapToggle()
+                  }
                 }}
                 className="w-full h-2 bg-purple-200 dark:bg-purple-800 rounded-lg appearance-none cursor-pointer accent-purple-500"
               />
@@ -942,6 +946,10 @@ export default function SettingsPanel({
                   onImageSpacingChange(newSpacing)
                   // 当间距非0时，自动关闭吸附功能
                   if (newSpacing > 0 && magneticSnapEnabled) {
+                    onMagneticSnapToggle()
+                  }
+                  // 当间距变为0时，自动重新开启吸附功能
+                  if (newSpacing === 0 && !magneticSnapEnabled) {
                     onMagneticSnapToggle()
                   }
                 }}

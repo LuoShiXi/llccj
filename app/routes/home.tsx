@@ -66,20 +66,6 @@ export function links() {
   ];
 }
 
-// 柔和的渐变色配置（每个功能点一个颜色，确保对比度）
-const featureColors = [
-  { gradient: 'linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%)', iconBg: 'rgba(99, 102, 241, 0.25)', textColor: '#ffffff' }, // 柔和紫色
-  { gradient: 'linear-gradient(135deg, #ec4899 0%, #f472b6 100%)', iconBg: 'rgba(236, 72, 153, 0.25)', textColor: '#ffffff' }, // 柔和粉红
-  { gradient: 'linear-gradient(135deg, #3b82f6 0%, #60a5fa 100%)', iconBg: 'rgba(59, 130, 246, 0.25)', textColor: '#ffffff' }, // 柔和蓝色
-  { gradient: 'linear-gradient(135deg, #10b981 0%, #34d399 100%)', iconBg: 'rgba(16, 185, 129, 0.25)', textColor: '#ffffff' }, // 柔和绿色
-  { gradient: 'linear-gradient(135deg, #f59e0b 0%, #fbbf24 100%)', iconBg: 'rgba(245, 158, 11, 0.25)', textColor: '#ffffff' }, // 柔和橙色
-  { gradient: 'linear-gradient(135deg, #06b6d4 0%, #22d3ee 100%)', iconBg: 'rgba(6, 182, 212, 0.25)', textColor: '#ffffff' }, // 柔和青色
-  { gradient: 'linear-gradient(135deg, #8b5cf6 0%, #a78bfa 100%)', iconBg: 'rgba(139, 92, 246, 0.25)', textColor: '#ffffff' }, // 柔和紫蓝
-  { gradient: 'linear-gradient(135deg, #ef4444 0%, #f87171 100%)', iconBg: 'rgba(239, 68, 68, 0.25)', textColor: '#ffffff' }, // 柔和红色
-  { gradient: 'linear-gradient(135deg, #14b8a6 0%, #2dd4bf 100%)', iconBg: 'rgba(20, 184, 166, 0.25)', textColor: '#ffffff' }, // 柔和青绿
-  { gradient: 'linear-gradient(135deg, #6366f1 0%, #818cf8 100%)', iconBg: 'rgba(99, 102, 241, 0.25)', textColor: '#ffffff' }, // 柔和靛蓝
-];
-
 // 数据定义
 const features = [
   {
@@ -158,6 +144,39 @@ export default function Home() {
   const { themeMode } = useTheme();
   const theme = useMemo(() => getTheme(themeMode), [themeMode]);
 
+  // 根据主题模式选择功能卡片颜色 - 透明背景，仅图标有颜色
+  const getFeatureColors = useMemo(() => {
+    if (themeMode === 'dark') {
+      // 暗色主题：冷色调图标
+      return [
+        { iconColor: '#60a5fa', iconBg: 'rgba(96, 165, 250, 0.15)', textColor: theme.text.primary }, // 蓝色
+        { iconColor: '#22d3ee', iconBg: 'rgba(34, 211, 238, 0.15)', textColor: theme.text.primary }, // 青色
+        { iconColor: '#818cf8', iconBg: 'rgba(129, 140, 248, 0.15)', textColor: theme.text.primary }, // 靛蓝
+        { iconColor: '#a78bfa', iconBg: 'rgba(167, 139, 250, 0.15)', textColor: theme.text.primary }, // 紫色
+        { iconColor: '#60a5fa', iconBg: 'rgba(96, 165, 250, 0.15)', textColor: theme.text.primary }, // 蓝色
+        { iconColor: '#22d3ee', iconBg: 'rgba(34, 211, 238, 0.15)', textColor: theme.text.primary }, // 青色
+        { iconColor: '#818cf8', iconBg: 'rgba(129, 140, 248, 0.15)', textColor: theme.text.primary }, // 靛蓝
+        { iconColor: '#a78bfa', iconBg: 'rgba(167, 139, 250, 0.15)', textColor: theme.text.primary }, // 紫色
+        { iconColor: '#60a5fa', iconBg: 'rgba(96, 165, 250, 0.15)', textColor: theme.text.primary }, // 蓝色
+        { iconColor: '#22d3ee', iconBg: 'rgba(34, 211, 238, 0.15)', textColor: theme.text.primary }, // 青色
+      ];
+    } else {
+      // 亮色主题：暖色调图标
+      return [
+        { iconColor: '#f97316', iconBg: 'rgba(249, 115, 22, 0.15)', textColor: theme.text.primary }, // 橙色
+        { iconColor: '#f59e0b', iconBg: 'rgba(245, 158, 11, 0.15)', textColor: theme.text.primary }, // 琥珀
+        { iconColor: '#fb7185', iconBg: 'rgba(251, 113, 133, 0.15)', textColor: theme.text.primary }, // 玫瑰
+        { iconColor: '#f97316', iconBg: 'rgba(249, 115, 22, 0.15)', textColor: theme.text.primary }, // 橙色
+        { iconColor: '#f59e0b', iconBg: 'rgba(245, 158, 11, 0.15)', textColor: theme.text.primary }, // 琥珀
+        { iconColor: '#fb7185', iconBg: 'rgba(251, 113, 133, 0.15)', textColor: theme.text.primary }, // 玫瑰
+        { iconColor: '#f97316', iconBg: 'rgba(249, 115, 22, 0.15)', textColor: theme.text.primary }, // 橙色
+        { iconColor: '#f59e0b', iconBg: 'rgba(245, 158, 11, 0.15)', textColor: theme.text.primary }, // 琥珀
+        { iconColor: '#fb7185', iconBg: 'rgba(251, 113, 133, 0.15)', textColor: theme.text.primary }, // 玫瑰
+        { iconColor: '#f97316', iconBg: 'rgba(249, 115, 22, 0.15)', textColor: theme.text.primary }, // 橙色
+      ];
+    }
+  }, [themeMode, theme]);
+
   // 性能检测：默认不加载，异步检测后如果支持再启用
   const [enableGalaxy, setEnableGalaxy] = useState(false);
 
@@ -225,9 +244,9 @@ export default function Home() {
             mouseRepulsion={true}
             mouseInteraction={true}
             density={1.5}
-            glowIntensity={0.1}
-            saturation={0.8}
-            hueShift={240}
+            glowIntensity={0.12}
+            saturation={0.0}
+            hueShift={0}
           />
         </div>
       )}
@@ -321,30 +340,36 @@ export default function Home() {
             <div className="grid sm:grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6">
               {features.map((feature, i) => {
                 const Icon = feature.icon;
-                const colorScheme = featureColors[i % featureColors.length];
+                const colorScheme = getFeatureColors[i % getFeatureColors.length];
                 return (
                   <div
                     key={i}
                     className="p-6 sm:p-8 rounded-2xl transition-all backdrop-blur-sm shadow-lg hover:shadow-xl"
                     style={{
-                      background: colorScheme.gradient,
-                      willChange: 'transform, box-shadow',
+                      backgroundColor: theme.background.card,
+                      borderColor: theme.border.default,
+                      borderWidth: '1px',
+                      borderStyle: 'solid',
+                      willChange: 'transform, box-shadow, background-color',
                     }}
                     onMouseEnter={(e) => {
                       e.currentTarget.style.transform = 'translateY(-4px)';
                       e.currentTarget.style.boxShadow = '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)';
+                      e.currentTarget.style.backgroundColor = theme.background.cardHover;
                     }}
                     onMouseLeave={(e) => {
                       e.currentTarget.style.transform = 'translateY(0)';
                       e.currentTarget.style.boxShadow = '';
+                      e.currentTarget.style.backgroundColor = theme.background.card;
                     }}
                   >
                     <div className="flex items-start gap-5 sm:gap-6">
                       {/* 图标区域 */}
                       <div
-                        className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl flex items-center justify-center flex-shrink-0 border-2 border-white/40 shadow-md"
+                        className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl flex items-center justify-center flex-shrink-0 border shadow-md"
                         style={{
                           backgroundColor: colorScheme.iconBg,
+                          borderColor: `${colorScheme.iconColor}40`,
                           backdropFilter: 'blur(10px)',
                         }}
                         role="img"
@@ -353,7 +378,7 @@ export default function Home() {
                         <Icon
                           size={32}
                           className="sm:w-10 sm:h-10"
-                          style={{ color: colorScheme.textColor }}
+                          style={{ color: colorScheme.iconColor }}
                           aria-hidden="true"
                         />
                       </div>
@@ -362,7 +387,7 @@ export default function Home() {
                         <h3 className="text-xl sm:text-2xl font-bold mb-2 sm:mb-3" style={{ color: colorScheme.textColor }}>
                           {feature.title}
                         </h3>
-                        <p className="text-sm sm:text-base leading-relaxed" style={{ color: 'rgba(255, 255, 255, 0.92)' }}>
+                        <p className="text-sm sm:text-base leading-relaxed" style={{ color: theme.text.secondary }}>
                           {feature.desc}
                         </p>
                       </div>

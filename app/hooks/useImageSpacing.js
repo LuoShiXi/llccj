@@ -288,9 +288,10 @@ export function useImageSpacing(imageSpacing = 0, autoArrange = false, columns =
     })
 
     // 获取画布尺寸
-    const canvasSize = getCanvasSize()
-    const canvasWidth = canvasSize.width
-    const canvasHeight = canvasSize.height
+    // 使用实际的 Fabric.js canvas 尺寸，而不是可见区域尺寸
+    // 这样可以确保居中计算基于实际的画布尺寸
+    const canvasWidth = canvas.width || canvas.getWidth()
+    const canvasHeight = canvas.height || canvas.getHeight()
 
     // 计算每行的数量（列数）
     const numCols = Math.max(1, cols)
@@ -338,8 +339,9 @@ export function useImageSpacing(imageSpacing = 0, autoArrange = false, columns =
     const totalGridHeight = rowHeights.reduce((sum, h) => sum + h, 0) + (numRows - 1) * spacing
 
     // 计算起始位置（居中显示）
-    const startX = (canvasWidth - totalGridWidth) / 2
-    const startY = (canvasHeight - totalGridHeight) / 2
+    // 确保图片整体在画布中上下左右都居中
+    const startX = Math.max(0, (canvasWidth - totalGridWidth) / 2)
+    const startY = Math.max(0, (canvasHeight - totalGridHeight) / 2)
 
     // 计算每列的起始X位置
     const columnStartX = [startX]
@@ -423,9 +425,9 @@ export function useImageSpacing(imageSpacing = 0, autoArrange = false, columns =
 
         // 更新 positionedPiecesRef（使用相对于画布中心的偏移量）
         if (positionedPiecesRef && positionedPiecesRef.current) {
-          const canvasSize = getCanvasSize()
-          const centerX = canvasSize.width / 2
-          const centerY = canvasSize.height / 2
+          // 使用实际的 Fabric.js canvas 尺寸来计算中心点
+          const centerX = canvasWidth / 2
+          const centerY = canvasHeight / 2
           const offsetX = actualLeft - centerX
           const offsetY = actualTop - centerY
 
@@ -443,8 +445,79 @@ export function useImageSpacing(imageSpacing = 0, autoArrange = false, columns =
       }
     })
 
+    // 计算所有图片的实际边界框，确保整体居中
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity
+    objects.forEach((obj) => {
+      obj.setCoords()
+      const bounds = obj.getBoundingRect()
+      minX = Math.min(minX, bounds.left)
+      minY = Math.min(minY, bounds.top)
+      maxX = Math.max(maxX, bounds.left + bounds.width)
+      maxY = Math.max(maxY, bounds.top + bounds.height)
+    })
+
+    // 计算图片整体的实际尺寸
+    const actualGridWidth = maxX - minX
+    const actualGridHeight = maxY - minY
+
+    // 计算需要移动的偏移量，使整体在画布中居中
+    const targetCenterX = canvasWidth / 2
+    const targetCenterY = canvasHeight / 2
+    const currentCenterX = minX + actualGridWidth / 2
+    const currentCenterY = minY + actualGridHeight / 2
+    const offsetX = targetCenterX - currentCenterX
+    const offsetY = targetCenterY - currentCenterY
+
+    // 如果偏移量不为0，移动所有图片使整体居中
+    if (Math.abs(offsetX) > 0.1 || Math.abs(offsetY) > 0.1) {
+      objects.forEach((obj) => {
+        const pieceData = obj.get("pieceData")
+        if (pieceData && pieceData.imageId) {
+          obj.set({
+            left: obj.left + offsetX,
+            top: obj.top + offsetY,
+          })
+          obj.setCoords()
+
+          // 更新位置信息引用
+          if (loadedImagesRef && loadedImagesRef.current) {
+            if (loadedImagesRef.current[pieceData.imageId]) {
+              loadedImagesRef.current[pieceData.imageId].left = obj.left
+              loadedImagesRef.current[pieceData.imageId].top = obj.top
+            }
+          }
+
+          // 更新 positionedPiecesRef
+          if (positionedPiecesRef && positionedPiecesRef.current) {
+            const canvasSize = getCanvasSize()
+            const centerX = canvasSize.width / 2
+            const centerY = canvasSize.height / 2
+            const newOffsetX = obj.left - centerX
+            const newOffsetY = obj.top - centerY
+
+            positionedPiecesRef.current = {
+              ...positionedPiecesRef.current,
+              [pieceData.imageId]: {
+                offsetX: newOffsetX,
+                offsetY: newOffsetY,
+                scaleX: obj.scaleX,
+                scaleY: obj.scaleY,
+                angle: obj.angle || 0,
+              },
+            }
+          }
+        }
+      })
+    }
+
     // 渲染画布
     canvas.renderAll()
+    
+    // 如果开启了不限制比例，触发画布尺寸更新事件
+    // 这样画布可以根据排列后的图片位置自动调整尺寸
+    if (canvas.fire) {
+      canvas.fire('images:arranged')
+    }
   }
 
   return { imageSpacingRef, applySpacingConstraint, arrangeImagesInGrid }

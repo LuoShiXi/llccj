@@ -78,7 +78,7 @@ export default function ThemeToggle() {
               transform: 'translateX(-50%)',
               width: '100px',
               height: '100px',
-              background: 'radial-gradient(ellipse at center, rgba(251, 191, 36, 0.15) 0%, rgba(245, 158, 11, 0.08) 30%, transparent 70%)',
+              background: 'radial-gradient(ellipse at center, rgba(245, 158, 11, 0.20) 0%, rgba(251, 146, 60, 0.12) 30%, transparent 70%)',
               filter: 'blur(10px)',
               animation: 'pulse 3s ease-in-out infinite',
             }}
@@ -92,7 +92,7 @@ export default function ThemeToggle() {
               transform: 'translateX(-50%)',
               width: '75px',
               height: '75px',
-              background: 'radial-gradient(ellipse at center, rgba(255, 255, 255, 0.1) 0%, rgba(251, 191, 36, 0.05) 40%, transparent 70%)',
+              background: 'radial-gradient(ellipse at center, rgba(255, 255, 255, 0.12) 0%, rgba(245, 158, 11, 0.08) 40%, transparent 70%)',
               filter: 'blur(8px)',
               animation: 'pulse 2s ease-in-out infinite',
               animationDelay: '0.5s',
@@ -109,7 +109,7 @@ export default function ThemeToggle() {
                 transform: `translateX(-50%) rotate(${i * 45}deg)`,
                 width: '1px',
                 height: '40px',
-                background: `linear-gradient(to bottom, rgba(251, 191, 36, ${0.3 - i * 0.02}), transparent)`,
+                background: `linear-gradient(to bottom, rgba(245, 158, 11, ${0.35 - i * 0.02}), transparent)`,
                 transformOrigin: 'top center',
                 filter: 'blur(0.5px)',
                 opacity: 0.6,
@@ -130,12 +130,12 @@ export default function ThemeToggle() {
           className="absolute inset-0 transition-all duration-500 ease-in-out"
           style={{
             width: '1px',
-            background: isLightOn
-              ? 'linear-gradient(to bottom, rgba(251, 191, 36, 1), rgba(245, 158, 11, 0.8), rgba(245, 158, 11, 0.4), rgba(245, 158, 11, 0.1), transparent)'
+              background: isLightOn
+              ? 'linear-gradient(to bottom, rgba(245, 158, 11, 1), rgba(251, 146, 60, 0.9), rgba(251, 146, 60, 0.5), rgba(251, 146, 60, 0.15), transparent)'
               : 'linear-gradient(to bottom, rgba(148, 163, 184, 0.4), rgba(100, 116, 139, 0.2), rgba(51, 65, 85, 0.1), transparent)',
             borderRadius: '0.5px',
             boxShadow: isLightOn
-              ? '0 0 4px rgba(251, 191, 36, 0.6), 0 0 2px rgba(245, 158, 11, 0.4), inset 0 0 2px rgba(251, 191, 36, 0.3)'
+              ? '0 0 4px rgba(245, 158, 11, 0.7), 0 0 2px rgba(251, 146, 60, 0.5), inset 0 0 2px rgba(245, 158, 11, 0.4)'
               : '0 0 1px rgba(148, 163, 184, 0.2)',
           }}
         />
@@ -159,10 +159,10 @@ export default function ThemeToggle() {
             height: isLightOn ? '2px' : '1.5px',
             borderRadius: '50%',
             background: isLightOn
-              ? 'radial-gradient(circle, rgba(251, 191, 36, 1), rgba(245, 158, 11, 0.8))'
+              ? 'radial-gradient(circle, rgba(245, 158, 11, 1), rgba(251, 146, 60, 0.9))'
               : 'radial-gradient(circle, rgba(148, 163, 184, 0.5), rgba(100, 116, 139, 0.3))',
             boxShadow: isLightOn
-              ? '0 0 3px rgba(251, 191, 36, 0.8), 0 0 1.5px rgba(245, 158, 11, 0.6)'
+              ? '0 0 3px rgba(245, 158, 11, 0.9), 0 0 1.5px rgba(251, 146, 60, 0.7)'
               : '0 0 1px rgba(148, 163, 184, 0.3)',
             transform: 'translateX(-50%)',
           }}
@@ -184,18 +184,18 @@ export default function ThemeToggle() {
           select-none
           min-w-[24px] min-h-[24px]
         `}
-        style={{
-          backgroundColor: isLightOn
-            ? 'rgba(251, 191, 36, 0.95)'
-            : 'rgba(30, 41, 59, 0.9)',
-          backdropFilter: 'blur(10px)',
-          border: `2px solid ${isLightOn ? 'rgba(251, 191, 36, 0.6)' : 'rgba(15, 23, 42, 0.5)'}`,
-          boxShadow: isLightOn
-            ? '0 4px 20px rgba(251, 191, 36, 0.4), 0 0 10px rgba(245, 158, 11, 0.3)'
-            : '0 4px 12px rgba(0, 0, 0, 0.2)',
-          transform: isClicking ? 'translateY(8px) scale(0.95)' : 'translateY(0) scale(1)',
-          zIndex: 101,
-        }}
+          style={{
+            backgroundColor: isLightOn
+              ? 'rgba(245, 158, 11, 0.95)'
+              : 'rgba(30, 41, 59, 0.9)',
+            backdropFilter: 'blur(10px)',
+            border: `2px solid ${isLightOn ? 'rgba(245, 158, 11, 0.6)' : 'rgba(15, 23, 42, 0.5)'}`,
+            boxShadow: isLightOn
+              ? '0 4px 20px rgba(245, 158, 11, 0.5), 0 0 15px rgba(251, 146, 60, 0.4)'
+              : '0 4px 12px rgba(0, 0, 0, 0.2)',
+            transform: isClicking ? 'translateY(8px) scale(0.95)' : 'translateY(0) scale(1)',
+            zIndex: 101,
+          }}
         onMouseEnter={(e) => {
           if (!isClicking) {
             e.currentTarget.style.transform = 'translateY(0) scale(1.1)'
@@ -214,7 +214,7 @@ export default function ThemeToggle() {
             <div
               className="absolute inset-0 rounded-full animate-pulse"
               style={{
-                background: 'radial-gradient(circle at center, rgba(251, 191, 36, 0.6), rgba(245, 158, 11, 0.3), transparent 80%)',
+                background: 'radial-gradient(circle at center, rgba(245, 158, 11, 0.7), rgba(251, 146, 60, 0.4), transparent 80%)',
               }}
             />
             <div
@@ -229,7 +229,7 @@ export default function ThemeToggle() {
 
         {/* 灯泡图标 */}
         <div className="relative z-10 transition-all duration-300" style={{
-          filter: isLightOn ? 'drop-shadow(0 0 8px rgba(245, 158, 11, 0.8))' : 'none',
+          filter: isLightOn ? 'drop-shadow(0 0 10px rgba(251, 146, 60, 0.9))' : 'none',
           transform: isClicking ? 'translateY(2px)' : 'translateY(0)',
         }}>
           {isLightOn ? (
@@ -238,7 +238,7 @@ export default function ThemeToggle() {
               className="sm:w-3 sm:h-3"
               style={{ 
                 color: '#f59e0b',
-                fill: 'rgba(245, 158, 11, 0.2)',
+                fill: 'rgba(245, 158, 11, 0.25)',
               }}
             />
           ) : (

@@ -131,26 +131,56 @@ export function setupPuzzlePiece({
   // 存储拼图块数据
   fabricObj.set("pieceData", piece)
 
-  // 添加双击事件监听
+  // 添加双击事件监听（同时支持鼠标和触摸）
   fabricObj.set("_lastClickTime", 0)
-  fabricObj.on("mousedown", () => {
+  fabricObj.set("_isDragging", false)
+  
+  // 跟踪是否在拖拽
+  fabricObj.on("moving", () => {
+    fabricObj.set("_isDragging", true)
+  })
+  
+  fabricObj.on("mouseup", () => {
+    // 延迟重置拖拽状态，避免影响双击检测
+    setTimeout(() => {
+      fabricObj.set("_isDragging", false)
+    }, 50)
+  })
+  
+  const handlePointerDown = (e) => {
+    // 如果正在拖拽，不触发双击
+    if (fabricObj.get("_isDragging")) {
+      return
+    }
+    
     const currentTime = new Date().getTime()
     const lastTime = fabricObj.get("_lastClickTime") || 0
     const timeDiff = currentTime - lastTime
 
     if (timeDiff < 300 && timeDiff > 0) {
       // 双击检测成功
+      console.log('[puzzlePieceUtils] Double click detected, timeDiff:', timeDiff)
       if (onImageDoubleClick) {
         const pieceData = fabricObj.get("pieceData")
+        console.log('[puzzlePieceUtils] Piece data:', pieceData)
         if (pieceData && pieceData.imageIndex !== undefined) {
+          console.log('[puzzlePieceUtils] Calling onImageDoubleClick with:', pieceData.imageId, pieceData.imageIndex)
           onImageDoubleClick(pieceData.imageId, pieceData.imageIndex)
+        } else {
+          console.warn('[puzzlePieceUtils] Piece data or imageIndex is missing:', pieceData)
         }
+      } else {
+        console.warn('[puzzlePieceUtils] onImageDoubleClick callback is not provided')
       }
       fabricObj.set("_lastClickTime", 0) // 重置
     } else {
       fabricObj.set("_lastClickTime", currentTime)
     }
-  })
+  }
+  
+  // 监听鼠标和触摸事件
+  fabricObj.on("mousedown", handlePointerDown)
+  fabricObj.on("touchstart", handlePointerDown)
 
   // 保存fabric对象引用到loadedImagesRef中
   loadedImagesRef.current[piece.imageId] = {

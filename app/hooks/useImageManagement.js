@@ -344,8 +344,25 @@ export function useImageManagement({
         // 计算新的缩放比例以保持与原对象相同的显示尺寸
         let newScaleX, newScaleY
 
-        if (cropInfo && cropInfo.displayWidth && cropInfo.displayHeight) {
-          // 如果有裁剪信息，使用裁剪前的显示尺寸
+        if (cropInfo && cropInfo.originalWidth && cropInfo.originalHeight && savedState.originalWidth && savedState.originalHeight) {
+          // 如果有裁剪信息，根据原始图片尺寸和裁剪后图片尺寸的比例来计算缩放
+          // 这样可以保持裁剪区域的显示尺寸不变
+          const originalDisplayWidth = savedState.originalWidth * savedState.scaleX
+          const originalDisplayHeight = savedState.originalHeight * savedState.scaleY
+          
+          // 计算裁剪区域在原图中的比例
+          const cropRatioX = cropInfo.originalWidth / savedState.originalWidth
+          const cropRatioY = cropInfo.originalHeight / savedState.originalHeight
+          
+          // 裁剪后的显示尺寸应该保持裁剪区域在原图中的显示比例
+          const newDisplayWidth = originalDisplayWidth * cropRatioX
+          const newDisplayHeight = originalDisplayHeight * cropRatioY
+          
+          // 计算新的缩放比例
+          newScaleX = newDisplayWidth / newImg.width
+          newScaleY = newDisplayHeight / newImg.height
+        } else if (cropInfo && cropInfo.displayWidth && cropInfo.displayHeight) {
+          // 如果没有原始尺寸信息，使用裁剪前的显示尺寸（向后兼容）
           newScaleX = cropInfo.displayWidth / newImg.width
           newScaleY = cropInfo.displayHeight / newImg.height
         } else {

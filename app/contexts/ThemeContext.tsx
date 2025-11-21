@@ -18,7 +18,7 @@ export function ThemeProvider({ children }: ThemeProviderProps) {
   const [themeMode, setThemeMode] = useState<ThemeMode>(() => {
     if (typeof window !== 'undefined') {
       const savedTheme = localStorage.getItem('themeMode')
-      const mode = (savedTheme === 'dark' || savedTheme === 'light') ? savedTheme : 'light'
+      const mode = (savedTheme === 'dark' || savedTheme === 'light') ? savedTheme : 'dark'
       // 立即设置 HTML 的 dark 类（在渲染前）
       if (mode === 'dark') {
         document.documentElement.classList.add('dark')
@@ -27,7 +27,7 @@ export function ThemeProvider({ children }: ThemeProviderProps) {
       }
       return mode
     }
-    return 'light'
+    return 'dark'
   })
 
   // 使用 useLayoutEffect 确保在渲染前设置 dark 类
@@ -45,7 +45,7 @@ export function ThemeProvider({ children }: ThemeProviderProps) {
   useEffect(() => {
     if (typeof window !== 'undefined') {
       const savedTheme = localStorage.getItem('themeMode')
-      const mode = (savedTheme === 'dark' || savedTheme === 'light') ? savedTheme : 'light'
+      const mode = (savedTheme === 'dark' || savedTheme === 'light') ? savedTheme : 'dark'
       if (mode !== themeMode) {
         setThemeMode(mode)
       }
@@ -63,7 +63,7 @@ export function ThemeProvider({ children }: ThemeProviderProps) {
     if (typeof window !== 'undefined') {
       const handleStorageChange = (e: StorageEvent) => {
         if (e.key === 'themeMode' && e.newValue) {
-          const mode = (e.newValue === 'dark' || e.newValue === 'light') ? e.newValue : 'light'
+          const mode = (e.newValue === 'dark' || e.newValue === 'light') ? e.newValue : 'dark'
           setThemeMode(mode)
         }
       }
@@ -75,7 +75,7 @@ export function ThemeProvider({ children }: ThemeProviderProps) {
         } else {
           // 如果没有 detail，重新读取 localStorage
           const savedTheme = localStorage.getItem('themeMode')
-          const mode = (savedTheme === 'dark' || savedTheme === 'light') ? savedTheme : 'light'
+          const mode = (savedTheme === 'dark' || savedTheme === 'light') ? savedTheme : 'dark'
           setThemeMode(mode)
         }
       }

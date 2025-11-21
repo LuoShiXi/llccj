@@ -54,13 +54,12 @@ export default function FloatingToolbar({
   aspectRatio = "1:1",
   onAspectRatioChange,
   aspectRatioOptions = [],
+  unrestrictedRatio = false,
+  onUnrestrictedRatioChange,
   
   // 移动端图片操作
   onImageUpload,
   fileInputRef: imageUploadFileInputRef,
-  onDeleteImage,
-  selectedImageId,
-  onClearSelection,
   currentImageCount = 0,
   maxImages = 10,
 }) {
@@ -93,31 +92,11 @@ export default function FloatingToolbar({
   // 可复用的按钮组件 - PC端和移动端共用
   const renderToolbarButtons = (panelPosition = 'left') => {
     // panelPosition: 'left' 用于PC端和移动端（面板在左侧展开）
-    const panelClass = 'absolute bottom-0 right-full mr-3 w-[calc(100vw-6rem)] max-w-xs max-h-[calc(100vh-10rem)] overflow-y-auto'
+    // 使用 bottom-auto top-0 让弹窗从顶部对齐，避免超出上边界
+    const panelClass = 'absolute bottom-auto top-0 right-full mr-3 mt-12 w-[calc(100vw-6rem)] max-w-xs max-h-[calc(100vh-10rem)] overflow-y-auto'
 
     return (
       <>
-        {/* 删除按钮 - 当选中图片时显示 */}
-        {selectedImageId && onDeleteImage && (
-          <button
-            onClick={(e) => {
-              e.stopPropagation()
-              if (window.confirm('确定要删除这张图片吗？')) {
-                onDeleteImage(selectedImageId)
-                if (onClearSelection) {
-                  onClearSelection()
-                }
-              }
-            }}
-            className="flex flex-col items-center gap-0 transition-all duration-200 active:scale-95"
-            title="删除"
-          >
-            <div className="w-12 h-12 rounded-full flex items-center justify-center transition-all duration-200">
-              <Trash2 size={22} strokeWidth={2.5} className="text-rose-400 dark:text-rose-300" />
-            </div>
-            <span className="text-[10px] -mt-1 text-rose-400 dark:text-rose-300">删除</span>
-          </button>
-        )}
         
         {/* 画布比例 */}
         {onAspectRatioChange && aspectRatioOptions && aspectRatioOptions.length > 0 && (
@@ -140,6 +119,51 @@ export default function FloatingToolbar({
             {/* 画布比例展开面板 */}
             {expandedCategory === 'ratio' && (
               <div className={`expanded-panel ${panelClass} bg-white/95 dark:bg-[#1a1a1a]/95 backdrop-blur-xl rounded-xl shadow-2xl border border-gray-200/50 dark:border-gray-700/50 p-3 z-[110] pointer-events-auto`}>
+                <div className="space-y-3">
+                  {/* 不限制比例开关 - 单独列出 */}
+                  <div className="flex items-center justify-between pb-2 border-b border-gray-200 dark:border-gray-700">
+                    <label htmlFor="unrestrictedRatio" className="text-xs font-medium text-gray-700 dark:text-gray-300 cursor-pointer">
+                      不限制比例
+                    </label>
+                    <button
+                      id="unrestrictedRatio"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        const newValue = !unrestrictedRatio;
+                        onUnrestrictedRatioChange?.(newValue);
+                        // 开启时，同步设置下载方式为按内容区域下载
+                        if (newValue && onDownloadModeChange) {
+                          onDownloadModeChange('content');
+                        }
+                      }}
+                      onTouchEnd={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        const newValue = !unrestrictedRatio;
+                        onUnrestrictedRatioChange?.(newValue);
+                        // 开启时，同步设置下载方式为按内容区域下载
+                        if (newValue && onDownloadModeChange) {
+                          onDownloadModeChange('content');
+                        }
+                      }}
+                      className={`relative inline-flex h-5 w-9 lg:h-6 lg:w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 touch-manipulation ${
+                        unrestrictedRatio ? "bg-blue-500 dark:bg-blue-600" : "bg-gray-300 dark:bg-[#2a2a2a]"
+                      }`}
+                      style={{
+                        position: 'relative',
+                        zIndex: 10,
+                      }}
+                    >
+                      <span
+                        className={`inline-block h-3.5 w-3.5 lg:h-4 lg:w-4 transform rounded-full bg-white transition-transform shadow-sm ${
+                          unrestrictedRatio ? "translate-x-5 lg:translate-x-6" : "translate-x-1"
+                        }`}
+                      />
+                    </button>
+                  </div>
+                  
+                  {/* 画布比例选择 */}
                 <div className="space-y-2">
                   <span className="text-xs font-medium text-gray-700 dark:text-gray-300">画布比例</span>
                   <select
@@ -148,7 +172,10 @@ export default function FloatingToolbar({
                       onAspectRatioChange(e.target.value)
                       setTimeout(() => setExpandedCategory(null), 100)
                     }}
-                    className="w-full px-2 py-1.5 text-xs border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-[#1f1f1f] text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      disabled={unrestrictedRatio}
+                      className={`w-full px-2 py-1.5 text-xs border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-[#1f1f1f] text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500 ${
+                        unrestrictedRatio ? 'opacity-50 cursor-not-allowed' : ''
+                      }`}
                   >
                     {aspectRatioOptions.map((option) => (
                       <option key={option.key} value={option.key}>
@@ -156,6 +183,12 @@ export default function FloatingToolbar({
                       </option>
                     ))}
                   </select>
+                    {unrestrictedRatio && (
+                      <p className="text-xs text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/30 rounded px-2 py-1">
+                        💡 已开启不限制比例，画布将铺满可见区域并支持滚动
+                      </p>
+                    )}
+                  </div>
                 </div>
               </div>
             )}
@@ -171,24 +204,24 @@ export default function FloatingToolbar({
             }}
             className={`w-12 h-12 rounded-full flex items-center justify-center transition-all ${
               expandedCategory === 'background'
-                ? 'bg-blue-500/90 text-white'
-                : 'text-blue-600 dark:text-blue-400'
+                ? 'bg-amber-500/90 text-white'
+                : 'text-amber-600 dark:text-amber-400'
             }`}
           >
-            <Palette size={22} strokeWidth={2.5} className={expandedCategory === 'background' ? 'text-white' : 'text-violet-400 dark:text-violet-300'} />
+            <Palette size={22} strokeWidth={2.5} className={expandedCategory === 'background' ? 'text-white' : 'text-amber-500 dark:text-amber-400'} />
           </button>
-          <span className={`text-[10px] -mt-1 text-violet-400 dark:text-violet-300`}>背景</span>
+          <span className={`text-[10px] -mt-1 text-amber-500 dark:text-amber-400`}>背景</span>
           
           {/* 背景设置展开面板 */}
           {expandedCategory === 'background' && (
-            <div className={`expanded-panel ${panelClass} w-80 max-w-sm max-h-[calc(100vh-10rem)] overflow-y-auto bg-white/95 dark:bg-[#1a1a1a]/95 backdrop-blur-xl rounded-xl shadow-2xl border border-gray-200/50 dark:border-gray-700/50 p-3 sm:p-4 z-[110] pointer-events-auto`}>
+            <div className={`expanded-panel ${panelClass} w-80 max-w-sm max-h-[calc(100vh-10rem)] overflow-y-auto bg-white/95 dark:bg-[#2d1b1b]/95 backdrop-blur-xl rounded-xl shadow-2xl border border-amber-200/60 dark:border-amber-500/40 p-3 sm:p-4 z-[110] pointer-events-auto`}>
               <div className="space-y-3">
                 {/* 背景颜色 */}
                 <div className="space-y-2">
-                  <label className="text-xs font-semibold text-gray-900 dark:text-gray-100">背景颜色</label>
+                  <label className="text-xs font-semibold text-orange-900 dark:text-orange-100">背景颜色</label>
                   <div className="flex items-center gap-2">
                     <div
-                      className="flex-1 h-10 rounded-lg border-2 border-gray-300 dark:border-gray-600 flex items-center justify-center relative overflow-hidden cursor-pointer"
+                      className="flex-1 h-10 rounded-lg border-2 border-amber-300 dark:border-amber-500/50 flex items-center justify-center relative overflow-hidden cursor-pointer"
                       style={{
                         backgroundColor: backgroundColor === "transparent" ? "transparent" : backgroundColor,
                         backgroundImage: backgroundColor === "transparent" 
@@ -201,7 +234,7 @@ export default function FloatingToolbar({
                       onClick={() => !backgroundImage && colorPickerRef.current?.click()}
                     >
                       {backgroundColor === "transparent" && (
-                        <span className="text-xs text-gray-500 dark:text-gray-400 font-medium">透明</span>
+                        <span className="text-xs text-orange-700 dark:text-orange-300 font-medium">透明</span>
                       )}
                       <input
                         ref={colorPickerRef}
@@ -221,7 +254,7 @@ export default function FloatingToolbar({
                     <button
                       onClick={() => onBackgroundColorChange(backgroundColor === "transparent" ? "rgb(248, 250, 252)" : "transparent")}
                       disabled={!!backgroundImage}
-                      className="px-3 py-2 text-xs bg-gray-100 dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                      className="px-3 py-2 text-xs bg-amber-50 dark:bg-amber-900/30 border border-amber-300 dark:border-amber-500/50 rounded-lg hover:bg-amber-100 dark:hover:bg-amber-900/50 text-orange-800 dark:text-orange-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       {backgroundColor === "transparent" ? "恢复" : "透明"}
                     </button>
@@ -230,11 +263,11 @@ export default function FloatingToolbar({
 
                 {/* 背景图片 */}
                 <div className="space-y-2">
-                  <label className="text-xs font-semibold text-gray-900 dark:text-gray-100">背景图片</label>
+                  <label className="text-xs font-semibold text-orange-900 dark:text-orange-100">背景图片</label>
                   {backgroundImage ? (
                     <div className="space-y-2">
                       <div className="relative">
-                        <img src={backgroundImage} alt="背景" className="w-full h-24 object-cover rounded-lg border border-gray-300 dark:border-gray-600" />
+                        <img src={backgroundImage} alt="背景" className="w-full h-24 object-cover rounded-lg border border-amber-300 dark:border-amber-500/50" />
                         <button
                           onClick={() => {
                             onBackgroundImageChange(null)
@@ -249,8 +282,8 @@ export default function FloatingToolbar({
                       </div>
                       <div className="space-y-1.5">
                         <div className="flex items-center justify-between">
-                          <span className="text-xs text-gray-600 dark:text-gray-400">缩放</span>
-                          <span className="text-xs font-semibold text-gray-900 dark:text-gray-100">{backgroundImageScale.toFixed(1)}x</span>
+                          <span className="text-xs text-orange-700 dark:text-orange-300">缩放</span>
+                          <span className="text-xs font-semibold text-orange-900 dark:text-orange-100">{backgroundImageScale.toFixed(1)}x</span>
                         </div>
                         <input
                           type="range"
@@ -259,13 +292,13 @@ export default function FloatingToolbar({
                           step="0.1"
                           value={backgroundImageScale}
                           onChange={(e) => onBackgroundImageScaleChange(parseFloat(e.target.value))}
-                          className="w-full h-2 bg-gray-200 dark:bg-gray-700 rounded-lg appearance-none cursor-pointer"
+                          className="w-full h-2 bg-amber-200 dark:bg-amber-700/50 rounded-lg appearance-none cursor-pointer"
                         />
                       </div>
                       <div className="space-y-1.5">
                         <div className="flex items-center justify-between">
-                          <span className="text-xs text-gray-600 dark:text-gray-400">透明度</span>
-                          <span className="text-xs font-semibold text-gray-900 dark:text-gray-100">{Math.round(backgroundImageOpacity * 100)}%</span>
+                          <span className="text-xs text-orange-700 dark:text-orange-300">透明度</span>
+                          <span className="text-xs font-semibold text-orange-900 dark:text-orange-100">{Math.round(backgroundImageOpacity * 100)}%</span>
                         </div>
                         <input
                           type="range"
@@ -274,7 +307,7 @@ export default function FloatingToolbar({
                           step="0.01"
                           value={backgroundImageOpacity}
                           onChange={(e) => onBackgroundImageOpacityChange(parseFloat(e.target.value))}
-                          className="w-full h-2 bg-gray-200 dark:bg-gray-700 rounded-lg appearance-none cursor-pointer"
+                          className="w-full h-2 bg-amber-200 dark:bg-amber-700/50 rounded-lg appearance-none cursor-pointer"
                         />
                       </div>
                     </div>
@@ -299,7 +332,7 @@ export default function FloatingToolbar({
                       />
                       <button
                         onClick={() => fileInputRef.current?.click()}
-                        className="w-full py-2 px-3 bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg transition-colors flex items-center justify-center gap-2 text-xs font-medium"
+                        className="w-full py-2 px-3 bg-amber-50 dark:bg-amber-900/30 hover:bg-amber-100 dark:hover:bg-amber-900/50 text-orange-800 dark:text-orange-200 rounded-lg transition-colors flex items-center justify-center gap-2 text-xs font-medium"
                       >
                         <ImageIcon size={16} />
                         上传背景图片
@@ -312,8 +345,8 @@ export default function FloatingToolbar({
           )}
         </div>
 
-        {/* 磁性吸附 */}
-        <div className="relative flex flex-col items-center gap-1">
+        {/* 磁性吸附 - 隐藏显示但保留功能 */}
+        <div className="hidden">
           <button
             onClick={(e) => {
               e.stopPropagation()
@@ -325,20 +358,20 @@ export default function FloatingToolbar({
                 : 'text-emerald-600 dark:text-emerald-400'
             }`}
           >
-            <Magnet size={22} strokeWidth={2.5} className={expandedCategory === 'snap' ? 'text-white' : 'text-teal-400 dark:text-teal-300'} />
+            <Magnet size={22} strokeWidth={2.5} className={expandedCategory === 'snap' ? 'text-white' : 'text-emerald-500 dark:text-emerald-400'} />
           </button>
-          <span className={`text-[10px] -mt-1 text-teal-400 dark:text-teal-300`}>吸附</span>
+          <span className={`text-[10px] -mt-1 text-emerald-500 dark:text-emerald-400`}>吸附</span>
           
           {expandedCategory === 'snap' && (
-            <div className={`expanded-panel ${panelClass} bg-white/95 dark:bg-[#1a1a1a]/95 backdrop-blur-xl rounded-xl shadow-2xl border border-gray-200/50 dark:border-gray-700/50 p-3 sm:p-4 z-[110] pointer-events-auto`}>
+            <div className={`expanded-panel ${panelClass} bg-white/95 dark:bg-[#2d1b1b]/95 backdrop-blur-xl rounded-xl shadow-2xl border border-emerald-200/60 dark:border-emerald-500/40 p-3 sm:p-4 z-[110] pointer-events-auto`}>
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-gray-900 dark:text-gray-100">启用吸附</span>
+                  <span className="text-xs font-semibold text-orange-900 dark:text-orange-100">启用吸附</span>
                   <button
                     onClick={() => imageSpacing === 0 && onMagneticSnapToggle()}
                     disabled={imageSpacing > 0}
                     className={`relative w-11 h-6 rounded-full transition-colors ${
-                      magneticSnapEnabled && imageSpacing === 0 ? 'bg-emerald-500' : 'bg-gray-300 dark:bg-gray-600'
+                      magneticSnapEnabled && imageSpacing === 0 ? 'bg-emerald-500' : 'bg-orange-200 dark:bg-orange-800/50'
                     } ${imageSpacing > 0 ? 'opacity-50 cursor-not-allowed' : ''}`}
                   >
                     <div className={`absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow-md transition-transform ${
@@ -349,8 +382,8 @@ export default function FloatingToolbar({
                 {magneticSnapEnabled && imageSpacing === 0 && (
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs text-gray-600 dark:text-gray-400">吸附距离</span>
-                      <span className="text-xs font-semibold text-gray-900 dark:text-gray-100">{magneticSnapDistance}px</span>
+                      <span className="text-xs text-orange-700 dark:text-orange-300">吸附距离</span>
+                      <span className="text-xs font-semibold text-orange-900 dark:text-orange-100">{magneticSnapDistance}px</span>
                     </div>
                     <input
                       type="range"
@@ -359,7 +392,7 @@ export default function FloatingToolbar({
                       step="1"
                       value={magneticSnapDistance}
                       onChange={(e) => onMagneticSnapDistanceChange(Number(e.target.value))}
-                      className="w-full h-2 bg-gray-200 dark:bg-gray-700 rounded-lg appearance-none cursor-pointer"
+                      className="w-full h-2 bg-emerald-200 dark:bg-emerald-700/50 rounded-lg appearance-none cursor-pointer"
                     />
                   </div>
                 )}
@@ -377,21 +410,21 @@ export default function FloatingToolbar({
             }}
             className={`w-12 h-12 rounded-full flex items-center justify-center transition-all ${
               expandedCategory === 'spacing'
-                ? 'bg-purple-500/90 text-white'
-                : 'text-purple-600 dark:text-purple-400'
+                ? 'bg-rose-500/90 text-white'
+                : 'text-rose-600 dark:text-rose-400'
             }`}
           >
-            <Grid3x3 size={22} strokeWidth={2.5} className={expandedCategory === 'spacing' ? 'text-white' : 'text-fuchsia-400 dark:text-fuchsia-300'} />
+            <Grid3x3 size={22} strokeWidth={2.5} className={expandedCategory === 'spacing' ? 'text-white' : 'text-rose-500 dark:text-rose-400'} />
           </button>
-          <span className={`text-[10px] -mt-1 text-fuchsia-400 dark:text-fuchsia-300`}>排列</span>
+          <span className={`text-[10px] -mt-1 text-rose-500 dark:text-rose-400`}>排列</span>
           
           {expandedCategory === 'spacing' && (
-            <div className={`expanded-panel ${panelClass} bg-white/95 dark:bg-[#1a1a1a]/95 backdrop-blur-xl rounded-xl shadow-2xl border border-gray-200/50 dark:border-gray-700/50 p-3 sm:p-4 z-[110] pointer-events-auto`}>
+            <div className={`expanded-panel ${panelClass} bg-white/95 dark:bg-[#2d1b1b]/95 backdrop-blur-xl rounded-xl shadow-2xl border border-rose-200/60 dark:border-rose-500/40 p-3 sm:p-4 z-[110] pointer-events-auto`}>
               <div className="space-y-3">
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs text-gray-600 dark:text-gray-400">图片间距</span>
-                    <span className="text-xs font-semibold text-gray-900 dark:text-gray-100">{imageSpacing}px</span>
+                    <span className="text-xs text-orange-700 dark:text-orange-300">图片间距</span>
+                    <span className="text-xs font-semibold text-orange-900 dark:text-orange-100">{imageSpacing}px</span>
                   </div>
                   <input
                     type="range"
@@ -402,19 +435,24 @@ export default function FloatingToolbar({
                     onChange={(e) => {
                       const newSpacing = Number(e.target.value)
                       onImageSpacingChange(newSpacing)
+                      // 当间距非0时，自动关闭吸附功能
                       if (newSpacing > 0 && magneticSnapEnabled) {
                         onMagneticSnapToggle()
                       }
+                      // 当间距变为0时，自动重新开启吸附功能
+                      if (newSpacing === 0 && !magneticSnapEnabled) {
+                        onMagneticSnapToggle()
+                      }
                     }}
-                    className="w-full h-2 bg-gray-200 dark:bg-gray-700 rounded-lg appearance-none cursor-pointer"
+                    className="w-full h-2 bg-rose-200 dark:bg-rose-700/50 rounded-lg appearance-none cursor-pointer"
                   />
                 </div>
-                <div className="flex items-center justify-between pt-2 border-t border-gray-200 dark:border-gray-700">
-                  <span className="text-xs font-semibold text-gray-900 dark:text-gray-100">自动排列</span>
+                <div className="flex items-center justify-between pt-2 border-t border-rose-200 dark:border-rose-500/40">
+                  <span className="text-xs font-semibold text-orange-900 dark:text-orange-100">自动排列</span>
                   <button
                     onClick={() => onAutoArrangeChange?.(!autoArrange)}
                     className={`relative w-11 h-6 rounded-full transition-colors ${
-                      autoArrange ? 'bg-purple-500' : 'bg-gray-300 dark:bg-gray-600'
+                      autoArrange ? 'bg-rose-500' : 'bg-orange-200 dark:bg-orange-800/50'
                     }`}
                   >
                     <div className={`absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow-md transition-transform ${
@@ -423,10 +461,10 @@ export default function FloatingToolbar({
                   </button>
                 </div>
                 {autoArrange && (
-                  <div className="space-y-1.5 pt-2 border-t border-gray-200 dark:border-gray-700">
+                  <div className="space-y-1.5 pt-2 border-t border-rose-200 dark:border-rose-500/40">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs text-gray-600 dark:text-gray-400">列数</span>
-                      <span className="text-xs font-medium text-gray-700 dark:text-gray-300">{columns}</span>
+                      <span className="text-xs text-orange-700 dark:text-orange-300">列数</span>
+                      <span className="text-xs font-medium text-orange-800 dark:text-orange-200">{columns}</span>
                     </div>
                     <input
                       type="range"
@@ -435,7 +473,7 @@ export default function FloatingToolbar({
                       step="1"
                       value={columns}
                       onChange={(e) => onColumnsChange?.(Number(e.target.value))}
-                      className="w-full h-2 bg-gray-200 dark:bg-gray-700 rounded-lg appearance-none cursor-pointer"
+                      className="w-full h-2 bg-rose-200 dark:bg-rose-700/50 rounded-lg appearance-none cursor-pointer"
                     />
                   </div>
                 )}
@@ -453,15 +491,15 @@ export default function FloatingToolbar({
             }}
             className="w-12 h-12 rounded-full flex items-center justify-center transition-all"
           >
-            <Download size={22} strokeWidth={2.5} className="text-amber-400 dark:text-amber-300" />
+            <Download size={22} strokeWidth={2.5} className="text-orange-500 dark:text-orange-400" />
           </button>
-          <span className="text-[10px] -mt-1 text-amber-400 dark:text-amber-300">下载</span>
+          <span className="text-[10px] -mt-1 text-orange-500 dark:text-orange-400">下载</span>
           
           {expandedCategory === 'download' && (
-            <div className={`expanded-panel ${panelClass} bg-white/95 dark:bg-[#1a1a1a]/95 backdrop-blur-xl rounded-xl shadow-2xl border border-gray-200/50 dark:border-gray-700/50 p-3 sm:p-4 z-[110] pointer-events-auto`}>
+            <div className={`expanded-panel ${panelClass} bg-white/95 dark:bg-[#2d1b1b]/95 backdrop-blur-xl rounded-xl shadow-2xl border border-orange-200/60 dark:border-orange-500/40 p-3 sm:p-4 z-[110] pointer-events-auto`}>
               <div className="space-y-3">
                 <div className="space-y-2">
-                  <span className="text-xs font-semibold text-gray-900 dark:text-gray-100">下载方式</span>
+                  <span className="text-xs font-semibold text-orange-900 dark:text-orange-100">下载方式</span>
                   <div className="flex gap-2">
                     <button
                       onClick={(e) => {
@@ -471,7 +509,7 @@ export default function FloatingToolbar({
                       className={`flex-1 px-3 py-1.5 text-xs rounded-lg transition-all ${
                         downloadMode === 'canvas'
                           ? 'bg-orange-500 text-white font-medium'
-                          : 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700'
+                          : 'bg-orange-50 dark:bg-orange-900/30 text-orange-800 dark:text-orange-200 hover:bg-orange-100 dark:hover:bg-orange-900/50'
                       }`}
                     >
                       画布尺寸
@@ -484,16 +522,16 @@ export default function FloatingToolbar({
                       className={`flex-1 px-3 py-1.5 text-xs rounded-lg transition-all ${
                         downloadMode === 'content'
                           ? 'bg-orange-500 text-white font-medium'
-                          : 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700'
+                          : 'bg-orange-50 dark:bg-orange-900/30 text-orange-800 dark:text-orange-200 hover:bg-orange-100 dark:hover:bg-orange-900/50'
                       }`}
                     >
                       内容区域
                     </button>
                   </div>
                 </div>
-                <div className="space-y-1.5 pt-2 border-t border-gray-200 dark:border-gray-700">
+                <div className="space-y-1.5 pt-2 border-t border-orange-200 dark:border-orange-500/40">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-medium text-gray-700 dark:text-gray-300">清晰度</span>
+                    <span className="text-xs font-medium text-orange-800 dark:text-orange-200">清晰度</span>
                     <span className="text-xs font-bold text-orange-600 dark:text-orange-400">{exportResolution}x</span>
                   </div>
                   <select
@@ -503,7 +541,7 @@ export default function FloatingToolbar({
                       onExportResolutionChange?.(Number(e.target.value))
                     }}
                     onClick={(e) => e.stopPropagation()}
-                    className="w-full px-2 py-1.5 text-xs border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-[#1f1f1f] text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                    className="w-full px-2 py-1.5 text-xs border border-orange-300 dark:border-orange-500/50 rounded-lg bg-white dark:bg-[#2d1b1b] text-orange-900 dark:text-orange-100 focus:outline-none focus:ring-2 focus:ring-orange-500"
                   >
                     <option value={1}>标准 (1x)</option>
                     <option value={2}>高清 (2x)</option>
@@ -534,9 +572,9 @@ export default function FloatingToolbar({
               disabled={currentImageCount >= maxImages}
             />
             <div className="w-12 h-12 rounded-full flex items-center justify-center transition-all duration-200">
-              <Upload size={22} strokeWidth={2.5} className="text-sky-400 dark:text-sky-300" />
+              <Upload size={22} strokeWidth={2.5} className="text-orange-500 dark:text-orange-400" />
             </div>
-            <span className="text-[10px] -mt-1 text-sky-400 dark:text-sky-300">上传</span>
+            <span className="text-[10px] -mt-1 text-orange-500 dark:text-orange-400">上传</span>
           </label>
         )}
       </>

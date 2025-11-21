@@ -73,6 +73,7 @@ function PuzzleCanvas({
   aspectRatio = "1:1",
   onAspectRatioChange: _onAspectRatioChange,
   aspectRatioOptions: _aspectRatioOptions = [],
+  unrestrictedRatio = false,
 }, ref) {
   // canvas DOM 元素的引用
   const canvasRef = useRef(null)
@@ -101,11 +102,120 @@ function PuzzleCanvas({
   const currentAspectRatio = aspectRatio || "1:1"
   
   // 包装 getCanvasSize，确保使用当前的 aspectRatio prop
+  // 当 unrestrictedRatio 为 true 时，画布铺满可见区域
   const getCanvasSize = useMemo(() => {
     return (ratio) => {
-      return getCanvasSizeOriginal(ratio || aspectRatio)
+      if (unrestrictedRatio) {
+        // 不限制比例模式：画布铺满可见区域
+        const isMobile = window.innerWidth < 1024
+        const viewportWidth = window.innerWidth
+        const viewportHeight = window.innerHeight
+        
+        // 只考虑父容器的 padding（12px 每边）
+        const containerPadding = 12 * 2 // 左右各 12px
+        const containerPaddingVertical = 12 * 2 // 上下各 12px
+        
+        // 顶部需要预留工具栏空间（桌面端）
+        const topReserved = isMobile ? 0 : 61
+        
+        // 计算可用空间（只减去父容器 padding 和顶部工具栏）
+        const availableWidth = viewportWidth - containerPadding
+        const availableHeight = viewportHeight - topReserved - containerPaddingVertical
+        
+        // 返回铺满可见区域的尺寸
+        return {
+          width: Math.max(availableWidth, 200),
+          height: Math.max(availableHeight, 200),
+        }
+      }
+      // 固定比例模式：尽可能占满剩余空间
+      // 只考虑父容器的 padding（12px 每边）
+      const isMobile = window.innerWidth < 1024
+      const viewportWidth = window.innerWidth
+      const viewportHeight = window.innerHeight
+      
+      // 只考虑父容器的 padding（12px 每边）
+      const containerPadding = 12 * 2 // 左右各 12px
+      const containerPaddingVertical = 12 * 2 // 上下各 12px
+      
+      // 顶部需要预留工具栏空间（桌面端）
+      const topReserved = isMobile ? 0 : 61
+      
+      // 计算可用空间（只减去父容器 padding 和顶部工具栏）
+      const availableWidth = viewportWidth - containerPadding
+      const availableHeight = viewportHeight - topReserved - containerPaddingVertical
+      
+      // 解析宽高比
+      let ratioW, ratioH
+      switch (ratio || aspectRatio) {
+        case "1:1":
+          ratioW = 1
+          ratioH = 1
+          break
+        case "16:9":
+          ratioW = 16
+          ratioH = 9
+          break
+        case "9:16":
+          ratioW = 9
+          ratioH = 16
+          break
+        case "4:3":
+          ratioW = 4
+          ratioH = 3
+          break
+        default:
+          ratioW = 1
+          ratioH = 1
+      }
+      
+      // 计算画布尺寸：在可用空间内最大化，同时保持精确比例
+      let canvasWidth, canvasHeight
+      
+      // 按宽度约束计算
+      const widthConstrainedWidth = availableWidth
+      const widthConstrainedHeight = (availableWidth * ratioH) / ratioW
+      
+      // 按高度约束计算
+      const heightConstrainedHeight = availableHeight
+      const heightConstrainedWidth = (availableHeight * ratioW) / ratioH
+      
+      // 选择不超出任何约束的方案（尽可能大）
+      if (widthConstrainedHeight <= availableHeight) {
+        // 按宽度约束的结果没有超出高度限制
+        canvasWidth = widthConstrainedWidth
+        canvasHeight = widthConstrainedHeight
+      } else {
+        // 按宽度约束的结果超出了高度限制，使用按高度约束的结果
+        canvasWidth = heightConstrainedWidth
+        canvasHeight = heightConstrainedHeight
+      }
+      
+      // 取整，确保是整数像素
+      canvasWidth = Math.floor(canvasWidth)
+      canvasHeight = Math.floor(canvasHeight)
+      
+      // 确保最小尺寸
+      const minSize = 200
+      canvasWidth = Math.max(canvasWidth, minSize)
+      canvasHeight = Math.max(canvasHeight, minSize)
+      
+      // 最终验证：确保比例精确
+      const actualRatio = canvasWidth / canvasHeight
+      const expectedRatio = ratioW / ratioH
+      const ratioDiff = Math.abs(actualRatio - expectedRatio)
+      
+      if (ratioDiff > 0.01) {
+        // 如果比例偏差过大，重新调整
+        canvasHeight = Math.floor((canvasWidth * ratioH) / ratioW)
+      }
+      
+      return {
+        width: canvasWidth,
+        height: canvasHeight,
+      }
     }
-  }, [getCanvasSizeOriginal, aspectRatio])
+  }, [getCanvasSizeOriginal, aspectRatio, unrestrictedRatio])
   
   const { scale, setScale, calculateScale } = useAutoScale(getCanvasSize)
   const { calculateMagneticSnap, magneticSnapParamsRef } = useMagneticSnap(magneticSnapEnabled, magneticSnapDistance)
@@ -144,30 +254,19 @@ function PuzzleCanvas({
       return
     }
     
-    // 计算所有图片的边界框（找出最小和最大坐标）
-    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity
+    // 获取旧画布尺寸（用于计算旧画布中心）
+    const oldSize = getCanvasSize(prevAspectRatioRef.current)
+    const oldCenterX = oldSize.width / 2
+    const oldCenterY = oldSize.height / 2
 
+    // 保存所有图片相对于旧画布中心的偏移量
+    // 这样在重新加载时，可以基于新画布中心重新定位
     canvas.getObjects().forEach((obj) => {
       const pieceData = obj.get("pieceData")
       if (pieceData) {
-        const bounds = obj.getBoundingRect()
-        minX = Math.min(minX, bounds.left)
-        minY = Math.min(minY, bounds.top)
-        maxX = Math.max(maxX, bounds.left + bounds.width)
-        maxY = Math.max(maxY, bounds.top + bounds.height)
-      }
-    })
-
-    // 计算图片组的中心点
-    const groupCenterX = (minX + maxX) / 2
-    const groupCenterY = (minY + maxY) / 2
-
-    // 保存所有图片相对于组中心的偏移量
-    canvas.getObjects().forEach((obj) => {
-      const pieceData = obj.get("pieceData")
-      if (pieceData) {
-        const offsetX = obj.left - groupCenterX
-        const offsetY = obj.top - groupCenterY
+        // 计算相对于旧画布中心的偏移量
+        const offsetX = obj.left - oldCenterX
+        const offsetY = obj.top - oldCenterY
 
         positionedPiecesRef.current[pieceData.imageId] = {
           offsetX: offsetX,
@@ -201,6 +300,31 @@ function PuzzleCanvas({
       const newScale = calculateScale()
       setScale(newScale)
       
+      // 图片重新加载后，需要根据所有图片的边界重新计算画布尺寸
+      // 延迟更长时间，确保所有图片都已加载完成
+      setTimeout(() => {
+        const canvas = fabricCanvasRef.current
+        if (!canvas || !canvas.lowerCanvasEl || !canvas.upperCanvasEl) return
+        
+        const objects = canvas.getObjects().filter(obj => {
+          const pieceData = obj.get("pieceData")
+          return pieceData && pieceData.imageId
+        })
+        
+        if (objects.length === 0) return
+        
+        // 手动触发画布尺寸更新，确保根据所有图片的边界重新计算
+        // 使用 requestAnimationFrame 确保在下一帧执行，让图片有足够时间渲染
+        requestAnimationFrame(() => {
+          // 触发 object:added 事件，这会调用 updateCanvasSize
+          if (canvas.fire) {
+            canvas.fire('object:added')
+          }
+          // 也触发 object:modified 事件，确保画布尺寸更新
+          canvas.renderAll()
+        })
+      }, 500) // 延迟500ms，确保所有图片都已加载完成
+      
       // 确保画布容器居中显示
       const canvasContainer = document.querySelector('.puzzle-canvas-container')
       if (canvasContainer) {
@@ -210,40 +334,672 @@ function PuzzleCanvas({
   }, [aspectRatio, getCanvasSize, setScale, calculateScale])
 
   // 当画布尺寸变化时，更新 canvas 的显示尺寸
+  // 固定比例模式下，也需要根据图片内容动态调整画布尺寸
   useEffect(() => {
     const canvas = fabricCanvasRef.current
     if (!canvas || !canvasRef.current) return
 
-    const canvasSize = getCanvasSize(aspectRatio)
-    
-    // 使用精确计算的画布尺寸，无需缩放
-    // getCanvasSize 已经返回了适配视口的精确尺寸
-    const canvasWidth = canvasSize.width
-    const canvasHeight = canvasSize.height
+    // 当不限制比例时，尺寸由动态调整逻辑处理，这里跳过
+    if (unrestrictedRatio) return
 
-    // 获取 canvas 的容器元素（Fabric.js 创建的 wrapper）
+    // 固定比例模式下，也需要根据图片内容动态调整
+    const updateCanvasSize = () => {
+      // 检查 canvas 是否已经完全初始化
+      if (!canvas || !canvas.lowerCanvasEl || !canvas.upperCanvasEl) {
+        return
+      }
+
+      // 移动端屏蔽画布的自动扩展
+      const isMobile = window.innerWidth < 1024
+      if (isMobile) {
+        // 移动端只使用基础尺寸，不进行自动扩展
+        const baseCanvasSize = getCanvasSize(aspectRatio)
+        const baseWidth = baseCanvasSize.width
+        const baseHeight = baseCanvasSize.height
+        
+        if (canvas.lowerCanvasEl && canvas.upperCanvasEl) {
+          canvas.setWidth(baseWidth)
+          canvas.setHeight(baseHeight)
+          
+          const canvasWrapper = canvasRef.current.parentElement
+          if (canvasWrapper) {
+            canvasWrapper.style.width = `${baseWidth}px`
+            canvasWrapper.style.height = `${baseHeight}px`
+          }
+
+          if (canvas.lowerCanvasEl) {
+            canvas.lowerCanvasEl.style.width = `${baseWidth}px`
+            canvas.lowerCanvasEl.style.height = `${baseHeight}px`
+          }
+          if (canvas.upperCanvasEl) {
+            canvas.upperCanvasEl.style.width = `${baseWidth}px`
+            canvas.upperCanvasEl.style.height = `${baseHeight}px`
+          }
+
+          canvas.renderAll()
+        }
+        return
+      }
+
+      const objects = canvas.getObjects().filter(obj => {
+        const pieceData = obj.get("pieceData")
+        return pieceData && pieceData.imageId
+      })
+
+      // 获取基础画布尺寸（可见区域，保持比例）
+      const baseCanvasSize = getCanvasSize(aspectRatio)
+      const baseWidth = baseCanvasSize.width
+      const baseHeight = baseCanvasSize.height
+
+      // 解析宽高比
+      let ratioW, ratioH
+      switch (aspectRatio) {
+        case "1:1":
+          ratioW = 1
+          ratioH = 1
+          break
+        case "16:9":
+          ratioW = 16
+          ratioH = 9
+          break
+        case "9:16":
+          ratioW = 9
+          ratioH = 16
+          break
+        case "4:3":
+          ratioW = 4
+          ratioH = 3
+          break
+        default:
+          ratioW = 1
+          ratioH = 1
+      }
+
+      if (objects.length === 0) {
+        // 没有图片时，使用基础尺寸
+        canvas.setWidth(baseWidth)
+        canvas.setHeight(baseHeight)
+        
+        const canvasWrapper = canvasRef.current.parentElement
+        if (canvasWrapper) {
+          canvasWrapper.style.width = `${baseWidth}px`
+          canvasWrapper.style.height = `${baseHeight}px`
+        }
+
+        if (canvas.lowerCanvasEl) {
+          canvas.lowerCanvasEl.style.width = `${baseWidth}px`
+          canvas.lowerCanvasEl.style.height = `${baseHeight}px`
+        }
+        if (canvas.upperCanvasEl) {
+          canvas.upperCanvasEl.style.width = `${baseWidth}px`
+          canvas.upperCanvasEl.style.height = `${baseHeight}px`
+        }
+
+        canvas.renderAll()
+        return
+      }
+
+      // 计算所有图片的边界框
+      let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity
+
+      objects.forEach((obj) => {
+        const pieceData = obj.get("pieceData")
+        if (pieceData) {
+          obj.setCoords()
+          const bounds = obj.getBoundingRect()
+          minX = Math.min(minX, bounds.left)
+          minY = Math.min(minY, bounds.top)
+          maxX = Math.max(maxX, bounds.left + bounds.width)
+          maxY = Math.max(maxY, bounds.top + bounds.height)
+        }
+      })
+
+      // 如果图片在负坐标，移动图片到0位置
+      if (minX < 0 || minY < 0) {
+        const offsetX = Math.min(0, minX)
+        const offsetY = Math.min(0, minY)
+        
+        objects.forEach((obj) => {
+          const pieceData = obj.get("pieceData")
+          if (pieceData) {
+            obj.set({
+              left: obj.left - offsetX,
+              top: obj.top - offsetY,
+            })
+            obj.setCoords()
+          }
+        })
+        
+        // 重新计算边界
+        minX = Infinity
+        minY = Infinity
+        maxX = -Infinity
+        maxY = -Infinity
+        objects.forEach((obj) => {
+          const pieceData = obj.get("pieceData")
+          if (pieceData) {
+            const bounds = obj.getBoundingRect()
+            minX = Math.min(minX, bounds.left)
+            minY = Math.min(minY, bounds.top)
+            maxX = Math.max(maxX, bounds.left + bounds.width)
+            maxY = Math.max(maxY, bounds.top + bounds.height)
+          }
+        })
+      }
+
+      // 计算内容需要的尺寸（画布边界与图片边界重合，无padding）
+      const contentWidth = maxX
+      const contentHeight = maxY
+
+      // 计算保持比例的画布尺寸
+      // 需要同时满足：1. 包含所有内容 2. 保持比例 3. 不小于基础尺寸
+      // 策略：计算两种方案（按宽度和按高度），选择能够包含所有内容的最小尺寸
+      let requiredWidth, requiredHeight
+
+      // 方案1：按内容宽度计算（保持比例）
+      const widthBasedWidth = contentWidth
+      const widthBasedHeight = (contentWidth * ratioH) / ratioW
+      const widthBasedCanContain = widthBasedHeight >= contentHeight
+
+      // 方案2：按内容高度计算（保持比例）
+      const heightBasedHeight = contentHeight
+      const heightBasedWidth = (contentHeight * ratioW) / ratioH
+      const heightBasedCanContain = heightBasedWidth >= contentWidth
+
+      // 选择能够包含所有内容的最小尺寸
+      if (widthBasedCanContain && heightBasedCanContain) {
+        // 两种方案都能包含，选择面积较小的那个
+        const widthBasedArea = widthBasedWidth * widthBasedHeight
+        const heightBasedArea = heightBasedWidth * heightBasedHeight
+        if (widthBasedArea <= heightBasedArea) {
+          requiredWidth = Math.max(baseWidth, widthBasedWidth)
+          requiredHeight = (requiredWidth * ratioH) / ratioW
+        } else {
+          requiredHeight = Math.max(baseHeight, heightBasedHeight)
+          requiredWidth = (requiredHeight * ratioW) / ratioH
+        }
+      } else if (widthBasedCanContain) {
+        // 只有按宽度计算的方案能包含所有内容
+        requiredWidth = Math.max(baseWidth, widthBasedWidth)
+        requiredHeight = (requiredWidth * ratioH) / ratioW
+      } else if (heightBasedCanContain) {
+        // 只有按高度计算的方案能包含所有内容
+        requiredHeight = Math.max(baseHeight, heightBasedHeight)
+        requiredWidth = (requiredHeight * ratioW) / ratioH
+      } else {
+        // 两种方案都不能完全包含，选择较大的那个，确保至少能包含所有内容
+        // 这种情况理论上不应该发生，但为了安全起见还是处理一下
+        if (widthBasedHeight >= heightBasedWidth) {
+          requiredWidth = Math.max(baseWidth, widthBasedWidth)
+          requiredHeight = (requiredWidth * ratioH) / ratioW
+        } else {
+          requiredHeight = Math.max(baseHeight, heightBasedHeight)
+          requiredWidth = (requiredHeight * ratioW) / ratioH
+        }
+      }
+
+      // 确保不小于基础尺寸
+      requiredWidth = Math.max(requiredWidth, baseWidth)
+      requiredHeight = Math.max(requiredHeight, baseHeight)
+      
+      // 确保比例正确（重新计算以保持精确比例）
+      const currentRatio = requiredWidth / requiredHeight
+      const expectedRatio = ratioW / ratioH
+      if (Math.abs(currentRatio - expectedRatio) > 0.01) {
+        // 如果比例不匹配，根据较大的维度重新计算
+        if (requiredWidth / expectedRatio > requiredHeight) {
+          requiredHeight = requiredWidth / expectedRatio
+        } else {
+          requiredWidth = requiredHeight * expectedRatio
+        }
+      }
+      
+      // 最终验证：确保画布尺寸确实包含了所有内容
+      // 如果计算出的尺寸不够，强制扩大（保持比例）
+      if (requiredWidth < contentWidth || requiredHeight < contentHeight) {
+        // 需要同时满足宽度和高度要求，选择较大的那个
+        const widthNeeded = requiredWidth < contentWidth
+        const heightNeeded = requiredHeight < contentHeight
+        
+        if (widthNeeded && heightNeeded) {
+          // 两个维度都需要扩展，选择扩展后面积较大的方案
+          const widthBasedWidth = contentWidth
+          const widthBasedHeight = (contentWidth * ratioH) / ratioW
+          const heightBasedHeight = contentHeight
+          const heightBasedWidth = (contentHeight * ratioW) / ratioH
+          
+          if (widthBasedHeight >= contentHeight && heightBasedWidth >= contentWidth) {
+            // 两种方案都能包含，选择面积较小的
+            if (widthBasedWidth * widthBasedHeight <= heightBasedWidth * heightBasedHeight) {
+              requiredWidth = widthBasedWidth
+              requiredHeight = widthBasedHeight
+            } else {
+              requiredWidth = heightBasedWidth
+              requiredHeight = heightBasedHeight
+            }
+          } else if (widthBasedHeight >= contentHeight) {
+            requiredWidth = widthBasedWidth
+            requiredHeight = widthBasedHeight
+          } else {
+            requiredWidth = heightBasedWidth
+            requiredHeight = heightBasedHeight
+          }
+        } else if (widthNeeded) {
+          requiredWidth = contentWidth
+          requiredHeight = (requiredWidth * ratioH) / ratioW
+          // 确保高度也足够
+          if (requiredHeight < contentHeight) {
+            requiredHeight = contentHeight
+            requiredWidth = (requiredHeight * ratioW) / ratioH
+          }
+        } else if (heightNeeded) {
+          requiredHeight = contentHeight
+          requiredWidth = (requiredHeight * ratioW) / ratioH
+          // 确保宽度也足够
+          if (requiredWidth < contentWidth) {
+            requiredWidth = contentWidth
+            requiredHeight = (requiredWidth * ratioH) / ratioW
+          }
+        }
+      }
+
+      // 取整
+      requiredWidth = Math.floor(requiredWidth)
+      requiredHeight = Math.floor(requiredHeight)
+
+      // 更新画布尺寸
+      canvas.setWidth(requiredWidth)
+      canvas.setHeight(requiredHeight)
+      
+      // 更新canvas wrapper的尺寸
     const canvasWrapper = canvasRef.current.parentElement
     if (canvasWrapper) {
-      // 设置 wrapper 的尺寸与画布尺寸一致
-      canvasWrapper.style.width = `${canvasWidth}px`
-      canvasWrapper.style.height = `${canvasHeight}px`
-      canvasWrapper.style.overflow = 'hidden'
-      canvasWrapper.style.position = 'relative'
+        canvasWrapper.style.width = `${requiredWidth}px`
+        canvasWrapper.style.height = `${requiredHeight}px`
+      }
+
+      // 更新画布容器的尺寸
+      requestAnimationFrame(() => {
+        const canvasContainer = document.querySelector('.puzzle-canvas-container')
+        if (canvasContainer) {
+          // 固定比例时，画布容器应该能够包含整个画布，并支持滚动
+          // 确保容器尺寸与画布尺寸一致，避免图片被裁剪
+          canvasContainer.style.setProperty('width', `${requiredWidth}px`, 'important')
+          canvasContainer.style.setProperty('height', `${requiredHeight}px`, 'important')
+          canvasContainer.style.setProperty('min-width', `${requiredWidth}px`, 'important')
+          canvasContainer.style.setProperty('min-height', `${requiredHeight}px`, 'important')
+          canvasContainer.style.setProperty('max-width', `${requiredWidth}px`, 'important')
+          canvasContainer.style.setProperty('max-height', `${requiredHeight}px`, 'important')
+          // 改为 overflow: visible，确保图片不被裁剪
+          canvasContainer.style.setProperty('overflow', 'visible', 'important')
+          canvasContainer.style.setProperty('display', 'block', 'important')
+          canvasContainer.style.setProperty('flex-shrink', '0', 'important')
+          canvasContainer.offsetHeight
+        }
+      })
+
+      // 更新canvas元素的CSS尺寸
+      if (canvas.lowerCanvasEl) {
+        canvas.lowerCanvasEl.style.width = `${requiredWidth}px`
+        canvas.lowerCanvasEl.style.height = `${requiredHeight}px`
+      }
+      if (canvas.upperCanvasEl) {
+        canvas.upperCanvasEl.style.width = `${requiredWidth}px`
+        canvas.upperCanvasEl.style.height = `${requiredHeight}px`
+      }
+
+      canvas.renderAll()
     }
 
-    // 设置 canvas 元素的 CSS 显示尺寸
-    // 由于我们的画布尺寸已经精确计算，CSS 尺寸和实际绘制尺寸应该一致
+    // 初始更新 - 延迟一下确保 canvas 完全初始化
+    const timer = setTimeout(() => {
+      if (canvas && canvas.lowerCanvasEl && canvas.upperCanvasEl) {
+        updateCanvasSize()
+      }
+    }, 100)
+
+    // 监听对象变化事件
+    const handleObjectModified = () => {
+      if (canvas && canvas.lowerCanvasEl && canvas.upperCanvasEl) {
+        updateCanvasSize()
+      }
+    }
+
+    // 监听对象移动结束事件，确保拖拽到边缘时立即更新画布尺寸
+    const handleObjectMoved = () => {
+      if (canvas && canvas.lowerCanvasEl && canvas.upperCanvasEl) {
+        // 使用 requestAnimationFrame 确保在下一帧更新，避免频繁更新
+        requestAnimationFrame(() => {
+          updateCanvasSize()
+        })
+      }
+    }
+
+    const handleObjectAdded = () => {
+      if (canvas && canvas.lowerCanvasEl && canvas.upperCanvasEl) {
+        updateCanvasSize()
+      }
+    }
+
+    const handleObjectRemoved = () => {
+      if (canvas && canvas.lowerCanvasEl && canvas.upperCanvasEl) {
+        updateCanvasSize()
+      }
+    }
+
+    // 监听自动排列完成事件
+    const handleImagesArranged = () => {
+      if (canvas && canvas.lowerCanvasEl && canvas.upperCanvasEl) {
+        updateCanvasSize()
+      }
+    }
+
+    canvas.on('object:modified', handleObjectModified)
+    canvas.on('object:moved', handleObjectMoved)
+    canvas.on('object:added', handleObjectAdded)
+    canvas.on('object:removed', handleObjectRemoved)
+    canvas.on('images:arranged', handleImagesArranged)
+
+    return () => {
+      clearTimeout(timer)
+      canvas.off('object:modified', handleObjectModified)
+      canvas.off('object:moved', handleObjectMoved)
+      canvas.off('object:added', handleObjectAdded)
+      canvas.off('object:removed', handleObjectRemoved)
+      canvas.off('images:arranged', handleImagesArranged)
+    }
+  }, [aspectRatio, getCanvasSize, unrestrictedRatio, forceReloadImages])
+
+  // 当不限制比例时，根据图片内容动态调整画布尺寸
+  useEffect(() => {
+    if (!unrestrictedRatio) return
+    
+    const canvas = fabricCanvasRef.current
+    if (!canvas) return
+
+    const updateCanvasSize = () => {
+      // 检查 canvas 是否已经完全初始化
+      if (!canvas || !canvas.lowerCanvasEl || !canvas.upperCanvasEl) {
+        return
+      }
+
+      // 移动端屏蔽画布的自动扩展
+      const isMobile = window.innerWidth < 1024
+      if (isMobile) {
+        // 移动端只使用可见区域尺寸，不进行自动扩展
+        const canvasSize = getCanvasSize(aspectRatio)
+        canvas.setWidth(canvasSize.width)
+        canvas.setHeight(canvasSize.height)
+        
+        const canvasWrapper = canvasRef.current?.parentElement
+        if (canvasWrapper) {
+          canvasWrapper.style.width = `${canvasSize.width}px`
+          canvasWrapper.style.height = `${canvasSize.height}px`
+        }
+
+        if (canvas.lowerCanvasEl) {
+          canvas.lowerCanvasEl.style.width = `${canvasSize.width}px`
+          canvas.lowerCanvasEl.style.height = `${canvasSize.height}px`
+        }
+        if (canvas.upperCanvasEl) {
+          canvas.upperCanvasEl.style.width = `${canvasSize.width}px`
+          canvas.upperCanvasEl.style.height = `${canvasSize.height}px`
+        }
+
+        canvas.renderAll()
+        return
+      }
+
+      const objects = canvas.getObjects()
+      if (objects.length === 0) {
+        // 没有图片时，使用可见区域尺寸
+        const canvasSize = getCanvasSize(aspectRatio)
+        canvas.setWidth(canvasSize.width)
+        canvas.setHeight(canvasSize.height)
+        
+        // 更新画布容器的尺寸
+        // 不限制比例时，初始应该铺满外层容器（减去 padding）
+        const canvasContainer = document.querySelector('.puzzle-canvas-container')
+        if (canvasContainer) {
+          const parentPadding = 6 * 2 // 父容器左右各 6px padding
+          const availableWidth = canvasContainer.parentElement?.clientWidth || canvasSize.width
+          const containerWidth = availableWidth - parentPadding
+          
+          canvasContainer.style.setProperty('width', `${containerWidth}px`, 'important')
+          canvasContainer.style.setProperty('height', '100%', 'important')
+          canvasContainer.style.setProperty('min-width', `${canvasSize.width}px`, 'important')
+          canvasContainer.style.setProperty('min-height', `${canvasSize.height}px`, 'important')
+          canvasContainer.style.setProperty('max-width', 'none', 'important')
+          canvasContainer.style.setProperty('max-height', 'none', 'important')
+          canvasContainer.style.setProperty('overflow', 'hidden', 'important')
+          canvasContainer.style.setProperty('display', 'block', 'important')
+          canvasContainer.style.setProperty('margin', '0', 'important')
+        }
+        
+        // 更新canvas wrapper的尺寸
+        const canvasWrapper = canvasRef.current?.parentElement
+        if (canvasWrapper) {
+          canvasWrapper.style.width = `${canvasSize.width}px`
+          canvasWrapper.style.height = `${canvasSize.height}px`
+        }
+        
+        // 更新canvas元素的CSS尺寸
     if (canvas.lowerCanvasEl) {
-      canvas.lowerCanvasEl.style.width = `${canvasWidth}px`
-      canvas.lowerCanvasEl.style.height = `${canvasHeight}px`
+          canvas.lowerCanvasEl.style.width = `${canvasSize.width}px`
+          canvas.lowerCanvasEl.style.height = `${canvasSize.height}px`
     }
     if (canvas.upperCanvasEl) {
-      canvas.upperCanvasEl.style.width = `${canvasWidth}px`
-      canvas.upperCanvasEl.style.height = `${canvasHeight}px`
+          canvas.upperCanvasEl.style.width = `${canvasSize.width}px`
+          canvas.upperCanvasEl.style.height = `${canvasSize.height}px`
     }
 
     canvas.renderAll()
-  }, [aspectRatio, getCanvasSize])
+        return
+      }
+
+      // 计算所有图片的边界框（使用绝对坐标）
+      let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity
+
+      objects.forEach((obj) => {
+        const pieceData = obj.get("pieceData")
+        if (pieceData) {
+          obj.setCoords() // 确保坐标是最新的
+          const bounds = obj.getBoundingRect()
+          minX = Math.min(minX, bounds.left)
+          minY = Math.min(minY, bounds.top)
+          maxX = Math.max(maxX, bounds.left + bounds.width)
+          maxY = Math.max(maxY, bounds.top + bounds.height)
+        }
+      })
+
+      // 获取可见区域尺寸作为最小尺寸
+      const visibleSize = getCanvasSize(aspectRatio)
+      const minWidth = visibleSize.width
+      const minHeight = visibleSize.height
+
+      // 计算需要的画布尺寸（包含所有图片，但不小于可见区域）
+      // 画布边界与图片边界重合，无padding
+      
+      // 计算画布需要的尺寸
+      // 如果图片在负坐标，我们需要移动所有图片到0位置
+      let requiredWidth, requiredHeight
+      let offsetX = 0
+      let offsetY = 0
+      
+      if (minX < 0 || minY < 0) {
+        // 图片在负坐标，需要移动所有图片到0位置
+        offsetX = Math.min(0, minX)
+        offsetY = Math.min(0, minY)
+        
+        // 移动所有图片
+        objects.forEach((obj) => {
+          const pieceData = obj.get("pieceData")
+          if (pieceData) {
+            obj.set({
+              left: obj.left - offsetX,
+              top: obj.top - offsetY,
+            })
+            obj.setCoords()
+          }
+        })
+        
+        // 重新计算边界（移动后）
+        minX = Infinity
+        minY = Infinity
+        maxX = -Infinity
+        maxY = -Infinity
+        objects.forEach((obj) => {
+          const pieceData = obj.get("pieceData")
+          if (pieceData) {
+            const bounds = obj.getBoundingRect()
+            minX = Math.min(minX, bounds.left)
+            minY = Math.min(minY, bounds.top)
+            maxX = Math.max(maxX, bounds.left + bounds.width)
+            maxY = Math.max(maxY, bounds.top + bounds.height)
+          }
+        })
+      }
+      
+      // 计算需要的画布尺寸：画布边界与图片边界重合
+      // 画布从(0,0)开始，到最右边和最下边的图片边界
+      
+      // 画布宽度：从0到最右边的图片边界（确保包含所有图片）
+      requiredWidth = Math.max(minWidth, maxX)
+      // 画布高度：从0到最下边的图片边界（确保包含所有图片）
+      requiredHeight = Math.max(minHeight, maxY)
+      
+      // 最终验证：确保画布尺寸确实包含了所有内容
+      // 如果 maxX 或 maxY 超出了计算出的尺寸，强制扩大
+      if (requiredWidth < maxX) {
+        requiredWidth = maxX
+      }
+      if (requiredHeight < maxY) {
+        requiredHeight = maxY
+      }
+      
+      // 确保画布至少是可见区域大小
+      requiredWidth = Math.max(requiredWidth, minWidth)
+      requiredHeight = Math.max(requiredHeight, minHeight)
+
+      // 更新画布尺寸
+      canvas.setWidth(requiredWidth)
+      canvas.setHeight(requiredHeight)
+      
+      // 更新canvas wrapper的尺寸
+      const canvasWrapper = canvasRef.current?.parentElement
+      if (canvasWrapper) {
+        canvasWrapper.style.width = `${requiredWidth}px`
+        canvasWrapper.style.height = `${requiredHeight}px`
+      }
+
+      // 更新画布容器的尺寸，使其能够包含整个画布
+      // 不限制比例时，画布容器应该铺满可见区域，但内容可以超出
+      // 使用 requestAnimationFrame 确保在正确的时机更新
+      requestAnimationFrame(() => {
+        const canvasContainer = document.querySelector('.puzzle-canvas-container')
+        if (canvasContainer) {
+          // 不限制比例时，画布容器应该铺满可见区域（减去 padding），但最小尺寸要能包含所有内容
+          // 这样初始时铺满屏幕，当内容超出时可以扩展
+          const parentPadding = 6 * 2 // 父容器左右各 6px padding
+          const availableWidth = canvasContainer.parentElement?.clientWidth || requiredWidth
+          const containerWidth = Math.max(availableWidth - parentPadding, requiredWidth)
+          
+          canvasContainer.style.setProperty('width', `${containerWidth}px`, 'important')
+          canvasContainer.style.setProperty('height', '100%', 'important')
+          canvasContainer.style.setProperty('min-width', `${Math.max(minWidth, requiredWidth)}px`, 'important')
+          canvasContainer.style.setProperty('min-height', `${Math.max(minHeight, requiredHeight)}px`, 'important')
+          canvasContainer.style.setProperty('max-width', 'none', 'important')
+          canvasContainer.style.setProperty('max-height', 'none', 'important')
+          // 改为 overflow: visible，确保图片不被裁剪，让外层容器处理滚动
+          canvasContainer.style.setProperty('overflow', 'visible', 'important')
+          // 确保容器能够正确显示
+          canvasContainer.style.setProperty('display', 'block', 'important')
+          // 确保容器不会被 flex 布局收缩
+          canvasContainer.style.setProperty('flex-shrink', '0', 'important')
+          // 强制浏览器重新计算布局
+          canvasContainer.offsetHeight
+          
+          // 确保外层滚动容器能够识别内容大小
+          const scrollContainer = canvasContainer.parentElement
+          if (scrollContainer) {
+            // 触发滚动容器重新计算内容大小
+            scrollContainer.scrollTop = scrollContainer.scrollTop
+          }
+        }
+      })
+
+      // 更新canvas元素的CSS尺寸
+      if (canvas.lowerCanvasEl) {
+        canvas.lowerCanvasEl.style.width = `${requiredWidth}px`
+        canvas.lowerCanvasEl.style.height = `${requiredHeight}px`
+      }
+      if (canvas.upperCanvasEl) {
+        canvas.upperCanvasEl.style.width = `${requiredWidth}px`
+        canvas.upperCanvasEl.style.height = `${requiredHeight}px`
+      }
+
+      canvas.renderAll()
+    }
+
+    // 初始更新 - 延迟一下确保 canvas 完全初始化
+    const timer = setTimeout(() => {
+      if (canvas && canvas.lowerCanvasEl && canvas.upperCanvasEl) {
+        updateCanvasSize()
+      }
+    }, 100)
+
+    // 监听对象变化事件
+    const handleObjectModified = () => {
+      if (canvas && canvas.lowerCanvasEl && canvas.upperCanvasEl) {
+        updateCanvasSize()
+      }
+    }
+
+    // 监听对象移动结束事件，确保拖拽到边缘时立即更新画布尺寸
+    const handleObjectMoved = () => {
+      if (canvas && canvas.lowerCanvasEl && canvas.upperCanvasEl) {
+        // 使用 requestAnimationFrame 确保在下一帧更新，避免频繁更新
+        requestAnimationFrame(() => {
+          updateCanvasSize()
+        })
+      }
+    }
+
+    const handleObjectAdded = () => {
+      if (canvas && canvas.lowerCanvasEl && canvas.upperCanvasEl) {
+        updateCanvasSize()
+      }
+    }
+
+    const handleObjectRemoved = () => {
+      if (canvas && canvas.lowerCanvasEl && canvas.upperCanvasEl) {
+        updateCanvasSize()
+      }
+    }
+
+    // 监听自动排列完成事件
+    const handleImagesArranged = () => {
+      // 自动排列完成后，更新画布尺寸
+      if (canvas && canvas.lowerCanvasEl && canvas.upperCanvasEl) {
+        updateCanvasSize()
+      }
+    }
+
+    canvas.on('object:modified', handleObjectModified)
+    canvas.on('object:moved', handleObjectMoved)
+    canvas.on('object:added', handleObjectAdded)
+    canvas.on('object:removed', handleObjectRemoved)
+    canvas.on('images:arranged', handleImagesArranged)
+
+    return () => {
+      clearTimeout(timer)
+      canvas.off('object:modified', handleObjectModified)
+      canvas.off('object:moved', handleObjectMoved)
+      canvas.off('object:added', handleObjectAdded)
+      canvas.off('object:removed', handleObjectRemoved)
+      canvas.off('images:arranged', handleImagesArranged)
+    }
+  }, [unrestrictedRatio, getCanvasSize, aspectRatio, forceReloadImages])
 
   // 使用画布初始化和管理 Hook
   useCanvas({
@@ -394,27 +1150,55 @@ function PuzzleCanvas({
       {/* 支持缩放的画布容器 - 全屏显示，确保严格按比例缩放 */}
       {/* 去除所有 padding，边距已在 useCanvasSize 中精确计算 */}
       <div 
-        className="flex-1 flex items-center justify-center overflow-hidden bg-gradient-to-br from-gray-50 via-gray-100 to-gray-50 dark:from-[#0a0a0a] dark:via-[#111111] dark:to-[#0a0a0a] relative transition-colors" 
+        className={`flex-1 bg-gradient-to-br from-gray-50 via-gray-100 to-gray-50 dark:from-[#0a0a0a] dark:via-[#111111] dark:to-[#0a0a0a] relative transition-colors ${
+          unrestrictedRatio ? 'overflow-auto scrollbar-hide' : 'overflow-auto flex items-center justify-center'
+        }`}
         style={{ 
           zIndex: 10,
+          // 确保滚动容器能够正确显示内容
+          position: 'relative',
+          // 当不限制比例时，确保容器能够正确滚动
+          minHeight: unrestrictedRatio ? '0' : 'auto',
+          // 确保滚动容器能够识别内容大小
+          width: '100%',
+          height: '100%',
+          // 父容器的 padding，确保画布上的图片不被遮挡
+          padding: '6px',
+          margin: '0',
+          // 不限制比例时，隐藏滚动条但保持滚动功能
+          ...(unrestrictedRatio ? {
+            scrollbarWidth: 'none', // Firefox
+            msOverflowStyle: 'none', // IE and Edge
+          } : {}),
         }}
       >
         <div
-          className="puzzle-canvas-container overflow-hidden flex items-center justify-center shadow-2xl transition-all"
+          className={`puzzle-canvas-container shadow-2xl transition-all ${
+            unrestrictedRatio ? 'overflow-visible' : 'overflow-visible'
+          }`}
           style={{
             // 使用精确计算的画布尺寸，直接设置宽度和高度
-            // getCanvasSize() 已经根据 aspectRatio 和可用空间计算了精确尺寸
+            // getCanvasSize() 已经根据 aspectRatio 和可用空间计算了精确尺寸（已考虑父容器 padding）
+            // 当 unrestrictedRatio 为 true 时，画布使用计算出的尺寸，确保不超出父容器
+            // 固定比例时，画布也会根据图片内容动态调整，并支持滚动
+            // 注意：尺寸会通过 JavaScript 动态更新，这里设置初始值
             width: `${getCanvasSize().width}px`,
-            height: `${getCanvasSize().height}px`,
+            height: unrestrictedRatio ? `${getCanvasSize().height}px` : `${getCanvasSize().height}px`,
+            minWidth: `${getCanvasSize().width}px`,
+            minHeight: `${getCanvasSize().height}px`,
+            maxWidth: unrestrictedRatio ? `${getCanvasSize().width}px` : 'none',
+            maxHeight: unrestrictedRatio ? `${getCanvasSize().height}px` : 'none',
             position: "relative",
             transformOrigin: "center",
-            transition: "width 0.3s ease, height 0.3s ease, background-color 0.3s ease, box-shadow 0.3s ease",
+            transition: unrestrictedRatio ? "none" : "width 0.3s ease, height 0.3s ease, background-color 0.3s ease, box-shadow 0.3s ease",
             boxSizing: "border-box",
-            margin: "auto",
+            margin: unrestrictedRatio ? "0" : "auto",
             boxShadow: "0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)",
             zIndex: 20,
             pointerEvents: "auto",
-            touchAction: "none",
+            touchAction: "auto",
+            // 确保画布容器不会被 flex 布局收缩
+            flexShrink: 0,
           }}
         >
           {/* 网格背景层 - 响应主题变化 */}

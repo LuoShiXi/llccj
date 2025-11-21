@@ -29,32 +29,37 @@ export default function ImageCropper({ imageSrc, isOpen, onClose, onCropComplete
     img.onload = () => {
       setImage(img)
       
+      // 保存原始图片尺寸（用于裁剪时计算）
+      const originalWidth = img.width
+      const originalHeight = img.height
+      
       // 计算适合的尺寸 - 使用更大的空间以保持清晰度
       const maxWidth = window.innerWidth * 0.85
       const maxHeight = window.innerHeight * 0.75
       
-      // 使用原始图片尺寸，但限制在合理范围内
-      let width = img.width
-      let height = img.height
+      // 计算显示缩放比例（用于在裁剪器中显示）
+      let displayWidth = originalWidth
+      let displayHeight = originalHeight
+      let displayScale = 1
       
       // 如果图片太大，按比例缩小，但保持尽可能大以维持清晰度
-      if (width > maxWidth || height > maxHeight) {
-        const scaleX = maxWidth / width
-        const scaleY = maxHeight / height
-        const scale = Math.min(scaleX, scaleY)
-        width = Math.floor(width * scale)
-        height = Math.floor(height * scale)
+      if (displayWidth > maxWidth || displayHeight > maxHeight) {
+        const scaleX = maxWidth / displayWidth
+        const scaleY = maxHeight / displayHeight
+        displayScale = Math.min(scaleX, scaleY)
+        displayWidth = Math.floor(displayWidth * displayScale)
+        displayHeight = Math.floor(displayHeight * displayScale)
       }
       
-      setCanvasSize({ width, height })
+      setCanvasSize({ width: displayWidth, height: displayHeight })
       setImagePos({ x: 0, y: 0 })
-      setScale(1)
+      setScale(displayScale) // 保存显示缩放比例
       
       // 设置初始裁剪区域（居中，60%大小）
-      const cropSize = Math.min(width, height) * 0.6
+      const cropSize = Math.min(displayWidth, displayHeight) * 0.6
       setCrop({
-        x: (width - cropSize) / 2,
-        y: (height - cropSize) / 2,
+        x: (displayWidth - cropSize) / 2,
+        y: (displayHeight - cropSize) / 2,
         width: cropSize,
         height: cropSize,
       })
@@ -77,8 +82,9 @@ export default function ImageCropper({ imageSrc, isOpen, onClose, onCropComplete
     ctx.clearRect(0, 0, canvas.width, canvas.height)
     
     // 绘制图片（带缩放和位移）
-    const scaledWidth = canvasSize.width * scale
-    const scaledHeight = canvasSize.height * scale
+    // scale 现在是显示缩放比例，canvasSize 已经是缩放后的尺寸
+    const scaledWidth = canvasSize.width
+    const scaledHeight = canvasSize.height
     const x = imagePos.x
     const y = imagePos.y
     
@@ -379,18 +385,19 @@ export default function ImageCropper({ imageSrc, isOpen, onClose, onCropComplete
     const ctx = canvas.getContext("2d")
     
     // 计算原始图片上的裁剪区域
-    const scaledWidth = canvasSize.width * scale
-    const scaledHeight = canvasSize.height * scale
+    // scale 是显示缩放比例，canvasSize 是显示尺寸
+    // 需要转换回原始图片的像素坐标
+    const displayToOriginalScale = image.width / canvasSize.width
     
-    // 裁剪区域相对于缩放后图片的位置
+    // 裁剪区域相对于显示图片的位置
     const relativeX = crop.x - imagePos.x
     const relativeY = crop.y - imagePos.y
     
-    // 转换到原始图片的坐标（原始像素）
-    const sourceX = (relativeX / scaledWidth) * image.width
-    const sourceY = (relativeY / scaledHeight) * image.height
-    const sourceWidth = (crop.width / scaledWidth) * image.width
-    const sourceHeight = (crop.height / scaledHeight) * image.height
+    // 转换到原始图片的坐标（原始像素）- 使用更精确的计算
+    const sourceX = Math.max(0, Math.floor(relativeX * displayToOriginalScale))
+    const sourceY = Math.max(0, Math.floor(relativeY * displayToOriginalScale))
+    const sourceWidth = Math.min(image.width - sourceX, Math.floor(crop.width * displayToOriginalScale))
+    const sourceHeight = Math.min(image.height - sourceY, Math.floor(crop.height * displayToOriginalScale))
     
     // 设置输出画布尺寸为原始像素尺寸（保持高清）
     canvas.width = sourceWidth

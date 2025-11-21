@@ -1,5 +1,5 @@
-import { useRef } from "react";
-import { ImageIcon } from "lucide-react";
+import { useRef, useState } from "react";
+import { ImageIcon, ChevronLeft, ChevronRight } from "lucide-react";
 
 export default function ImageThumbnailList({
   images,
@@ -7,6 +7,7 @@ export default function ImageThumbnailList({
   onImageSelect,
   onImageReorder,
 }) {
+  const [isCollapsed, setIsCollapsed] = useState(false);
   const dragIndex = useRef(null);
   const dragOverIndex = useRef(null);
 
@@ -52,43 +53,62 @@ export default function ImageThumbnailList({
   }
 
   return (
-    <div className="flex gap-2 overflow-x-auto px-3 py-2 scrollbar-hide" style={{ WebkitOverflowScrolling: 'touch' }}>
-      {images.map((img, index) => {
-        const isSelected = selectedImageIds.includes(img.id);
-        const isDragging = dragIndex.current === index;
-        const isDragOver = dragOverIndex.current === index;
+    <div className="flex items-center gap-2">
+      {/* 折叠/展开按钮 - 放在左侧 */}
+      <button
+        onClick={() => setIsCollapsed(!isCollapsed)}
+        className="flex-shrink-0 w-8 h-8 flex items-center justify-center rounded-lg bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors"
+        title={isCollapsed ? "展开图库" : "收起图库"}
+        aria-label={isCollapsed ? "展开图库" : "收起图库"}
+      >
+        {isCollapsed ? (
+          <ChevronRight size={18} className="text-gray-600 dark:text-gray-300" />
+        ) : (
+          <ChevronLeft size={18} className="text-gray-600 dark:text-gray-300" />
+        )}
+      </button>
+      
+      {/* 图片列表 */}
+      {!isCollapsed && (
+        <div className="flex gap-3 overflow-x-auto px-3 py-2 scrollbar-hide flex-1" style={{ WebkitOverflowScrolling: 'touch' }}>
+          {images.map((img, index) => {
+            const isSelected = selectedImageIds.includes(img.id);
+            const isDragging = dragIndex.current === index;
+            const isDragOver = dragOverIndex.current === index;
 
-        return (
-          <div
-            key={img.id}
-            draggable
-            onDragStart={(e) => handleDragStart(e, index)}
-            onDragEnd={handleDragEnd}
-            onDragOver={(e) => handleDragOver(e, index)}
-            onDrop={(e) => handleDrop(e, index)}
-            onClick={() => onImageSelect(img.id)}
-            className={`
-              relative flex-shrink-0 w-16 h-16 rounded-lg overflow-hidden cursor-grab active:cursor-grabbing
-              transition-all duration-200 group
-              ${isSelected ? 'ring-2 ring-sky-500 dark:ring-sky-400 ring-offset-2 ring-offset-white dark:ring-offset-[#111111]' : 'border border-gray-200 dark:border-gray-700'}
-              ${isDragging ? 'opacity-50 scale-95' : ''}
-            `.trim().replace(/\s+/g, ' ')}
-            style={{
-              backgroundColor: isDragOver ? 'rgba(219, 234, 254, 0.3)' : '',
-            }}
-          >
-            <img
-              src={img.url || "/placeholder.svg"}
-              alt={img.name}
-              className="w-full h-full object-cover pointer-events-none select-none"
-              draggable={false}
-            />
-            {isSelected && (
-              <div className="absolute inset-0 bg-sky-500/10 dark:bg-sky-400/10 z-10 pointer-events-none" />
-            )}
-          </div>
-        );
-      })}
+            return (
+              <div
+                key={img.id}
+                draggable
+                onDragStart={(e) => handleDragStart(e, index)}
+                onDragEnd={handleDragEnd}
+                onDragOver={(e) => handleDragOver(e, index)}
+                onDrop={(e) => handleDrop(e, index)}
+                onClick={() => onImageSelect(img.id)}
+                className={`
+                  relative flex-shrink-0 w-16 h-16 overflow-hidden cursor-grab active:cursor-grabbing
+                  transition-all duration-200 group
+                  ${isSelected ? 'ring-1 ring-sky-500 dark:ring-sky-400' : 'border border-gray-300 dark:border-gray-600'}
+                  ${isDragging ? 'opacity-50 scale-95' : ''}
+                `.trim().replace(/\s+/g, ' ')}
+                style={{
+                  backgroundColor: isDragOver ? 'rgba(219, 234, 254, 0.3)' : '',
+                }}
+              >
+                <img
+                  src={img.url || "/placeholder.svg"}
+                  alt={img.name}
+                  className="w-full h-full object-cover pointer-events-none select-none"
+                  draggable={false}
+                />
+                {isSelected && (
+                  <div className="absolute inset-0 bg-sky-500/10 dark:bg-sky-400/10 z-10 pointer-events-none" />
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }
