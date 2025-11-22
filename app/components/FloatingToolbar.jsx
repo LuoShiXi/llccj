@@ -43,6 +43,8 @@ export default function FloatingToolbar({
   onAutoArrangeChange,
   columns = 3,
   onColumnsChange,
+  rows = null,
+  onRowsChange,
   
   // 下载设置
   exportResolution = 4,
@@ -475,6 +477,44 @@ export default function FloatingToolbar({
                       onChange={(e) => onColumnsChange?.(Number(e.target.value))}
                       className="w-full h-2 bg-rose-200 dark:bg-rose-700/50 rounded-lg appearance-none cursor-pointer"
                     />
+                    
+                    {/* 行数设置 */}
+                    <div className="space-y-1.5 pt-2 border-t border-rose-200 dark:border-rose-500/40">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs text-orange-700 dark:text-orange-300">行数</span>
+                        <span className="text-xs font-medium text-orange-800 dark:text-orange-200">
+                          {rows === null ? '自动' : rows}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="range"
+                          min="1"
+                          max="6"
+                          step="1"
+                          value={rows === null ? 1 : rows}
+                          onChange={(e) => onRowsChange?.(Number(e.target.value))}
+                          className="flex-1 h-2 bg-rose-200 dark:bg-rose-700/50 rounded-lg appearance-none cursor-pointer"
+                        />
+                        <button
+                          onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            onRowsChange?.(null)
+                          }}
+                          className={`px-2 py-1 text-xs rounded transition-colors ${
+                            rows === null
+                              ? 'bg-rose-500 dark:bg-rose-600 text-white'
+                              : 'bg-rose-100 dark:bg-rose-900 text-orange-700 dark:text-orange-300'
+                          }`}
+                        >
+                          自动
+                        </button>
+                      </div>
+                      <p className="text-xs text-orange-600 dark:text-orange-400 mt-1">
+                        {rows === null ? '根据图片数量和列数自动计算' : '固定行数，超出将自动换行'}
+                      </p>
+                    </div>
                   </div>
                 )}
               </div>

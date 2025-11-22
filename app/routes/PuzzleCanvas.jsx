@@ -34,6 +34,7 @@ import CanvasTip from "../components/CanvasTip"
  * @param {number} props.imageSpacing - 图片间距（0-20），非0时与吸附功能互斥，默认为0
  * @param {boolean} props.autoArrange - 是否启用自动排列，默认为 false
  * @param {number} props.columns - 自动排列时的列数，默认为 3
+ * @param {number} props.rows - 自动排列时的行数，默认为 null（自动计算）
  * @param {string} props.backgroundColor - 背景颜色值（RGB格式或"transparent"）
  * @param {string} props.backgroundImage - 背景图片URL（固定比例填充画布）
  * @param {number} props.backgroundImageScale - 背景图片缩放比例（0.1-3.0，默认1.0）
@@ -43,6 +44,7 @@ import CanvasTip from "../components/CanvasTip"
  * @param {Function} props.onDeleteImage - 删除图片的回调函数 (imageUrl)
  * @param {Function} props.onImageUpload - 上传图片的回调函数
  * @param {React.RefObject} props.fileInputRef - 文件输入框的引用
+ * @param {Function} props.onImagesExceedLimit - 当图片超出行列限制时的回调函数 (imageUrls: string[])
  * @param {number} props.exportResolution - 导出清晰度倍数（1, 2, 4, 6等）
  * @param {Function} props.onExportResolutionChange - 清晰度改变回调函数
  * @param {string} props.downloadMode - 下载方式：'canvas' | 'content'
@@ -59,6 +61,7 @@ function PuzzleCanvas({
   imageSpacing = 0,
   autoArrange = false,
   columns = 3,
+  rows = null,
   backgroundColor = "transparent",
   backgroundImage = null,
   backgroundImageScale = 1.0,
@@ -67,6 +70,7 @@ function PuzzleCanvas({
   onDeleteImage: _onDeleteImage,
   onImageUpload: _onImageUpload,
   fileInputRef: _fileInputRef,
+  onImagesExceedLimit: _onImagesExceedLimit,
   exportResolution = 4,
   onExportResolutionChange,
   downloadMode = 'canvas',
@@ -137,14 +141,14 @@ function PuzzleCanvas({
         const viewportWidth = window.innerWidth
         const viewportHeight = window.innerHeight
         
-        // 只考虑父容器的 padding（12px 每边）
-        const containerPadding = 12 * 2 // 左右各 12px
-        const containerPaddingVertical = 12 * 2 // 上下各 12px
+        // 父容器的实际 padding（6px 每边，见第1133行）
+        const containerPadding = 6 * 2 // 左右各 6px
+        const containerPaddingVertical = 6 * 2 // 上下各 6px
         
         // 顶部需要预留工具栏空间（桌面端）
         const topReserved = isMobile ? 0 : 61
         
-        // 计算可用空间（只减去父容器 padding 和顶部工具栏）
+        // 计算可用空间（减去父容器 padding 和顶部工具栏）
         const availableWidth = viewportWidth - containerPadding
         const availableHeight = viewportHeight - topReserved - containerPaddingVertical
         
@@ -248,7 +252,7 @@ function PuzzleCanvas({
   // 创建一个 ref 来存储 updateCanvasSize 函数，以便在自动排列后调用
   const updateCanvasSizeRef = useRef(null)
   
-  const { imageSpacingRef, applySpacingConstraint, arrangeImagesInGrid } = useImageSpacing(imageSpacing, autoArrange, columns)
+  const { imageSpacingRef, applySpacingConstraint, arrangeImagesInGrid } = useImageSpacing(imageSpacing, autoArrange, columns, rows, _onImagesExceedLimit)
   const { generatePiecesFromImages } = usePuzzlePieces({
     images,
     maxImages,
@@ -472,55 +476,11 @@ function PuzzleCanvas({
         }
       })
 
-      // 如果图片在负坐标，移动图片到0位置
-      // 注意：允许在拖动过程中执行，并同步调整滚动条位置
-      if (minX < 0 || minY < 0) {
-        const offsetX = Math.min(0, minX)
-        const offsetY = Math.min(0, minY)
-        
-        // 累计记录向左/上扩展的总偏移量
-        canvasExpansionOffsetRef.current.left += Math.abs(offsetX)
-        canvasExpansionOffsetRef.current.top += Math.abs(offsetY)
-        
-        objects.forEach((obj) => {
-          const pieceData = obj.get("pieceData")
-          if (pieceData) {
-            obj.set({
-              left: obj.left - offsetX,
-              top: obj.top - offsetY,
-            })
-            obj.setCoords()
-          }
-        })
-        
-        // 同步调整滚动容器位置
-        if (isDragging && scrollContainerRef.current) {
-          scrollContainerRef.current.scrollLeft -= offsetX
-          scrollContainerRef.current.scrollTop -= offsetY
-        }
-        
-        // 重新计算边界
-        minX = Infinity
-        minY = Infinity
-        maxX = -Infinity
-        maxY = -Infinity
-        objects.forEach((obj) => {
-          const pieceData = obj.get("pieceData")
-          if (pieceData) {
-            const bounds = obj.getBoundingRect()
-            minX = Math.min(minX, bounds.left)
-            minY = Math.min(minY, bounds.top)
-            maxX = Math.max(maxX, bounds.left + bounds.width)
-            maxY = Math.max(maxY, bounds.top + bounds.height)
-          }
-        })
-      }
-
       // 计算内容需要的尺寸（画布边界与图片边界重合，无padding）
-      // 注意：图片已经移动到0位置，所以 minX 和 minY 应该是 0 或接近 0
-      // maxX 和 maxY 就是图片的实际边界
-      const contentWidth = maxX
-      const contentHeight = maxY
+      // 如果图片在负坐标，画布会扩展以包含所有内容
+      // contentWidth 和 contentHeight 需要从 minX/minY 到 maxX/maxY 的完整范围
+      const contentWidth = maxX - Math.min(0, minX)
+      const contentHeight = maxY - Math.min(0, minY)
 
       // 计算保持比例的画布尺寸
       // 策略：让画布边缘与图片边界对齐，同时保持比例
@@ -579,6 +539,25 @@ function PuzzleCanvas({
       // 取整
       requiredWidth = Math.floor(requiredWidth)
       requiredHeight = Math.floor(requiredHeight)
+
+      // 如果图片在负坐标，调整 viewportTransform 以显示负坐标内容
+      // viewportTransform 是一个 6 元素的数组：[scaleX, skewY, skewX, scaleY, translateX, translateY]
+      if (minX < 0 || minY < 0) {
+        const vpt = canvas.viewportTransform
+        if (!vpt) {
+          canvas.viewportTransform = [1, 0, 0, 1, 0, 0]
+        }
+        // 调整平移，使负坐标内容可见
+        canvas.viewportTransform[4] = -Math.min(0, minX) // translateX
+        canvas.viewportTransform[5] = -Math.min(0, minY) // translateY
+      } else {
+        // 如果没有负坐标，重置 viewportTransform
+        const vpt = canvas.viewportTransform
+        if (vpt) {
+          canvas.viewportTransform[4] = 0
+          canvas.viewportTransform[5] = 0
+        }
+      }
 
       // 更新画布尺寸
       canvas.setWidth(requiredWidth)
@@ -653,53 +632,9 @@ function PuzzleCanvas({
       }
     }, 100)
 
-    // 监听对象变化事件
-    const handleObjectModified = () => {
-      if (canvas && canvas.lowerCanvasEl && canvas.upperCanvasEl) {
-        updateCanvasSize()
-      }
-    }
-
-    // 监听对象移动事件，实现拖拽时实时扩展画布
-    const handleObjectMoving = (e) => {
-      if (!canvas || !canvas.lowerCanvasEl || !canvas.upperCanvasEl) return
-      
-      // 使用 requestAnimationFrame 进行节流，避免计算过于频繁
-      requestAnimationFrame(() => {
-        // 获取当前拖动对象的边界
-        const obj = e.target
-        if (!obj) return
-        
-        // 简单检查当前对象是否超出当前画布边界
-        obj.setCoords()
-        const bounds = obj.getBoundingRect()
-        
-        // 获取当前画布尺寸 - 使用 getWidth/getHeight 确保获取最新值
-        const currentWidth = canvas.width || canvas.getWidth()
-        const currentHeight = canvas.height || canvas.getHeight()
-        
-        // 检查是否超出边界（缓冲设为 0，只要接近边缘就扩展）
-        const padding = 0
-        const isOutOfBound = 
-          bounds.left < padding || 
-          bounds.top < padding || 
-          (bounds.left + bounds.width) > (currentWidth - padding) || 
-          (bounds.top + bounds.height) > (currentHeight - padding)
-        
-        if (isOutOfBound) {
-          updateCanvasSize(true)
-        }
-      })
-    }
-
-    // 监听对象移动结束事件，确保拖拽到边缘时立即更新画布尺寸
+    // 监听对象移动结束事件（不再自动扩展画布）
     const handleObjectMoved = () => {
-      if (canvas && canvas.lowerCanvasEl && canvas.upperCanvasEl) {
-        // 使用 requestAnimationFrame 确保在下一帧更新，避免频繁更新
-        requestAnimationFrame(() => {
-          updateCanvasSize()
-        })
-      }
+      // 拖动结束后不再自动扩展画布
     }
 
     const handleObjectAdded = () => {
@@ -734,8 +669,6 @@ function PuzzleCanvas({
       }
     }
 
-    canvas.on('object:moving', handleObjectMoving)
-    canvas.on('object:modified', handleObjectModified)
     canvas.on('object:moved', handleObjectMoved)
     canvas.on('object:added', handleObjectAdded)
     canvas.on('object:removed', handleObjectRemoved)
@@ -743,8 +676,6 @@ function PuzzleCanvas({
 
     return () => {
       clearTimeout(timer)
-      canvas.off('object:moving', handleObjectMoving)
-      canvas.off('object:modified', handleObjectModified)
       canvas.off('object:moved', handleObjectMoved)
       canvas.off('object:added', handleObjectAdded)
       canvas.off('object:removed', handleObjectRemoved)
@@ -773,14 +704,10 @@ function PuzzleCanvas({
         canvas.setHeight(canvasSize.height)
         
         // 更新画布容器的尺寸
-        // 不限制比例时，初始应该铺满外层容器（减去 padding）
+        // 不限制比例时，直接使用 100% 宽度和 100% 高度
         const canvasContainer = document.querySelector('.puzzle-canvas-container')
         if (canvasContainer) {
-          const parentPadding = 6 * 2 // 父容器左右各 6px padding
-          const availableWidth = canvasContainer.parentElement?.clientWidth || canvasSize.width
-          const containerWidth = availableWidth - parentPadding
-          
-          canvasContainer.style.setProperty('width', `${containerWidth}px`, 'important')
+          canvasContainer.style.setProperty('width', '100%', 'important')
           canvasContainer.style.setProperty('height', '100%', 'important')
           canvasContainer.style.setProperty('min-width', `${canvasSize.width}px`, 'important')
           canvasContainer.style.setProperty('min-height', `${canvasSize.height}px`, 'important')
@@ -853,65 +780,32 @@ function PuzzleCanvas({
       // 画布边界与图片边界重合，无padding
       
       // 计算画布需要的尺寸
-      // 如果图片在负坐标，我们需要移动所有图片到0位置
+      // 如果图片在负坐标，画布会扩展以包含所有内容
       let requiredWidth, requiredHeight
-      let offsetX = 0
-      let offsetY = 0
       
+      // 计算需要的画布尺寸：画布需要包含从 minX/minY 到 maxX/maxY 的完整范围
+      // 如果 minX 或 minY 是负数，画布会扩展以包含这些负坐标
+      requiredWidth = Math.max(minWidth, maxX - Math.min(0, minX))
+      requiredHeight = Math.max(minHeight, maxY - Math.min(0, minY))
+
+      // 如果图片在负坐标，调整 viewportTransform 以显示负坐标内容
+      // viewportTransform 是一个 6 元素的数组：[scaleX, skewY, skewX, scaleY, translateX, translateY]
       if (minX < 0 || minY < 0) {
-        // 图片在负坐标，需要移动所有图片到0位置
-        const offsetX = Math.min(0, minX)
-        const offsetY = Math.min(0, minY)
-        
-        // 累计记录向左/上扩展的总偏移量
-        canvasExpansionOffsetRef.current.left += Math.abs(offsetX)
-        canvasExpansionOffsetRef.current.top += Math.abs(offsetY)
-        
-        // 移动所有图片
-        objects.forEach((obj) => {
-          const pieceData = obj.get("pieceData")
-          if (pieceData) {
-            obj.set({
-              left: obj.left - offsetX,
-              top: obj.top - offsetY,
-            })
-            obj.setCoords()
-          }
-        })
-        
-        // 如果处于拖动状态，必须同步调整滚动容器的位置，以抵消对象移动带来的视觉跳动
-        // 这样可以实现向左/向上扩展时的平滑体验
-        if (isDragging && scrollContainerRef.current) {
-          scrollContainerRef.current.scrollLeft -= offsetX // offsetX 是负数，减去负数等于加上正数
-          scrollContainerRef.current.scrollTop -= offsetY
+        const vpt = canvas.viewportTransform
+        if (!vpt) {
+          canvas.viewportTransform = [1, 0, 0, 1, 0, 0]
         }
-        
-        // 重新计算边界（移动后）
-        minX = Infinity
-        minY = Infinity
-        maxX = -Infinity
-        maxY = -Infinity
-        objects.forEach((obj) => {
-          const pieceData = obj.get("pieceData")
-          if (pieceData) {
-            const bounds = obj.getBoundingRect()
-            minX = Math.min(minX, bounds.left)
-            minY = Math.min(minY, bounds.top)
-            maxX = Math.max(maxX, bounds.left + bounds.width)
-            maxY = Math.max(maxY, bounds.top + bounds.height)
-          }
-        })
+        // 调整平移，使负坐标内容可见
+        canvas.viewportTransform[4] = -Math.min(0, minX) // translateX
+        canvas.viewportTransform[5] = -Math.min(0, minY) // translateY
+      } else {
+        // 如果没有负坐标，重置 viewportTransform
+        const vpt = canvas.viewportTransform
+        if (vpt) {
+          canvas.viewportTransform[4] = 0
+          canvas.viewportTransform[5] = 0
+        }
       }
-      
-      // 计算需要的画布尺寸：画布边界与图片边界重合
-      // 画布从(0,0)开始，到最右边和最下边的图片边界
-      // 注意：图片已经移动到0位置，所以 minX 和 minY 应该是 0 或接近 0
-      // maxX 和 maxY 就是图片的实际边界
-      
-      // 画布宽度：从0到最右边的图片边界（确保包含所有图片）
-      // 画布高度：从0到最下边的图片边界（确保包含所有图片）
-      requiredWidth = Math.max(minWidth, maxX)
-      requiredHeight = Math.max(minHeight, maxY)
 
       // 更新画布尺寸
       canvas.setWidth(requiredWidth)
@@ -938,18 +832,13 @@ function PuzzleCanvas({
       }
 
       // 更新画布容器的尺寸，使其能够包含整个画布
-      // 不限制比例时，画布容器应该铺满可见区域，但内容可以超出
+      // 不限制比例时，画布容器直接使用 100% 宽度和 100% 高度
       // 使用 requestAnimationFrame 确保在正确的时机更新
       requestAnimationFrame(() => {
         const canvasContainer = document.querySelector('.puzzle-canvas-container')
         if (canvasContainer) {
-          // 不限制比例时，画布容器应该铺满可见区域（减去 padding），但最小尺寸要能包含所有内容
-          // 这样初始时铺满屏幕，当内容超出时可以扩展
-          const parentPadding = 6 * 2 // 父容器左右各 6px padding
-          const availableWidth = canvasContainer.parentElement?.clientWidth || requiredWidth
-          const containerWidth = Math.max(availableWidth - parentPadding, requiredWidth)
-          
-          canvasContainer.style.setProperty('width', `${containerWidth}px`, 'important')
+          // 不限制比例时，直接使用 100% 宽度和 100% 高度
+          canvasContainer.style.setProperty('width', '100%', 'important')
           canvasContainer.style.setProperty('height', '100%', 'important')
           canvasContainer.style.setProperty('min-width', `${Math.max(minWidth, requiredWidth)}px`, 'important')
           canvasContainer.style.setProperty('min-height', `${Math.max(minHeight, requiredHeight)}px`, 'important')
@@ -961,28 +850,19 @@ function PuzzleCanvas({
           canvasContainer.style.setProperty('display', 'block', 'important')
           // 确保容器不会被 flex 布局收缩
           canvasContainer.style.setProperty('flex-shrink', '0', 'important')
-          // 强制浏览器重新计算布局
-          canvasContainer.offsetHeight
           
-          // 强制浏览器重新计算容器布局
-          canvasContainer.offsetHeight
-          
-          // 确保外层滚动容器能够识别内容大小
-          const scrollContainer = canvasContainer.parentElement
-          if (scrollContainer) {
-            // 触发滚动容器重新计算内容大小
-            scrollContainer.scrollTop = scrollContainer.scrollTop
-          }
+          // 获取容器的实际尺寸用于网格背景层
+          const containerWidth = canvasContainer.clientWidth || requiredWidth
+          const containerHeight = canvasContainer.clientHeight || Math.max(minHeight, requiredHeight)
           
           // 通过 CSS 自定义属性同步网格背景层的尺寸
-          const gridHeight = Math.max(minHeight, requiredHeight)
           canvasContainer.style.setProperty('--canvas-width', `${containerWidth}px`)
-          canvasContainer.style.setProperty('--canvas-height', `${gridHeight}px`)
+          canvasContainer.style.setProperty('--canvas-height', `${containerHeight}px`)
           
           // 直接更新网格背景层的尺寸，确保在移动端也能正确显示
           if (gridBackgroundRef.current) {
             gridBackgroundRef.current.style.width = `${containerWidth}px`
-            gridBackgroundRef.current.style.height = `${gridHeight}px`
+            gridBackgroundRef.current.style.height = `${containerHeight}px`
           }
         }
       })
@@ -1010,53 +890,9 @@ function PuzzleCanvas({
       }
     }, 100)
 
-    // 监听对象变化事件
-    const handleObjectModified = () => {
-      if (canvas && canvas.lowerCanvasEl && canvas.upperCanvasEl) {
-        updateCanvasSize()
-      }
-    }
-
-    // 监听对象移动事件，实现拖拽时实时扩展画布
-    const handleObjectMoving = (e) => {
-      if (!canvas || !canvas.lowerCanvasEl || !canvas.upperCanvasEl) return
-      
-      // 使用 requestAnimationFrame 进行节流，避免计算过于频繁
-      requestAnimationFrame(() => {
-        // 获取当前拖动对象的边界
-        const obj = e.target
-        if (!obj) return
-        
-        // 简单检查当前对象是否超出当前画布边界
-        obj.setCoords()
-        const bounds = obj.getBoundingRect()
-        
-        // 获取当前画布尺寸 - 使用 getWidth/getHeight 确保获取最新值
-        const currentWidth = canvas.width || canvas.getWidth()
-        const currentHeight = canvas.height || canvas.getHeight()
-        
-        // 检查是否超出边界（缓冲设为 0，只要接近边缘就扩展）
-        const padding = 0
-        const isOutOfBound = 
-          bounds.left < padding || 
-          bounds.top < padding || 
-          (bounds.left + bounds.width) > (currentWidth - padding) || 
-          (bounds.top + bounds.height) > (currentHeight - padding)
-        
-        if (isOutOfBound) {
-          updateCanvasSize(true)
-        }
-      })
-    }
-
-    // 监听对象移动结束事件，确保拖拽到边缘时立即更新画布尺寸
+    // 监听对象移动结束事件（不再自动扩展画布）
     const handleObjectMoved = () => {
-      if (canvas && canvas.lowerCanvasEl && canvas.upperCanvasEl) {
-        // 使用 requestAnimationFrame 确保在下一帧更新，避免频繁更新
-        requestAnimationFrame(() => {
-          updateCanvasSize()
-        })
-      }
+      // 拖动结束后不再自动扩展画布
     }
 
     const handleObjectAdded = () => {
@@ -1102,8 +938,6 @@ function PuzzleCanvas({
       }
     }
 
-    canvas.on('object:moving', handleObjectMoving)
-    canvas.on('object:modified', handleObjectModified)
     canvas.on('object:moved', handleObjectMoved)
     canvas.on('object:added', handleObjectAdded)
     canvas.on('object:removed', handleObjectRemoved)
@@ -1111,8 +945,6 @@ function PuzzleCanvas({
 
     return () => {
       clearTimeout(timer)
-      canvas.off('object:moving', handleObjectMoving)
-      canvas.off('object:modified', handleObjectModified)
       canvas.off('object:moved', handleObjectMoved)
       canvas.off('object:added', handleObjectAdded)
       canvas.off('object:removed', handleObjectRemoved)
@@ -1164,12 +996,36 @@ function PuzzleCanvas({
     const timer = setTimeout(() => {
       if (canvas && arrangeImagesInGrid) {
         // 直接传递 updateCanvasSize 回调函数
+        // arrangeImagesInGrid 内部使用 ref，所以不需要在依赖项中
         arrangeImagesInGrid(canvas, getCanvasSize, positionedPiecesRef, loadedImagesRef, updateCanvasSizeRef.current)
       }
     }, 100)
 
     return () => clearTimeout(timer)
-  }, [autoArrange, columns, imageSpacing, arrangeImagesInGrid, getCanvasSize])
+    // 注意：arrangeImagesInGrid 不在依赖项中，因为它内部使用 ref 来获取最新的 columns/rows 值
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoArrange, columns, rows, imageSpacing, getCanvasSize])
+  
+  // 当图片列表变化时，如果启用了自动排列，重新排列图片（按照图片索引从小到大）
+  useEffect(() => {
+    if (!autoArrange) return
+    
+    const canvas = fabricCanvasRef.current
+    if (!canvas) return
+
+    // 延迟一下，确保图片已加载完成
+    const timer = setTimeout(() => {
+      if (canvas && arrangeImagesInGrid) {
+        // 重新排列图片，确保按照图片索引从小到大排列
+        arrangeImagesInGrid(canvas, getCanvasSize, positionedPiecesRef, loadedImagesRef, updateCanvasSizeRef.current)
+      }
+    }, 200)
+
+    return () => clearTimeout(timer)
+    // 注意：arrangeImagesInGrid 不在依赖项中，因为它内部使用 ref 来获取最新的 columns/rows 值
+    // images 数组变化时触发重新排列
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [images, autoArrange])
 
   // 使用图片管理 Hook（在 canvas 初始化后执行）
   const { updateImage } = useImageManagement({
@@ -1300,15 +1156,15 @@ function PuzzleCanvas({
           style={{
             // 使用精确计算的画布尺寸，直接设置宽度和高度
             // getCanvasSize() 已经根据 aspectRatio 和可用空间计算了精确尺寸（已考虑父容器 padding）
-            // 当 unrestrictedRatio 为 true 时，画布使用计算出的尺寸，确保不超出父容器
+            // 当 unrestrictedRatio 为 true 时，画布容器使用 100% 宽度和 100% 高度铺满父容器
             // 固定比例时，画布也会根据图片内容动态调整，并支持滚动
             // 注意：尺寸会通过 JavaScript 动态更新，这里设置初始值
-            width: `${getCanvasSize().width}px`,
-            height: unrestrictedRatio ? `${getCanvasSize().height}px` : `${getCanvasSize().height}px`,
+            width: unrestrictedRatio ? '100%' : `${getCanvasSize().width}px`,
+            height: unrestrictedRatio ? '100%' : `${getCanvasSize().height}px`,
             minWidth: `${getCanvasSize().width}px`,
             minHeight: `${getCanvasSize().height}px`,
-            maxWidth: unrestrictedRatio ? `${getCanvasSize().width}px` : 'none',
-            maxHeight: unrestrictedRatio ? `${getCanvasSize().height}px` : 'none',
+            maxWidth: unrestrictedRatio ? 'none' : 'none',
+            maxHeight: unrestrictedRatio ? 'none' : 'none',
             position: "relative",
             transformOrigin: "center",
             transition: unrestrictedRatio ? "none" : "width 0.3s ease, height 0.3s ease, background-color 0.3s ease, box-shadow 0.3s ease",
@@ -1321,8 +1177,8 @@ function PuzzleCanvas({
             // 确保画布容器不会被 flex 布局收缩
             flexShrink: 0,
             // 设置 CSS 变量初始值，供网格背景层使用
-            '--canvas-width': `${getCanvasSize().width}px`,
-            '--canvas-height': `${getCanvasSize().height}px`,
+            '--canvas-width': unrestrictedRatio ? '100%' : `${getCanvasSize().width}px`,
+            '--canvas-height': unrestrictedRatio ? '100%' : `${getCanvasSize().height}px`,
           }}
         >
           {/* 网格背景层 - 响应主题变化 */}

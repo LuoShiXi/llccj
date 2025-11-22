@@ -84,11 +84,17 @@ export default function ImageThumbnailList({
                 onDragEnd={handleDragEnd}
                 onDragOver={(e) => handleDragOver(e, index)}
                 onDrop={(e) => handleDrop(e, index)}
-                onClick={() => onImageSelect(img.id)}
+                onClick={(e) => {
+                  e.stopPropagation() // 阻止事件冒泡，防止画布点击误触发
+                  onImageSelect(img.id, e)
+                }}
                 className={`
                   relative flex-shrink-0 w-16 h-16 overflow-hidden cursor-grab active:cursor-grabbing
-                  transition-all duration-200 group
-                  ${isSelected ? 'ring-1 ring-sky-500 dark:ring-sky-400' : 'border border-gray-300 dark:border-gray-600'}
+                  transition-all duration-200 group rounded-lg
+                  ${isSelected 
+                    ? 'ring-2 ring-blue-500 dark:ring-blue-400 border-2 border-blue-500 dark:border-blue-400 shadow-md shadow-blue-500/50 dark:shadow-blue-400/50' 
+                    : 'border border-gray-300 dark:border-gray-600'
+                  }
                   ${isDragging ? 'opacity-50 scale-95' : ''}
                 `.trim().replace(/\s+/g, ' ')}
                 style={{

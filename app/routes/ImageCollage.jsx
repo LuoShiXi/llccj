@@ -12,13 +12,13 @@ import ThemeToggle from "../components/ThemeToggle"
 // SEO 配置常量
 const SITE_URL = "https://llccj.cn";
 const PAGE_URL = SITE_URL;
-const TITLE_CN = "在线拼图 - 拼接图片 - 合并长图 - 免费拼图";
+const TITLE_CN = "在线拼图 - 拼接图片 - 合并长图 - 图片在线裁剪 - 免费拼图";
 const TITLE_EN = "Combine images Online with HTML5 canvas, Stitch, Merge";
 const TITLE = `${TITLE_CN} - ${TITLE_EN}`;
-const DESCRIPTION_CN = "免费在线图片拼贴工具，100%安全不上传服务器，纯前端HTML5 Canvas处理。支持上传多张图片进行自由拼贴编辑，提供拖拽移动、缩放调整、旋转角度、双击裁剪等编辑功能，支持磁性吸附对齐、自定义背景颜色和背景图片、多倍清晰度导出高清作品。完全免费，无需注册，支持手机和电脑使用。";
-const DESCRIPTION_EN = "Free online image collage tool, 100% secure with no server upload, pure frontend HTML5 Canvas processing. Upload multiple images for free collage editing with drag, scale, rotate, crop, magnetic snap alignment, custom background colors and images, multi-resolution HD export. Completely free, no registration required, works on mobile and desktop.";
+const DESCRIPTION_CN = "免费在线图片拼接工具和图片在线裁剪工具，100%安全不上传服务器，纯前端HTML5 Canvas处理。支持上传多张图片进行自由拼接编辑，提供拖拽移动、缩放调整、旋转角度、双击图片在线裁剪等编辑功能，支持图片裁剪、在线图片裁剪、磁性吸附对齐、自定义背景颜色和背景图片、多倍清晰度导出高清作品。完全免费，无需注册，支持手机和电脑使用。";
+const DESCRIPTION_EN = "Free online image collage tool, 100% secure with no server upload, pure frontend HTML5 Canvas processing. Upload multiple images for free collage editing with drag, scale, rotate, crop image, online image crop, magnetic snap alignment, custom background colors and images, multi-resolution HD export. Completely free, no registration required, works on mobile and desktop.";
 const DESCRIPTION = `${DESCRIPTION_CN} ${DESCRIPTION_EN}`;
-const KEYWORDS = "在线拼图,拼接图片,合并长图,免费拼图,图片拼贴,图片编辑,图片合成,图片拼接,在线拼图工具,图片排版,图片设计,图片处理工具,长图生成器,HTML5 canvas,Stitch images,Merge images,Combine images,Image collage,Online puzzle tool";
+const KEYWORDS = "在线拼图,拼接图片,合并长图,免费拼图,图片拼接,图片编辑,图片合成,图片拼接,在线拼图工具,图片排版,图片设计,图片处理工具,长图生成器,图片裁剪,在线图片裁剪,图片在线裁剪,图片裁剪工具,在线裁剪,裁剪图片,HTML5 canvas,Stitch images,Merge images,Combine images,Image collage,Online puzzle tool,Crop image";
 const IMAGE_URL = `${SITE_URL}/static/img/LOGO.png`;
 
 // SEO meta标签
@@ -67,11 +67,11 @@ export function links() {
   ];
 }
 
-// 图片拼贴应用，使用PuzzleCanvas组件处理拼图逻辑
+// 图片拼接应用，使用PuzzleCanvas组件处理拼图逻辑
 const ImageCollage = () => {
   const navigate = useNavigate()
   // 配置项
-  const maxImages = 10 // 最多支持的图片数量
+  const maxImages = 16 // 最多支持的图片数量
 
   // 状态管理
   const [images, setImages] = useState([]) // 所有上传的图片URL数组
@@ -81,15 +81,22 @@ const ImageCollage = () => {
   const [imageSpacing, setImageSpacing] = useState(0) // 图片间距（0-20），非0时与吸附功能互斥
   const [autoArrange, setAutoArrange] = useState(false) // 自动排列开关
   const [columns, setColumns] = useState(3) // 自动排列时的列数
+  const [rows, setRows] = useState(null) // 自动排列时的行数（null 表示自动计算）
   const puzzleCanvasRef = useRef(null) // Add ref to access PuzzleCanvas export function
   const fileInputRef = useRef(null) // 文件输入框引用，用于上传图片
   const alertRef = useRef({ shouldShow: false, message: '' }) // 用于避免重复弹窗
   const canvasContainerRef = useRef(null) // 画布容器引用，用于计算位置
+  const lastLimitAlertTimeRef = useRef(0) // 记录上一次行列限制弹窗的时间，避免重复弹窗
+  // 缓存画布中的图片IDs（添加到画布上的图片）
+  const canvasImageIdsRef = useRef(new Set())
+  // 缓存图库中的所有图片IDs（所有上传的图片）
+  const libraryImageIdsRef = useRef(new Set())
   const [toolbarLeft, setToolbarLeft] = useState(0) // 操作面板左侧位置（相对于容器）
   const [imageActionLeft, setImageActionLeft] = useState(0) // 图片操作按钮左侧位置（相对于容器，桌面端）
   const [imageActionLeftMobile, setImageActionLeftMobile] = useState(0) // 图片操作按钮左侧位置（移动端）
   const [imageLibraryLeft, setImageLibraryLeft] = useState(0) // 图片库左侧位置（相对于容器，桌面端）
   const [imageLibraryLeftMobile, setImageLibraryLeftMobile] = useState(0) // 图片库左侧位置（移动端）
+  const [canvasWidth, setCanvasWidth] = useState(0) // 画布宽度，用于限制图片库宽度
   // 背景设置状态
   const [backgroundColor, setBackgroundColor] = useState("transparent") // 背景颜色，默认为透明
   const [backgroundImage, setBackgroundImage] = useState(null) // 背景图片URL（固定比例填充画布）
@@ -187,8 +194,21 @@ const ImageCollage = () => {
         // 图片库：从画布左边界开始，留一点距离（8px）
         // 使用相对于外层容器的位置，因为图片库的定位是相对于外层容器的
         const imageLibrarySpacing = 8
-        const imageLibraryLeft = canvasLeftInOuterContainer + imageLibrarySpacing
+        let imageLibraryLeft = canvasLeftInOuterContainer + imageLibrarySpacing
+        
+        // 9:16比例下，图片库可以适当放宽并在屏幕居中
+        if (aspectRatio === "9:16" && outerContainer) {
+          const outerContainerWidth = outerContainer.clientWidth
+          const maxLibraryWidth = Math.min(canvasRect.width * 1.5, outerContainerWidth - 64) // 最大不超过画布宽度的1.5倍或容器宽度减去边距
+          const libraryWidth = Math.max(canvasRect.width, maxLibraryWidth)
+          // 居中计算：容器中心 - 图片库宽度的一半
+          imageLibraryLeft = Math.max(0, (outerContainerWidth - libraryWidth) / 2)
+        }
+        
         setImageLibraryLeft(imageLibraryLeft)
+        
+        // 更新画布宽度，用于限制图片库宽度
+        setCanvasWidth(canvasRect.width)
       }
     }
     
@@ -253,6 +273,9 @@ const ImageCollage = () => {
         const imageLibrarySpacing = 8
         const imageLibraryLeft = canvasLeftInContainer + imageLibrarySpacing
         setImageLibraryLeftMobile(imageLibraryLeft)
+        
+        // 更新画布宽度，用于限制图片库宽度
+        setCanvasWidth(canvasRect.width)
       }
     }
     
@@ -368,7 +391,12 @@ const ImageCollage = () => {
       
       // 自动选中新上传的图片，直接显示到画布上
       const newImageIds = newImages.map(img => img.id)
-      setSelectedImageIds((prevIds) => [...prevIds, ...newImageIds])
+      setSelectedImageIds((prevIds) => {
+        // 过滤掉已经存在的图片ID，避免重复添加
+        const existingIdsSet = new Set(prevIds)
+        const uniqueNewIds = newImageIds.filter(id => !existingIdsSet.has(id))
+        return [...prevIds, ...uniqueNewIds]
+      })
       
       // 返回更新后的图片数组
       return [...prevImages, ...newImages]
@@ -385,21 +413,80 @@ const ImageCollage = () => {
   }, [maxImages])
 
   // 选择图片处理函数
-  const handleImageSelect = useCallback((id) => {
-    setSelectedImageIds((prevIds) => {
-      if (prevIds.includes(id)) {
-        return prevIds.filter((prevId) => prevId !== id)
-      } else {
+  // 注意：这个函数只在图片库（ImageThumbnailList）中点击图片时被调用
+  // 点击画布上的图片不会调用这个函数，因为画布上的图片点击只触发 setSelectedImageId（画布选中状态），不会触发 handleImageSelect
+  const handleImageSelect = useCallback((id, event) => {
+    // 使用 ref 获取最新的画布图片IDs，避免闭包问题
+    const canvasImageIds = canvasImageIdsRef.current
+    const libraryImageIds = libraryImageIdsRef.current
+    
+    // ========== 步骤1：检查图片是否在图库中 ==========
+    if (!libraryImageIds.has(id)) {
+      // 图片不在图库中，忽略
+      return
+    }
+    
+    // ========== 步骤2：检查是否是取消选中操作 ==========
+    if (canvasImageIds.has(id)) {
+      // 图片已经在画布中，执行取消选中操作
+      lastLimitAlertTimeRef.current = 0
+      setSelectedImageIds((prevIds) => prevIds.filter((prevId) => prevId !== id))
+      return
+    }
+    
+    // ========== 步骤3：检查是否需要应用行列限制 ==========
+    const shouldCheckLimit = autoArrange && rows !== null && rows > 0 && columns > 0
+    
+    if (!shouldCheckLimit) {
+      // 未启用自动排列或未设置行列，直接允许添加
+      lastLimitAlertTimeRef.current = 0
+      setSelectedImageIds((prevIds) => {
+        // 再次检查避免重复添加
+        if (prevIds.includes(id)) return prevIds
         return [...prevIds, id]
-      }
-    })
-  }, [])
+      })
+      return
+    }
+    
+    // ========== 步骤4：应用行列限制检查 ==========
+    const maxImagesToDisplay = rows * columns
+    const currentSelectedCount = canvasImageIds.size
+    
+    // 如果画布还有空间，允许添加
+    if (currentSelectedCount < maxImagesToDisplay) {
+      lastLimitAlertTimeRef.current = 0
+      setSelectedImageIds((prevIds) => {
+        // 再次检查避免重复添加
+        if (prevIds.includes(id)) return prevIds
+        return [...prevIds, id]
+      })
+      return
+    }
+    
+    // 画布已满，阻止添加并弹窗提示
+    // 防重复弹窗：如果距离上次弹窗不到2秒，不重复弹窗
+    const now = Date.now()
+    const timeSinceLastAlert = now - lastLimitAlertTimeRef.current
+    
+    if (timeSinceLastAlert >= 2000) {
+      // 更新弹窗时间
+      lastLimitAlertTimeRef.current = now
+      
+      // 延迟弹窗，避免与画布选中事件冲突
+      setTimeout(() => {
+        const message = `当前行列设置（${rows}行 × ${columns}列）最多只能显示 ${maxImagesToDisplay} 张图片。请先取消选中一些图片后再添加新图片。`
+        alert(message)
+      }, 50)
+    }
+  }, [rows, columns, autoArrange])
 
   // 删除图片处理函数
   const handleDeleteImage = useCallback((id, event) => {
     if (event && event.stopPropagation) {
       event.stopPropagation()
     }
+    // 同时从选中列表中移除
+    setSelectedImageIds((prevIds) => prevIds.filter((selectedId) => selectedId !== id))
     setImages((prevImages) => prevImages.filter((img) => img.id !== id))
   }, [])
 
@@ -413,6 +500,101 @@ const ImageCollage = () => {
       handleDeleteImage(image.id, { stopPropagation: () => {} })
     }
   }, [images, handleDeleteImage])
+
+  // 使用 ref 跟踪上一次处理的图片URL，避免重复弹窗
+  const lastProcessedUrlsRef = useRef(new Set())
+  // 使用 ref 跟踪是否已经弹过窗，避免同一批图片重复弹窗
+  const hasShownAlertRef = useRef(false)
+  
+  // 当行列设置变化时，重置跟踪状态，允许新的弹窗
+  useEffect(() => {
+    lastProcessedUrlsRef.current = new Set()
+    hasShownAlertRef.current = false
+  }, [columns, rows])
+  
+  // 同步更新图库图片IDs缓存
+  useEffect(() => {
+    libraryImageIdsRef.current = new Set(images.map(img => img.id))
+    
+    // 同时清理 selectedImageIds 中不存在的图片 ID
+    const validImageIdsSet = libraryImageIdsRef.current
+    setSelectedImageIds((prevIds) => {
+      const validIds = prevIds.filter(id => validImageIdsSet.has(id))
+      // 如果数量有变化，说明有无效的 ID 被清理了
+      if (validIds.length !== prevIds.length) {
+        console.log(`清理了 ${prevIds.length - validIds.length} 个无效的图片 ID`)
+      }
+      // 同步更新缓存
+      canvasImageIdsRef.current = new Set(validIds)
+      return validIds
+    })
+  }, [images])
+  
+  // 当 selectedImageIds 变化时，同步更新画布图片IDs缓存
+  useEffect(() => {
+    canvasImageIdsRef.current = new Set(selectedImageIds)
+  }, [selectedImageIds])
+  
+  // 使用 ref 跟踪上一次弹窗的时间，避免在用户操作画布时频繁弹窗
+  const lastExceedLimitAlertTimeRef = useRef(0)
+  
+  // 处理图片超出行列限制的回调函数
+  const handleImagesExceedLimit = useCallback((imageUrls) => {
+    // 只有在启用了自动排列时，才处理超出限制的图片
+    // 如果未启用自动排列，用户可以自由拖动图片，不受限制
+    if (!autoArrange) {
+      return
+    }
+    
+    if (!imageUrls || imageUrls.length === 0) return
+    
+    // 将URL数组转换为Set，用于比较
+    const currentUrlsSet = new Set(imageUrls)
+    
+    // 检查是否与上一次处理的URL相同（避免重复弹窗）
+    const urlsEqual = currentUrlsSet.size === lastProcessedUrlsRef.current.size &&
+      [...currentUrlsSet].every(url => lastProcessedUrlsRef.current.has(url))
+    
+    // 根据URL找到对应的图片ID
+    const imageIdsToUnselect = imageUrls
+      .map(url => {
+        const image = images.find(img => img.url === url)
+        return image?.id
+      })
+      .filter(id => id !== undefined)
+    
+    if (imageIdsToUnselect.length === 0) return
+    
+    // 如果URL相同且已经弹过窗，只更新选中状态，不弹窗
+    if (urlsEqual && hasShownAlertRef.current) {
+      setSelectedImageIds((prevIds) => prevIds.filter(id => !imageIdsToUnselect.includes(id)))
+      return
+    }
+    
+    // 防抖：如果距离上次弹窗不到5秒，且URL相同，不弹窗（避免用户操作画布时频繁弹窗）
+    const now = Date.now()
+    const timeSinceLastAlert = now - lastExceedLimitAlertTimeRef.current
+    if (urlsEqual && timeSinceLastAlert < 5000) {
+      // 只更新选中状态，不弹窗
+      setSelectedImageIds((prevIds) => prevIds.filter(id => !imageIdsToUnselect.includes(id)))
+      return
+    }
+    
+    // 更新上一次处理的URL和弹窗状态
+    lastProcessedUrlsRef.current = currentUrlsSet
+    hasShownAlertRef.current = true
+    lastExceedLimitAlertTimeRef.current = now
+    
+    // 弹窗提示用户（只弹一次）
+    const count = imageIdsToUnselect.length
+    const message = `由于设置了行列限制（${rows}行 × ${columns}列），有 ${count} 张图片超出了限制，这些图片将被自动取消选中。`
+    
+    // 直接使用 alert，不需要 setTimeout
+    alert(message)
+    
+    // 从选中列表中移除这些图片
+    setSelectedImageIds((prevIds) => prevIds.filter(id => !imageIdsToUnselect.includes(id)))
+  }, [images, autoArrange, rows, columns])
 
   // 根据 selectedImageId 删除图片（用于移动端操作栏）
   // 注意：selectedImageId 实际上是图片的 URL，不是 ID
@@ -635,7 +817,7 @@ const ImageCollage = () => {
       "priceCurrency": "CNY"
     },
     "featureList": [
-      "免费在线图片拼贴",
+      "免费在线图片拼接",
       "拖拽移动图片",
       "缩放调整大小",
       "旋转角度",
@@ -684,6 +866,7 @@ const ImageCollage = () => {
             imageSpacing={imageSpacing}
             autoArrange={autoArrange}
             columns={columns}
+            rows={rows}
             backgroundColor={backgroundColor}
             backgroundImage={backgroundImage}
             backgroundImageScale={backgroundImageScale}
@@ -693,6 +876,7 @@ const ImageCollage = () => {
             onDeleteImage={handleDeleteImageByUrl}
             onImageUpload={handleImageUpload}
             fileInputRef={fileInputRef}
+            onImagesExceedLimit={handleImagesExceedLimit}
             exportResolution={exportResolution}
             onExportResolutionChange={setExportResolution}
             downloadMode={downloadMode}
@@ -783,6 +967,8 @@ const ImageCollage = () => {
                 onAutoArrangeChange={setAutoArrange}
                 columns={columns}
                 onColumnsChange={setColumns}
+                rows={rows}
+                onRowsChange={setRows}
                 exportResolution={exportResolution}
                 onExportResolutionChange={setExportResolution}
                 downloadMode={downloadMode}
@@ -805,11 +991,20 @@ const ImageCollage = () => {
         {/* 图片库 - 悬浮显示在画布下方，从画布左边界开始 */}
         {images.length > 0 && (
           <div 
-            className="absolute bottom-4 z-40 max-w-[calc(100vw-4rem)] pointer-events-none"
-            style={{ left: `${imageLibraryLeft}px` }}
+            className="absolute bottom-4 z-40 pointer-events-none"
+            style={{ 
+              left: `${imageLibraryLeft}px`,
+              // 限制宽度为画布宽度，9:16比例下可以适当放宽（最大不超过画布宽度的1.5倍）
+              width: aspectRatio === "9:16" 
+                ? `${Math.min(canvasWidth * 1.5, window.innerWidth - imageLibraryLeft * 2)}px`
+                : `${canvasWidth}px`,
+              maxWidth: aspectRatio === "9:16" 
+                ? `${Math.min(canvasWidth * 1.5, window.innerWidth - 64)}px`
+                : `${canvasWidth}px`,
+            }}
           >
-            <div className="bg-transparent overflow-hidden pointer-events-auto">
-              <div className="p-3">
+            <div className="bg-transparent overflow-x-auto overflow-y-hidden pointer-events-auto scrollbar-hide">
+              <div className="p-3" style={{ minWidth: 'fit-content' }}>
                 <ImageThumbnailList
                   images={images}
                   selectedImageIds={selectedImageIds}
@@ -838,6 +1033,7 @@ const ImageCollage = () => {
             imageSpacing={imageSpacing}
             autoArrange={autoArrange}
             columns={columns}
+            rows={rows}
             backgroundColor={backgroundColor}
             backgroundImage={backgroundImage}
             backgroundImageScale={backgroundImageScale}
@@ -847,6 +1043,7 @@ const ImageCollage = () => {
             onDeleteImage={handleDeleteImageByUrl}
             onImageUpload={handleImageUpload}
             fileInputRef={fileInputRef}
+            onImagesExceedLimit={handleImagesExceedLimit}
             exportResolution={exportResolution}
             onExportResolutionChange={setExportResolution}
             downloadMode={downloadMode}
@@ -928,6 +1125,8 @@ const ImageCollage = () => {
                 onAutoArrangeChange={setAutoArrange}
                 columns={columns}
                 onColumnsChange={setColumns}
+                rows={rows}
+                onRowsChange={setRows}
                 exportResolution={exportResolution}
                 onExportResolutionChange={setExportResolution}
                 downloadMode={downloadMode}
@@ -954,11 +1153,16 @@ const ImageCollage = () => {
         {/* 图片库 - 悬浮显示在画布下方，从画布左边界开始 */}
         {images.length > 0 && (
           <div 
-            className="absolute bottom-4 z-40 max-w-[calc(100vw-4rem)] pointer-events-none"
-            style={{ left: `${imageLibraryLeftMobile}px` }}
+            className="absolute bottom-4 z-40 pointer-events-none"
+            style={{ 
+              left: `${imageLibraryLeftMobile}px`,
+              // 限制宽度为画布宽度，超出屏幕时允许滚动
+              width: `${canvasWidth}px`,
+              maxWidth: `calc(100vw - ${imageLibraryLeftMobile + 16}px)`,
+            }}
           >
-            <div className="bg-transparent overflow-hidden pointer-events-auto">
-              <div className="p-2">
+            <div className="bg-transparent overflow-x-auto overflow-y-hidden pointer-events-auto scrollbar-hide">
+              <div className="p-2" style={{ minWidth: 'fit-content' }}>
                 <ImageThumbnailList
                   images={images}
                   selectedImageIds={selectedImageIds}

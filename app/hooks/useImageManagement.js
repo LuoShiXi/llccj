@@ -136,13 +136,25 @@ export function useImageManagement({
     // 找出需要添加的图片（在新列表中但不在画布上）
     const toAdd = newImageIds.filter(id => !currentImageIds.includes(id))
 
-    // 更新所有现有图片的 sortIndex
+    // 更新所有现有图片的 sortIndex 和 pieceData.imageIndex
+    // 这确保当图片顺序改变时，imageIndex 也会更新，从而触发正确的重新排列
     currentImageIds.forEach(imageId => {
       const piece = allPieces.find(p => p.imageId === imageId)
       if (piece) {
         const loadedImg = loadedImagesRef.current[imageId]
         if (loadedImg && loadedImg.fabricObject) {
+          // 更新 sortIndex（用于层级排序）
           loadedImg.fabricObject.set('sortIndex', piece.imageIndex)
+          
+          // 更新 pieceData.imageIndex（用于自动排列时的排序）
+          const pieceData = loadedImg.fabricObject.get('pieceData')
+          if (pieceData) {
+            loadedImg.fabricObject.set('pieceData', {
+              ...pieceData,
+              imageIndex: piece.imageIndex, // 更新为新的索引
+            })
+          }
+          
           // 确保对象可见
           if (loadedImg.fabricObject.visible === false) {
             loadedImg.fabricObject.set('visible', true)
@@ -187,8 +199,17 @@ export function useImageManagement({
       canvas.renderAll()
     }
 
-    // 如果没有新图片需要添加，直接返回
+    // 如果没有新图片需要添加，检查是否需要触发自动排列（顺序改变的情况）
     if (toAdd.length === 0) {
+      // 如果只是顺序改变了，且启用了自动排列，需要触发重新排列
+      // 因为 imageIndex 已经更新了，需要重新排列以反映新的顺序
+      if (arrangeImagesInGrid && isOnlyOrderChanged) {
+        setTimeout(() => {
+          if (!isCancelled && canvas) {
+            arrangeImagesInGrid(canvas, getCanvasSize, positionedPiecesRef, loadedImagesRef, null)
+          }
+        }, 150)
+      }
       return
     }
 
@@ -241,8 +262,9 @@ export function useImageManagement({
           }
         })
         
-        // 如果启用了自动排列，且是新添加的图片，则自动排列
-        if (arrangeImagesInGrid && toAdd.length > 0) {
+        // 如果启用了自动排列，无论图片列表如何变化（添加、删除、顺序变化），都重新排列
+        // 确保按照图片索引从小到大排列
+        if (arrangeImagesInGrid && (toAdd.length > 0 || toRemove.length > 0 || urlsChanged)) {
           // 延迟一下，确保所有图片都已正确渲染
           setTimeout(() => {
             if (!isCancelled && canvas) {

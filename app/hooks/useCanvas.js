@@ -243,11 +243,16 @@ export function useCanvas({
             const nearBottomEdge = obj.top + (obj.height * obj.scaleY) > canvasHeight - edgeThreshold
             const nearEdge = nearLeftEdge || nearTopEdge || nearRightEdge || nearBottomEdge
             
-            // 如果不接近边缘，才应用磁性吸附
-            if (!nearEdge) {
-              const snapResult = calculateMagneticSnap(canvas, obj)
+            // 计算磁性吸附
+            const snapResult = calculateMagneticSnap(canvas, obj)
 
-              if (snapResult) {
+            if (snapResult) {
+              // 检查吸附是否会导致图片向左或向上移动
+              const wouldMoveLeft = snapResult.left < obj.left
+              const wouldMoveUp = snapResult.top < obj.top
+              
+              // 如果会导致向左或向上移动，不应用吸附
+              if (!wouldMoveLeft && !wouldMoveUp) {
                 console.log('[useCanvas] Applying magnetic snap:', snapResult)
                 // 应用吸附位置
                 obj.set({
@@ -267,6 +272,12 @@ export function useCanvas({
             dragStateRef.current.isSnapped = false
           }
         }
+      }
+
+      // 强制更新坐标，防止控制点分离（特别是在负坐标时）
+      // 直接更新坐标，确保控制点正确显示
+      if (obj && obj.setCoords) {
+        obj.setCoords()
       }
 
       // 注意：Fabric.js 在 object:moving 时会自动渲染，不需要手动调用 renderAll()

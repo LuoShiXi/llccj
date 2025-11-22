@@ -164,7 +164,8 @@ export default function ImageLibrary({
                     if (e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.justDragged === 'true') {
                       return
                     }
-                    onImageSelect(img.id)
+                    e.stopPropagation() // 阻止事件冒泡，防止画布点击误触发
+                    onImageSelect(img.id, e)
                   }}
                 >
                   <img src={img.url || "/placeholder.svg"} alt={img.name} className="w-full h-full object-cover pointer-events-none select-none" draggable="false" />

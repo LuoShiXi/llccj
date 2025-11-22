@@ -21,7 +21,7 @@ export default function GlobalHeader() {
           </div>
           <div className="min-w-0">
             <h1 className="text-base font-bold text-orange-900 dark:text-orange-100 truncate">在线拼图工具</h1>
-            <p className="text-xs text-orange-700 dark:text-orange-300 truncate">上传图片，自由拼贴，导出高清作品</p>
+            <p className="text-xs text-orange-700 dark:text-orange-300 truncate">上传图片，自由拼接，导出高清作品</p>
           </div>
         </div>
       </div>

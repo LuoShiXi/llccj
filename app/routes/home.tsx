@@ -11,7 +11,8 @@ import {
   Magnet,
   Palette,
   Grid3x3,
-  Layers
+  Layers,
+  Maximize2
 } from "lucide-react";
 import { Button } from "~/components/ui/Button";
 import logo from '~/static/img/LOGO.png';
@@ -25,10 +26,10 @@ import ThemeToggle from "~/components/ThemeToggle";
 // SEO 配置常量
 const SITE_URL = "https://llccj.cn";
 const PAGE_URL = `${SITE_URL}/img_collage`;
-const TITLE = "产品介绍 - 在线拼图工具功能说明";
-const DESCRIPTION = "了解我们的免费在线图片拼贴工具的所有功能特性。支持上传多张图片进行自由拼贴，提供拖拽移动、缩放调整、旋转角度、双击裁剪等编辑功能，支持磁性吸附对齐、自定义背景颜色和背景图片，可导出高清作品。完全免费，无需注册，支持手机和电脑使用。";
+const TITLE = "产品介绍 - 在线拼图工具功能说明 - 长图拼接、九宫格拼图、图片在线裁剪";
+const DESCRIPTION = "了解我们的免费在线图片拼接工具和图片在线裁剪工具的所有功能特性。支持上传多张图片进行自由拼接，提供拖拽移动、缩放调整、旋转角度、双击图片在线裁剪等编辑功能，支持画布比例调整（不限制比例自由切换）、磁性吸附对齐、自定义背景颜色和背景图片、自由格子排列、自动排列、高分辨率导出等。完全免费，无需注册，支持手机和电脑使用。支持长图拼接、九宫格拼图、图片在线裁剪、在线图片裁剪、图片裁剪工具、在线拼接等功能。";
 // 关键词：确保在页面文本中出现，使用英文逗号分隔，包含2-3个字的关键词
-const KEYWORDS = "拼图工具介绍,图片拼贴功能,在线拼图说明,产品介绍,功能特性,拼图教程";
+const KEYWORDS = "拼图工具介绍,图片拼接功能,在线拼图说明,产品介绍,功能特性,拼图教程,长图拼接,九宫格,在线拼图,在线拼接,图片裁剪,在线图片裁剪,图片在线裁剪,图片裁剪工具,在线裁剪,裁剪图片,图片编辑裁剪,高分辨率,在线图片编辑,图片合成工具,拼图制作,图片排版,图片设计";
 const IMAGE_URL = `${SITE_URL}/static/img/LOGO.png`; // 建议替换为专门的分享图片（1200x630px）
 
 // Meta 标签配置 - 用于 SEO 和社交媒体分享
@@ -56,6 +57,12 @@ export function meta() {
     { name: "author", content: "IMeL" },
     { name: "robots", content: "index, follow" },
     { name: "language", content: "zh-CN" },
+    // 移动端优化
+    { name: "mobile-web-app-capable", content: "yes" },
+    { name: "apple-mobile-web-app-capable", content: "yes" },
+    // 结构化数据相关
+    { name: "application-name", content: "在线拼图工具" },
+    { name: "theme-color", content: "#3b82f6" },
   ];
 }
 
@@ -70,14 +77,26 @@ export function links() {
 const features = [
   {
     icon: Upload,
-    title: "上传图片",
-    desc: "支持同时上传多张图片（最多10张），支持JPG、PNG等常见格式。图片库中可预览、选择、删除和重新排序，轻松管理你的图片素材。",
-    alt: "上传图片功能"
+    title: "图片上传",
+    desc: "支持同时上传多张图片，支持JPG、PNG等常见格式。图片库中可预览、选择、删除和重新排序，轻松管理你的图片素材。",
+    alt: "图片上传功能"
+  },
+  {
+    icon: Maximize2,
+    title: "比例调整",
+    desc: "支持多种画布比例选择（1:1、16:9、9:16、4:3等），也可开启不限制比例模式，画布将铺满可见区域并支持滚动，自由切换适应不同需求。",
+    alt: "比例调整功能"
+  },
+  {
+    icon: Palette,
+    title: "背景设置",
+    desc: "支持自定义背景颜色，或上传背景图片。可调整背景图片的透明度和缩放比例，打造独特的拼接风格。",
+    alt: "背景设置功能"
   },
   {
     icon: Move,
     title: "拖拽移动",
-    desc: "自由拖拽图片到画布任意位置，实时预览拼贴效果。支持鼠标和触摸操作，移动端也能流畅使用。",
+    desc: "自由拖拽图片到画布任意位置，实时预览拼接效果。支持鼠标和触摸操作，移动端也能流畅使用。",
     alt: "拖拽移动功能"
   },
   {
@@ -89,53 +108,49 @@ const features = [
   {
     icon: RotateCw,
     title: "旋转角度",
-    desc: "轻松旋转图片到任意角度，支持360度自由旋转。通过旋转控制点或设置面板精确调整，打造完美的拼贴角度。",
+    desc: "轻松旋转图片到任意角度，支持360度自由旋转。通过旋转控制点或设置面板精确调整，打造完美的拼接角度。",
     alt: "旋转角度功能"
   },
   {
     icon: Scissors,
-    title: "裁剪图片",
+    title: "图片裁剪",
     desc: "双击图片即可进入裁剪模式，自由选择裁剪区域。支持自定义裁剪框大小和位置，精确裁剪出你需要的部分。",
-    alt: "裁剪图片功能"
+    alt: "图片裁剪功能"
   },
   {
     icon: Magnet,
     title: "磁性吸附",
-    desc: "智能对齐功能，拖拽图片时自动吸附到其他图片的边缘或中心。可自定义吸附距离，让拼贴更加整齐美观。",
+    desc: "智能对齐功能，拖拽图片时自动吸附到其他图片的边缘或中心。可自定义吸附距离，让拼接更加整齐美观。",
     alt: "磁性吸附功能"
   },
   {
-    icon: Palette,
-    title: "背景设置",
-    desc: "支持自定义背景颜色，或上传背景图片。可调整背景图片的透明度和缩放比例，打造独特的拼贴风格。",
-    alt: "背景设置功能"
-  },
-  {
     icon: Grid3x3,
-    title: "自动排列",
-    desc: "一键启用自动排列功能，按照网格布局自动排列所有图片。支持自定义列数（1-6列），快速生成整齐的拼贴效果。",
-    alt: "自动排列功能"
+    title: "自由排列",
+    desc: "支持自由拖拽排列图片，打造个性化拼接布局。也可一键启用自动排列功能，按照网格布局自动排列所有图片，支持自定义列数（1-6列），快速生成整齐的拼接效果。",
+    alt: "自由排列功能"
   },
   {
     icon: Layers,
     title: "图片间距",
-    desc: "可设置图片之间的间距（0-20像素），创建留白效果或紧密拼贴。间距功能与磁性吸附互斥，根据需要灵活选择。",
+    desc: "可设置图片之间的间距（0-20像素），创建留白效果或紧密拼接。间距功能与磁性吸附互斥，根据需要灵活选择。",
     alt: "图片间距功能"
   },
   {
     icon: Download,
-    title: "高清导出",
-    desc: "支持1x到8x多倍清晰度导出，最高可导出超高清作品。导出格式为PNG，保留透明背景，适合打印和分享。",
-    alt: "高清导出功能"
+    title: "下载选项",
+    desc: "支持1x到8x多倍清晰度导出，最高可导出超高清作品。可选择按画布尺寸或按内容区域导出，导出格式为PNG，保留透明背景，适合打印和分享。",
+    alt: "下载选项功能"
   },
 ];
 
 const tips = [
-  "上传图片后，在图片库中选中图片添加到画布进行拼贴",
+  "上传图片后，在图片库中选中图片添加到画布进行拼接",
+  "根据需求选择合适的画布比例（1:1、16:9、9:16、4:3等），或开启不限制比例模式自由调整",
   "拖拽图片调整位置，使用缩放和旋转功能调整图片大小和角度",
   "双击图片可以裁剪，使用磁性吸附功能让图片自动对齐",
   "调整背景颜色或上传背景图片，设置透明度和缩放打造独特效果",
-  "设置图片间距参数，启用自动排列功能可按照网格布局自动排列图片，支持自定义列数",
+  "可自由拖拽排列图片，或启用自动排列功能按照网格布局快速生成整齐的拼接效果",
+  "导出时选择合适的分辨率倍数和下载方式（按画布尺寸或按内容区域），获得最佳效果",
 ];
 
 export default function Home() {
@@ -159,6 +174,7 @@ export default function Home() {
         { iconColor: '#a78bfa', iconBg: 'rgba(167, 139, 250, 0.15)', textColor: theme.text.primary }, // 紫色
         { iconColor: '#60a5fa', iconBg: 'rgba(96, 165, 250, 0.15)', textColor: theme.text.primary }, // 蓝色
         { iconColor: '#22d3ee', iconBg: 'rgba(34, 211, 238, 0.15)', textColor: theme.text.primary }, // 青色
+        { iconColor: '#818cf8', iconBg: 'rgba(129, 140, 248, 0.15)', textColor: theme.text.primary }, // 靛蓝
       ];
     } else {
       // 亮色主题：暖色调图标
@@ -173,6 +189,7 @@ export default function Home() {
         { iconColor: '#f59e0b', iconBg: 'rgba(245, 158, 11, 0.15)', textColor: theme.text.primary }, // 琥珀
         { iconColor: '#fb7185', iconBg: 'rgba(251, 113, 133, 0.15)', textColor: theme.text.primary }, // 玫瑰
         { iconColor: '#f97316', iconBg: 'rgba(249, 115, 22, 0.15)', textColor: theme.text.primary }, // 橙色
+        { iconColor: '#f59e0b', iconBg: 'rgba(245, 158, 11, 0.15)', textColor: theme.text.primary }, // 琥珀
       ];
     }
   }, [themeMode, theme]);
@@ -293,7 +310,7 @@ export default function Home() {
                 </span>
               </h1>
               <p className="text-xl sm:text-2xl md:text-3xl max-w-3xl mx-auto leading-relaxed" style={{ color: theme.text.secondary }}>
-                专业图片拼贴工具，拖拽拼接，一键导出高清作品
+                专业图片拼接工具，拖拽拼接，一键导出高清作品
               </p>
               <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-5 text-sm sm:text-base" style={{ color: theme.text.tertiary }}>
                 <div className="flex items-center gap-2">

@@ -20,6 +20,8 @@ import MobileBottomSheet from "./MobileBottomSheet"
  * @param {Function} props.onAutoArrangeChange - 改变自动排列的回调
  * @param {number} props.columns - 自动排列时的列数
  * @param {Function} props.onColumnsChange - 改变列数的回调
+ * @param {number} props.rows - 自动排列时的行数（null 表示自动计算）
+ * @param {Function} props.onRowsChange - 改变行数的回调
  * @param {string} props.backgroundColor - 背景颜色值（RGB格式，如 "rgb(255,255,255)" 或 "transparent"）
  * @param {string} props.backgroundImage - 背景图片URL（固定比例填充画布）
  * @param {number} props.backgroundImageScale - 背景图片缩放比例（0.1-3.0）
@@ -49,6 +51,8 @@ export default function SettingsPanel({
   onAutoArrangeChange,
   columns = 3,
   onColumnsChange,
+  rows = null,
+  onRowsChange,
   backgroundColor = "rgb(248, 250, 252)",
   backgroundImage = null,
   backgroundImageScale = 1.0,
@@ -525,9 +529,63 @@ export default function SettingsPanel({
                   <span>1</span>
                   <span>6</span>
                 </div>
-                <p className="text-xs text-purple-700 dark:text-purple-300 mt-1">
-                  超出列数将自动换行
-                </p>
+                
+                {/* 行数设置 */}
+                <div className="space-y-1 mt-3 pt-3 border-t border-purple-200 dark:border-purple-700">
+                  <div className="flex items-center justify-between">
+                    <label htmlFor="rows" className="text-xs font-medium text-purple-900 dark:text-purple-100">
+                      行数
+                    </label>
+                    <span className="text-xs font-bold text-purple-600 dark:text-purple-400">
+                      {rows === null ? '自动' : rows}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <input
+                      id="rows"
+                      type="range"
+                      min="1"
+                      max="6"
+                      step="1"
+                      value={rows === null ? 1 : rows}
+                      onChange={(e) => {
+                        const newRows = Number(e.target.value)
+                        onRowsChange?.(newRows)
+                      }}
+                      className="flex-1 h-2 bg-purple-200 dark:bg-purple-800 rounded-lg appearance-none cursor-pointer accent-purple-500"
+                    />
+                    <button
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        onRowsChange?.(null)
+                      }}
+                      onTouchEnd={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        onRowsChange?.(null)
+                      }}
+                      className={`px-2 py-1 text-xs rounded transition-colors touch-manipulation ${
+                        rows === null
+                          ? 'bg-purple-500 dark:bg-purple-600 text-white'
+                          : 'bg-purple-100 dark:bg-purple-900 text-purple-700 dark:text-purple-300'
+                      }`}
+                      style={{
+                        position: 'relative',
+                        zIndex: 10,
+                      }}
+                    >
+                      自动
+                    </button>
+                  </div>
+                  <div className="flex justify-between text-xs text-purple-600 dark:text-purple-400">
+                    <span>1</span>
+                    <span>6</span>
+                  </div>
+                  <p className="text-xs text-purple-700 dark:text-purple-300 mt-1">
+                    {rows === null ? '根据图片数量和列数自动计算行数' : '固定行数，超出将自动换行'}
+                  </p>
+                </div>
               </div>
             )}
           </div>
@@ -1018,9 +1076,61 @@ export default function SettingsPanel({
                   <span>1</span>
                   <span>6</span>
                 </div>
-                <p className="text-xs text-purple-700 dark:text-purple-300 mt-1">
-                  超出列数将自动换行
-                </p>
+                
+                {/* 行数设置 */}
+                <div className="space-y-1.5 mt-3 pt-3 border-t border-purple-200 dark:border-purple-700">
+                  <div className="flex items-center justify-between">
+                    <label htmlFor="rowsDesktop" className="text-xs font-medium text-purple-900 dark:text-purple-100">行数</label>
+                    <span className="text-xs text-purple-700 dark:text-purple-300 font-medium">
+                      {rows === null ? '自动' : rows}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <input
+                      id="rowsDesktop"
+                      type="range"
+                      min="1"
+                      max="6"
+                      step="1"
+                      value={rows === null ? 1 : rows}
+                      onChange={(e) => {
+                        const newRows = Number(e.target.value)
+                        onRowsChange?.(newRows)
+                      }}
+                      className="flex-1 h-2 bg-purple-200 dark:bg-purple-800 rounded-lg appearance-none cursor-pointer accent-purple-500"
+                    />
+                    <button
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        onRowsChange?.(null)
+                      }}
+                      onTouchEnd={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        onRowsChange?.(null)
+                      }}
+                      className={`px-2 py-1 text-xs rounded transition-colors touch-manipulation ${
+                        rows === null
+                          ? 'bg-purple-500 dark:bg-purple-600 text-white'
+                          : 'bg-purple-100 dark:bg-purple-900 text-purple-700 dark:text-purple-300'
+                      }`}
+                      style={{
+                        position: 'relative',
+                        zIndex: 10,
+                      }}
+                    >
+                      自动
+                    </button>
+                  </div>
+                  <div className="flex justify-between text-xs text-purple-600 dark:text-purple-400">
+                    <span>1</span>
+                    <span>6</span>
+                  </div>
+                  <p className="text-xs text-purple-700 dark:text-purple-300 mt-1">
+                    {rows === null ? '根据图片数量和列数自动计算行数' : '固定行数，超出将自动换行'}
+                  </p>
+                </div>
               </div>
             )}
           </div>

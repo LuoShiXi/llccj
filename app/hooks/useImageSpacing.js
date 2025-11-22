@@ -5,13 +5,16 @@ import { useRef, useEffect } from "react"
  * @param {number} imageSpacing - 图片间距（0-20）
  * @param {boolean} autoArrange - 是否启用自动排列，默认为 false
  * @param {number} columns - 自动排列时的列数，默认为 3
+ * @param {number} rows - 自动排列时的行数，默认为 null（自动计算）
+ * @param {Function} onImagesExceedLimit - 当图片超出行列限制时的回调函数 (imageUrls: string[])
  * @returns {Object} { imageSpacingRef, applySpacingConstraint, arrangeImagesInGrid }
  */
-export function useImageSpacing(imageSpacing = 0, autoArrange = false, columns = 3) {
+export function useImageSpacing(imageSpacing = 0, autoArrange = false, columns = 3, rows = null, onImagesExceedLimit = null) {
   // 用 ref 存储图片间距参数
   const imageSpacingRef = useRef(imageSpacing)
   const autoArrangeRef = useRef(autoArrange)
   const columnsRef = useRef(columns)
+  const rowsRef = useRef(rows)
 
   // 监听参数变化，更新 ref
   useEffect(() => {
@@ -25,6 +28,10 @@ export function useImageSpacing(imageSpacing = 0, autoArrange = false, columns =
   useEffect(() => {
     columnsRef.current = columns
   }, [columns])
+
+  useEffect(() => {
+    rowsRef.current = rows
+  }, [rows])
 
   /**
    * 应用图片间距约束
@@ -265,6 +272,7 @@ export function useImageSpacing(imageSpacing = 0, autoArrange = false, columns =
    * @param {Function} getCanvasSize - 获取画布尺寸的函数
    * @param {Object} positionedPiecesRef - 已定位图片的位置信息引用（可选）
    * @param {Object} loadedImagesRef - 已加载图片的引用（可选）
+   * @param {Function} updateCanvasSizeCallback - 更新画布尺寸的回调函数（可选）
    * @returns {void}
    */
   const arrangeImagesInGrid = (canvas, getCanvasSize, positionedPiecesRef, loadedImagesRef, updateCanvasSizeCallback) => {
@@ -293,10 +301,10 @@ export function useImageSpacing(imageSpacing = 0, autoArrange = false, columns =
     const canvasWidth = canvas.width || canvas.getWidth()
     const canvasHeight = canvas.height || canvas.getHeight()
 
-    // 计算每行的数量（列数）
+    // 计算每行的数量（列数）和行数
     const numCols = Math.max(1, cols)
-    const numRows = Math.ceil(objects.length / numCols)
-
+    const specifiedRows = rowsRef.current
+    
     // 先获取所有图片的实际尺寸，用于计算布局
     const imageSizes = objects.map(obj => {
       obj.setCoords()
@@ -307,26 +315,55 @@ export function useImageSpacing(imageSpacing = 0, autoArrange = false, columns =
       }
     })
 
-    // 计算每列的最大宽度和每行的最大高度（用于计算总布局尺寸）
-    const columnWidths = []
-    const rowHeights = []
+    // 计算实际需要的行数（根据图片数量和列数）
+    // 如果指定了行数，使用指定的行数；否则根据列数和图片数量自动计算
+    const actualRowsNeeded = Math.ceil(objects.length / numCols)
+    const numRows = specifiedRows !== null && specifiedRows > 0 
+      ? Math.max(1, specifiedRows)
+      : actualRowsNeeded
     
+    // 如果同时指定了行数和列数，只排列前 numRows * numCols 张图片
+    // 超出部分的图片需要隐藏
+    const maxImagesToArrange = specifiedRows !== null && specifiedRows > 0 
+      ? numRows * numCols 
+      : objects.length
+    
+    // 计算实际排列时需要的行数
+    const totalRows = specifiedRows !== null && specifiedRows > 0
+      ? numRows  // 如果指定了行数，使用指定的行数
+      : actualRowsNeeded  // 否则根据图片数量计算
+    
+    // 需要排列的图片（前 maxImagesToArrange 张）
+    const imagesToArrange = objects.slice(0, maxImagesToArrange)
+    // 需要隐藏的图片（超出部分，按索引从大到小排序）
+    const imagesToHide = objects.slice(maxImagesToArrange)
+      .sort((a, b) => {
+        const indexA = a.get("pieceData")?.imageIndex ?? 0
+        const indexB = b.get("pieceData")?.imageIndex ?? 0
+        return indexB - indexA  // 从大到小排序
+      })
+
+    // 计算每列的最大宽度（基于需要排列的图片）
+    // imagesToArrange 是 objects.slice(0, maxImagesToArrange)，所以索引对应
+    const columnWidths = []
     for (let col = 0; col < numCols; col++) {
       let maxWidth = 0
-      for (let row = 0; row < numRows; row++) {
+      for (let row = 0; row < totalRows; row++) {
         const index = row * numCols + col
-        if (index < imageSizes.length) {
+        if (index < imagesToArrange.length && index < imageSizes.length) {
           maxWidth = Math.max(maxWidth, imageSizes[index].width)
         }
       }
       columnWidths.push(maxWidth)
     }
     
-    for (let row = 0; row < numRows; row++) {
+    // 计算每行的最大高度（基于需要排列的图片）
+    const rowHeights = []
+    for (let row = 0; row < totalRows; row++) {
       let maxHeight = 0
       for (let col = 0; col < numCols; col++) {
         const index = row * numCols + col
-        if (index < imageSizes.length) {
+        if (index < imagesToArrange.length && index < imageSizes.length) {
           maxHeight = Math.max(maxHeight, imageSizes[index].height)
         }
       }
@@ -336,7 +373,7 @@ export function useImageSpacing(imageSpacing = 0, autoArrange = false, columns =
     // 计算网格布局的总宽度和总高度
     // 使用完整列数计算总宽度，确保整个网格完全居中
     const totalGridWidth = columnWidths.reduce((sum, w) => sum + w, 0) + (numCols - 1) * spacing
-    const totalGridHeight = rowHeights.reduce((sum, h) => sum + h, 0) + (numRows - 1) * spacing
+    const totalGridHeight = rowHeights.reduce((sum, h) => sum + h, 0) + (totalRows - 1) * spacing
 
     // 计算起始位置（居中显示）
     // 确保图片整体在画布中上下左右都居中
@@ -349,47 +386,70 @@ export function useImageSpacing(imageSpacing = 0, autoArrange = false, columns =
       columnStartX[col] = columnStartX[col - 1] + columnWidths[col - 1] + spacing
     }
 
-    // 计算每行的起始Y位置
+    // 计算每行的起始Y位置（包括所有需要的行）
     const rowStartY = [startY]
-    for (let row = 1; row < numRows; row++) {
+    for (let row = 1; row < totalRows; row++) {
       rowStartY[row] = rowStartY[row - 1] + rowHeights[row - 1] + spacing
     }
 
-    // 为每个图片计算位置
-    objects.forEach((obj, index) => {
-      const row = Math.floor(index / numCols)
-      const col = index % numCols
+    // 如果有多余图片需要隐藏，先收集这些图片的URL，然后通知父组件
+    // 注意：只在自动排列时调用回调，避免用户手动操作画布时触发弹窗
+    if (imagesToHide.length > 0 && onImagesExceedLimit && autoArrangeRef.current) {
+      const imageUrlsToUnselect = imagesToHide.map(obj => {
+        const pieceData = obj.get("pieceData")
+        return pieceData?.imageId || null
+      }).filter(url => url !== null)
+      
+      // 调用回调函数，通知父组件需要取消选中的图片
+      if (imageUrlsToUnselect.length > 0) {
+        // 使用 setTimeout 延迟调用，避免在用户操作画布时立即弹窗
+        setTimeout(() => {
+          onImagesExceedLimit(imageUrlsToUnselect)
+        }, 100)
+      }
+    }
+
+    // 隐藏超出部分的图片（按索引从大到小）
+    imagesToHide.forEach((obj) => {
+      obj.set('visible', false)
+      obj.setCoords()
+    })
+
+    // 为需要排列的图片计算位置
+    imagesToArrange.forEach((obj, arrangeIndex) => {
+      // 按照行列坐标排列：row = Math.floor(arrangeIndex / numCols), col = arrangeIndex % numCols
+      const row = Math.floor(arrangeIndex / numCols)
+      const col = arrangeIndex % numCols
+
+      // 确保图片可见
+      obj.set('visible', true)
 
       // 获取图片的实际显示尺寸
-      const actualWidth = imageSizes[index].width
-      const actualHeight = imageSizes[index].height
+      // arrangeIndex 对应 imagesToArrange 中的索引，也对应 imageSizes 中的索引
+      const actualWidth = arrangeIndex < imageSizes.length 
+        ? imageSizes[arrangeIndex].width 
+        : obj.getBoundingRect().width
+      const actualHeight = arrangeIndex < imageSizes.length 
+        ? imageSizes[arrangeIndex].height 
+        : obj.getBoundingRect().height
 
       // 检查是否是最后一行，且最后一行图片数量不足
-      const isLastRow = row === numRows - 1
-      const lastRowItemCount = objects.length % numCols
+      const isLastRow = row === totalRows - 1
+      const lastRowItemCount = imagesToArrange.length % numCols
       const isIncompleteLastRow = isLastRow && lastRowItemCount > 0 && lastRowItemCount < numCols
 
       let cellLeft, cellTop, cellWidth, cellHeight
 
       if (isIncompleteLastRow) {
-        // 最后一行图片数量不足时，让这行在完整列数中居中
-        // 计算最后一行实际使用的总宽度
-        let lastRowWidth = 0
-        for (let c = 0; c < lastRowItemCount; c++) {
-          lastRowWidth += columnWidths[c]
-        }
-        lastRowWidth += (lastRowItemCount - 1) * spacing
-        
-        // 计算最后一行在完整网格中的居中起始位置
-        const lastRowStartX = startX + (totalGridWidth - lastRowWidth) / 2
-        
-        // 计算该列在最后一行中的位置
+        // 最后一行图片数量不足时，从左向右依次排列（不居中）
+        // 计算该列在最后一行中的位置（从左侧开始）
         let colOffsetX = 0
         for (let c = 0; c < col; c++) {
           colOffsetX += columnWidths[c] + spacing
         }
         
-        cellLeft = lastRowStartX + colOffsetX
+        // 直接从左侧开始排列，不居中
+        cellLeft = startX + colOffsetX
         cellTop = rowStartY[row]
         cellWidth = columnWidths[col]
         cellHeight = rowHeights[row]
@@ -445,9 +505,9 @@ export function useImageSpacing(imageSpacing = 0, autoArrange = false, columns =
       }
     })
 
-    // 计算所有图片的实际边界框，确保整体居中
+    // 计算所有可见图片的实际边界框，确保整体居中
     let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity
-    objects.forEach((obj) => {
+    imagesToArrange.forEach((obj) => {
       obj.setCoords()
       const bounds = obj.getBoundingRect()
       minX = Math.min(minX, bounds.left)
