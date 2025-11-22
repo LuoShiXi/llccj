@@ -329,6 +329,57 @@ const ImageCollage = () => {
     console.log('ImageCollage: images 状态更新，当前数量:', images.length, images)
   }, [images])
 
+  // 使用 ref 跟踪上一次的图片数量，用于检测新上传的图片
+  const prevImagesCountRef = useRef(0)
+  const lastUploadedImageIdsRef = useRef(new Set())
+  const isInitializedRef = useRef(false)
+
+  // 监听 images 变化，自动选中新上传的图片
+  useEffect(() => {
+    const currentCount = images.length
+    const prevCount = prevImagesCountRef.current
+    
+    // 初始化：记录当前所有图片的ID
+    if (!isInitializedRef.current) {
+      images.forEach(img => lastUploadedImageIdsRef.current.add(img.id))
+      prevImagesCountRef.current = currentCount
+      isInitializedRef.current = true
+      return
+    }
+    
+    // 如果图片数量增加了，说明有新图片上传
+    if (currentCount > prevCount) {
+      // 找出新上传的图片ID（不在上一次记录的ID集合中）
+      const newImageIds = images
+        .filter(img => !lastUploadedImageIdsRef.current.has(img.id))
+        .map(img => img.id)
+      
+      if (newImageIds.length > 0) {
+        // 更新记录的ID集合
+        newImageIds.forEach(id => lastUploadedImageIdsRef.current.add(id))
+        
+        // 自动选中新上传的图片
+        setSelectedImageIds((prevIds) => {
+          const existingIdsSet = new Set(prevIds)
+          const uniqueNewIds = newImageIds.filter(id => !existingIdsSet.has(id))
+          if (uniqueNewIds.length > 0) {
+            return [...prevIds, ...uniqueNewIds]
+          }
+          return prevIds
+        })
+      }
+    }
+    
+    // 更新记录的图片数量
+    prevImagesCountRef.current = currentCount
+    
+    // 同步更新记录的ID集合（删除已不存在的图片ID）
+    const currentImageIds = new Set(images.map(img => img.id))
+    lastUploadedImageIdsRef.current = new Set(
+      Array.from(lastUploadedImageIdsRef.current).filter(id => currentImageIds.has(id))
+    )
+  }, [images])
+
   // 上传图片处理函数
   const handleImageUpload = useCallback((event) => {
     const files = event.target?.files
@@ -389,16 +440,8 @@ const ImageCollage = () => {
         }
       }, 0)
       
-      // 自动选中新上传的图片，直接显示到画布上
-      const newImageIds = newImages.map(img => img.id)
-      setSelectedImageIds((prevIds) => {
-        // 过滤掉已经存在的图片ID，避免重复添加
-        const existingIdsSet = new Set(prevIds)
-        const uniqueNewIds = newImageIds.filter(id => !existingIdsSet.has(id))
-        return [...prevIds, ...uniqueNewIds]
-      })
-      
       // 返回更新后的图片数组
+      // 注意：不再在这里调用 setSelectedImageIds，改为在 useEffect 中处理
       return [...prevImages, ...newImages]
     })
     
