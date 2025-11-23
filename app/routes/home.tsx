@@ -12,7 +12,8 @@ import {
   Palette,
   Grid3x3,
   Layers,
-  Maximize2
+  Maximize2,
+  Mail
 } from "lucide-react";
 import { Button } from "~/components/ui/Button";
 import logo from '~/static/img/LOGO.png';
@@ -27,9 +28,9 @@ import ThemeToggle from "~/components/ThemeToggle";
 const SITE_URL = "https://llccj.cn";
 const PAGE_URL = `${SITE_URL}/img_collage`;
 const TITLE = "产品介绍 - 在线拼图工具功能说明 - 长图拼接、九宫格拼图、图片在线裁剪";
-const DESCRIPTION = "了解我们的免费在线图片拼接工具和图片在线裁剪工具的所有功能特性。支持上传多张图片进行自由拼接，提供拖拽移动、缩放调整、旋转角度、双击图片在线裁剪等编辑功能，支持画布比例调整（不限制比例自由切换）、磁性吸附对齐、自定义背景颜色和背景图片、自由格子排列、自动排列、高分辨率导出等。完全免费，无需注册，支持手机和电脑使用。支持长图拼接、九宫格拼图、图片在线裁剪、在线图片裁剪、图片裁剪工具、在线拼接等功能。";
+const DESCRIPTION = "了解我们的免费在线图片拼接工具和图片在线裁剪工具的所有功能特性。支持上传多张图片进行自由拼接，提供拖拽移动、缩放调整、旋转角度、双击图片在线裁剪等编辑功能，支持画布比例调整（不限制比例自由切换）、磁性吸附对齐、自定义背景颜色和背景图片、自由格子排列、自动排列、高分辨率导出等。完全免费，无需注册，支持手机和电脑使用。支持长图拼接、拼长图、九宫格拼图、图片合成、图片在线裁剪、在线图片裁剪、图片裁剪工具、在线拼接等功能。";
 // 关键词：确保在页面文本中出现，使用英文逗号分隔，包含2-3个字的关键词
-const KEYWORDS = "拼图工具介绍,图片拼接功能,在线拼图说明,产品介绍,功能特性,拼图教程,长图拼接,九宫格,在线拼图,在线拼接,图片裁剪,在线图片裁剪,图片在线裁剪,图片裁剪工具,在线裁剪,裁剪图片,图片编辑裁剪,高分辨率,在线图片编辑,图片合成工具,拼图制作,图片排版,图片设计";
+const KEYWORDS = "拼图工具介绍,图片拼接功能,在线拼图说明,产品介绍,功能特性,拼图教程,长图拼接,拼长图,九宫格,在线拼图,在线拼接,图片裁剪,在线图片裁剪,图片在线裁剪,图片裁剪工具,在线裁剪,裁剪图片,图片编辑裁剪,高分辨率,在线图片编辑,图片合成,图片合成工具,拼图制作,图片排版,图片设计";
 const IMAGE_URL = `${SITE_URL}/static/img/LOGO.png`; // 建议替换为专门的分享图片（1200x630px）
 
 // Meta 标签配置 - 用于 SEO 和社交媒体分享
@@ -471,6 +472,23 @@ export default function Home() {
             <p className="text-base sm:text-lg leading-relaxed max-w-xl mx-auto px-4" style={{ color: theme.text.secondary }}>
               一个热爱创意设计的开发者，致力于打造简单易用的在线工具，让每个人都能轻松表达自己的创意。
             </p>
+            <div className="space-y-2">
+              <p className="text-base sm:text-lg font-semibold" style={{ color: theme.text.primary }}>联系我</p>
+              <a
+                href="mailto:95xiluo@gmail.com"
+                className="text-base sm:text-lg transition-all hover:underline inline-flex items-center gap-2"
+                style={{ color: theme.gradient.from }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.color = theme.gradient.to;
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.color = theme.gradient.from;
+                }}
+              >
+                <Mail size={18} className="sm:w-5 sm:h-5" />
+                95xiluo@gmail.com
+              </a>
+            </div>
           </div>
         </section>
 
