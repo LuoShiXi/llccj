@@ -215,7 +215,7 @@ export default function LVideo() {
   }
 
   return (
-    <section className="p-3">
+    <main className="p-3">
       <div className="mb-2">添加素材：</div>
       <div className="flex flex-wrap gap-2 mb-4">
         <button className="btn-primary" disabled onClick={handleAddCamera}>
@@ -258,6 +258,6 @@ export default function LVideo() {
         className="relative aspect-video overflow-hidden"
       >
       </div>
-    </section>
+    </main>
   )
 }

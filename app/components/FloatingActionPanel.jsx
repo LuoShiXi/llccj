@@ -32,11 +32,14 @@ export default function FloatingActionPanel({
       <div className="flex flex-col gap-2">
         {/* 上传按钮 - 始终显示 */}
         {onImageUpload && fileInputRef && (
-          <label className={`w-12 h-12 flex items-center justify-center transition-all duration-200 active:scale-95 rounded-full ${
-            isMaxReached
-              ? 'text-gray-400 dark:text-gray-500 cursor-not-allowed opacity-50'
-              : 'text-blue-500 dark:text-blue-400 hover:text-blue-600 dark:hover:text-blue-300 active:text-blue-700 dark:active:text-blue-200 cursor-pointer'
-          }`}>
+          <label 
+            className={`w-12 h-12 flex items-center justify-center transition-all duration-200 active:scale-95 rounded-full ${
+              isMaxReached
+                ? 'text-gray-400 dark:text-gray-500 cursor-not-allowed opacity-50'
+                : 'text-blue-500 dark:text-blue-400 hover:text-blue-600 dark:hover:text-blue-300 active:text-blue-700 dark:active:text-blue-200 cursor-pointer'
+            }`}
+            aria-label="上传图片"
+          >
             <input
               type="file"
               accept="image/*"
@@ -66,7 +69,7 @@ export default function FloatingActionPanel({
               }
             }}
             className="w-12 h-12 flex items-center justify-center text-red-500 dark:text-red-400 hover:text-red-600 dark:hover:text-red-300 active:text-red-700 dark:active:text-red-200 transition-all duration-200 active:scale-95 rounded-full"
-            title="删除"
+            aria-label="删除选中的图片"
           >
             <div className="w-12 h-12 rounded-full bg-red-50/80 dark:bg-red-900/50 flex items-center justify-center transition-all duration-200 hover:bg-red-100/80 dark:hover:bg-red-800/50 active:scale-90 backdrop-blur-sm">
               <Trash2 size={20} strokeWidth={2} />

@@ -113,6 +113,7 @@ export default function FloatingToolbar({
                   ? 'bg-blue-500/90 text-white'
                   : 'text-blue-600 dark:text-blue-400'
               }`}
+              aria-label="设置画布比例"
             >
               <Maximize2 size={22} strokeWidth={2.5} className={expandedCategory === 'ratio' ? 'text-white' : 'text-indigo-400 dark:text-indigo-300'} />
             </button>
@@ -156,6 +157,8 @@ export default function FloatingToolbar({
                         position: 'relative',
                         zIndex: 10,
                       }}
+                      aria-label={unrestrictedRatio ? "关闭不限制比例模式" : "开启不限制比例模式"}
+                      aria-pressed={unrestrictedRatio}
                     >
                       <span
                         className={`inline-block h-3.5 w-3.5 lg:h-4 lg:w-4 transform rounded-full bg-white transition-transform shadow-sm ${
@@ -209,6 +212,7 @@ export default function FloatingToolbar({
                 ? 'bg-amber-500/90 text-white'
                 : 'text-amber-600 dark:text-amber-400'
             }`}
+            aria-label="设置背景颜色和图片"
           >
             <Palette size={22} strokeWidth={2.5} className={expandedCategory === 'background' ? 'text-white' : 'text-amber-500 dark:text-amber-400'} />
           </button>
@@ -257,6 +261,7 @@ export default function FloatingToolbar({
                       onClick={() => onBackgroundColorChange(backgroundColor === "transparent" ? "rgb(248, 250, 252)" : "transparent")}
                       disabled={!!backgroundImage}
                       className="px-3 py-2 text-xs bg-amber-50 dark:bg-amber-900/30 border border-amber-300 dark:border-amber-500/50 rounded-lg hover:bg-amber-100 dark:hover:bg-amber-900/50 text-orange-800 dark:text-orange-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                      aria-label={backgroundColor === "transparent" ? "恢复背景颜色" : "设置背景为透明"}
                     >
                       {backgroundColor === "transparent" ? "恢复" : "透明"}
                     </button>
@@ -278,6 +283,7 @@ export default function FloatingToolbar({
                             }
                           }}
                           className="absolute top-2 right-2 w-6 h-6 bg-red-500 hover:bg-red-600 rounded-full flex items-center justify-center text-white shadow-lg"
+                          aria-label="删除背景图片"
                         >
                           <X size={14} />
                         </button>
@@ -335,6 +341,7 @@ export default function FloatingToolbar({
                       <button
                         onClick={() => fileInputRef.current?.click()}
                         className="w-full py-2 px-3 bg-amber-50 dark:bg-amber-900/30 hover:bg-amber-100 dark:hover:bg-amber-900/50 text-orange-800 dark:text-orange-200 rounded-lg transition-colors flex items-center justify-center gap-2 text-xs font-medium"
+                        aria-label="上传背景图片"
                       >
                         <ImageIcon size={16} />
                         上传背景图片
@@ -375,6 +382,8 @@ export default function FloatingToolbar({
                     className={`relative w-11 h-6 rounded-full transition-colors ${
                       magneticSnapEnabled && imageSpacing === 0 ? 'bg-emerald-500' : 'bg-orange-200 dark:bg-orange-800/50'
                     } ${imageSpacing > 0 ? 'opacity-50 cursor-not-allowed' : ''}`}
+                    aria-label={magneticSnapEnabled && imageSpacing === 0 ? "关闭磁性吸附" : "开启磁性吸附"}
+                    aria-pressed={magneticSnapEnabled && imageSpacing === 0}
                   >
                     <div className={`absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow-md transition-transform ${
                       magneticSnapEnabled && imageSpacing === 0 ? 'translate-x-5' : 'translate-x-0'
@@ -415,6 +424,7 @@ export default function FloatingToolbar({
                 ? 'bg-rose-500/90 text-white'
                 : 'text-rose-600 dark:text-rose-400'
             }`}
+            aria-label="设置图片间距和自动排列"
           >
             <Grid3x3 size={22} strokeWidth={2.5} className={expandedCategory === 'spacing' ? 'text-white' : 'text-rose-500 dark:text-rose-400'} />
           </button>
@@ -456,6 +466,8 @@ export default function FloatingToolbar({
                     className={`relative w-11 h-6 rounded-full transition-colors ${
                       autoArrange ? 'bg-rose-500' : 'bg-orange-200 dark:bg-orange-800/50'
                     }`}
+                    aria-label={autoArrange ? "关闭自动排列" : "开启自动排列"}
+                    aria-pressed={autoArrange}
                   >
                     <div className={`absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow-md transition-transform ${
                       autoArrange ? 'translate-x-5' : 'translate-x-0'
@@ -507,6 +519,8 @@ export default function FloatingToolbar({
                               ? 'bg-rose-500 dark:bg-rose-600 text-white'
                               : 'bg-rose-100 dark:bg-rose-900 text-orange-700 dark:text-orange-300'
                           }`}
+                          aria-label="自动计算行数"
+                          aria-pressed={rows === null}
                         >
                           自动
                         </button>
@@ -530,6 +544,7 @@ export default function FloatingToolbar({
               toggleCategory('download')
             }}
             className="w-12 h-12 rounded-full flex items-center justify-center transition-all"
+            aria-label="下载设置和导出图片"
           >
             <Download size={22} strokeWidth={2.5} className="text-orange-500 dark:text-orange-400" />
           </button>
@@ -551,6 +566,8 @@ export default function FloatingToolbar({
                           ? 'bg-orange-500 text-white font-medium'
                           : 'bg-orange-50 dark:bg-orange-900/30 text-orange-800 dark:text-orange-200 hover:bg-orange-100 dark:hover:bg-orange-900/50'
                       }`}
+                      aria-label="按画布尺寸下载"
+                      aria-pressed={downloadMode === 'canvas'}
                     >
                       画布尺寸
                     </button>
@@ -564,6 +581,8 @@ export default function FloatingToolbar({
                           ? 'bg-orange-500 text-white font-medium'
                           : 'bg-orange-50 dark:bg-orange-900/30 text-orange-800 dark:text-orange-200 hover:bg-orange-100 dark:hover:bg-orange-900/50'
                       }`}
+                      aria-label="按内容区域下载"
+                      aria-pressed={downloadMode === 'content'}
                     >
                       内容区域
                     </button>
@@ -597,11 +616,14 @@ export default function FloatingToolbar({
         
         {/* 上传按钮 - 始终显示 */}
         {onImageUpload && imageUploadFileInputRef && (
-          <label className={`flex flex-col items-center gap-0 transition-all duration-200 active:scale-95 ${
-            currentImageCount >= maxImages
-              ? 'cursor-not-allowed opacity-50'
-              : 'cursor-pointer'
-          }`}>
+          <label 
+            className={`flex flex-col items-center gap-0 transition-all duration-200 active:scale-95 ${
+              currentImageCount >= maxImages
+                ? 'cursor-not-allowed opacity-50'
+                : 'cursor-pointer'
+            }`}
+            aria-label="上传图片"
+          >
             <input
               type="file"
               accept="image/*"

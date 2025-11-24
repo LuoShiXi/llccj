@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react"
-import * as fabric from "fabric"
+import { loadFabric } from "../utils/fabricLoader"
 
 // 拖动速度阈值，超过此速度不进行吸附
 const VELOCITY_THRESHOLD = 150
@@ -30,9 +30,9 @@ export function useCanvas({
   getCanvasSize,
   backgroundColor,
   previewMode,
-  calculateScale,
-  setScale,
-  setSelectedImageId,
+    calculateScale,
+    setScale: _setScale,
+    setSelectedImageId,
   positionedPiecesRef,
   loadedImagesRef,
   magneticSnapParamsRef,
@@ -68,41 +68,69 @@ export function useCanvas({
       return
     }
 
-    // 获取当前画布尺寸并创建画布
-    const canvasSize = getCanvasSize()
+    // 动态加载 fabric.js（按需加载）
+    loadFabric()
+      .then((fabric) => {
+        // 再次检查 canvasRef 是否仍然有效（可能在异步加载期间被卸载）
+        if (!canvasRef.current) {
+          console.warn('[useCanvas] Canvas ref is no longer valid after fabric loaded')
+          return
+        }
 
-    // 确定背景颜色
-    let bgColor = backgroundColor
-    if (bgColor === "transparent") {
-      bgColor = null // fabric.js 中 null 表示透明
-    } else if (!bgColor) {
-      bgColor = "#f8fafc"
-    }
+        // 再次检查画布是否已经存在（可能在异步加载期间被初始化）
+        if (fabricCanvasRef.current && fabricCanvasRef.current.lowerCanvasEl) {
+          console.log('[useCanvas] Canvas already initialized, skipping')
+          return
+        }
 
-    const canvas = new fabric.Canvas(canvasRef.current, {
-      width: canvasSize.width,
-      height: canvasSize.height,
-      backgroundColor: bgColor,
-      selection: !previewMode,
-      // 优化渲染设置
-      renderOnAddRemove: true,
-      preserveObjectStacking: true,
-      // 提高图像渲染质量
-      enableRetinaScaling: true,
-      // 保持图像完整性
-      clipToCanvas: false,
-      // 提高渲染质量的关键设置
-      statefulCache: false,
-      // 确保高质量文本渲染
-      textAlign: "left",
-      textBaseline: "top",
-      // 提高性能同时保持质量
-      fireRightClick: true,
-      stopContextMenu: false,
-      // 移动端触摸事件支持
-      allowTouchScrolling: false,
-      enablePointerEvents: true,
-    })
+        // 检查 canvas DOM 元素是否已经被 fabric 初始化（通过检查是否有 fabric 实例）
+        if (canvasRef.current.__canvas) {
+          console.warn('[useCanvas] Canvas element already has a fabric instance, disposing old one')
+          try {
+            const oldCanvas = canvasRef.current.__canvas
+            if (oldCanvas && oldCanvas.dispose) {
+              oldCanvas.dispose()
+            }
+          } catch (error) {
+            console.warn('[useCanvas] Error disposing old canvas:', error)
+          }
+        }
+
+        // 获取当前画布尺寸并创建画布
+        const canvasSize = getCanvasSize()
+
+        // 确定背景颜色
+        let bgColor = backgroundColor
+        if (bgColor === "transparent") {
+          bgColor = null // fabric.js 中 null 表示透明
+        } else if (!bgColor) {
+          bgColor = "#f8fafc"
+        }
+
+        const canvas = new fabric.Canvas(canvasRef.current, {
+          width: canvasSize.width,
+          height: canvasSize.height,
+          backgroundColor: bgColor,
+          selection: !previewMode,
+          // 优化渲染设置
+          renderOnAddRemove: true,
+          preserveObjectStacking: true,
+          // 提高图像渲染质量
+          enableRetinaScaling: true,
+          // 保持图像完整性
+          clipToCanvas: false,
+          // 提高渲染质量的关键设置
+          statefulCache: false,
+          // 确保高质量文本渲染
+          textAlign: "left",
+          textBaseline: "top",
+          // 提高性能同时保持质量
+          fireRightClick: true,
+          stopContextMenu: false,
+          // 移动端触摸事件支持
+          allowTouchScrolling: false,
+          enablePointerEvents: true,
+        })
 
     fabricCanvasRef.current = canvas
     
@@ -231,18 +259,6 @@ export function useCanvas({
           // 间距为0时，使用原有的吸附逻辑
           // 只在慢速拖动且启用吸附时进行磁性吸附检测
           if (snapEnabled && velocity < VELOCITY_THRESHOLD) {
-            // 检查对象是否接近画布边缘
-            // 如果接近边缘（距离 < 30px），禁用吸附，允许画布扩展
-            const canvasWidth = canvas.width || canvas.getWidth()
-            const canvasHeight = canvas.height || canvas.getHeight()
-            const edgeThreshold = 30
-            
-            const nearLeftEdge = obj.left < edgeThreshold
-            const nearTopEdge = obj.top < edgeThreshold
-            const nearRightEdge = obj.left + (obj.width * obj.scaleX) > canvasWidth - edgeThreshold
-            const nearBottomEdge = obj.top + (obj.height * obj.scaleY) > canvasHeight - edgeThreshold
-            const nearEdge = nearLeftEdge || nearTopEdge || nearRightEdge || nearBottomEdge
-            
             // 计算磁性吸附
             const snapResult = calculateMagneticSnap(canvas, obj)
 
@@ -548,17 +564,21 @@ export function useCanvas({
       }
     })
 
-    // 组件卸载时清理画布实例和事件监听
-    return () => {
-      try {
-        // 检查 canvas 是否存在且有效
-        if (canvas && canvas.lowerCanvasEl) {
-          canvas.dispose()
+        // 组件卸载时清理画布实例和事件监听
+        return () => {
+          try {
+            // 检查 canvas 是否存在且有效
+            if (canvas && canvas.lowerCanvasEl) {
+              canvas.dispose()
+            }
+          } catch (error) {
+            console.warn("Canvas dispose error:", error)
+          }
         }
-      } catch (error) {
-        console.warn("Canvas dispose error:", error)
-      }
-    }
+      })
+      .catch((error) => {
+        console.error('Failed to load fabric.js:', error)
+      })
   }, [
     canvasRef,
     // 只保留真正需要触发画布重新初始化的依赖项

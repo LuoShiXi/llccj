@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="zh-CN"><head><meta charSet="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=yes, viewport-fit=cover"/><link rel="modulepreload" href="/assets/manifest-e413d390.js"/><link rel="modulepreload" href="/assets/entry.client-C4uV1K9L.js"/><link rel="modulepreload" href="/assets/chunk-PVWAREVJ-BC2EEJd9.js"/><link rel="modulepreload" href="/assets/root-D1MugW-_.js"/><link rel="modulepreload" href="/assets/ThemeContext-ZCadJ47J.js"/><link rel="modulepreload" href="/assets/LOGO-RFpwZd5x.js"/><meta name="baidu-site-verification" content="codeva-KvTPGPM6Gy"/><meta name="baidu-site-verification" content="codeva-vWO9f5OdHi"/><meta name="google-site-verification" content="HNcrKYpwX0PxOAhc7uTNZcD63cDn2XVC7RzHu66zqPM"/><link rel="icon" type="image/png" href="/assets/LOGO-DVVOvzuQ.png"/><script>
+<!DOCTYPE html><html lang="zh-CN"><head><meta charSet="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=yes, viewport-fit=cover"/><link rel="modulepreload" href="/assets/manifest-eb537e8b.js"/><link rel="modulepreload" href="/assets/entry.client-BFn9wJjc.js"/><link rel="modulepreload" href="/assets/vendor-C2xpch4n.js"/><link rel="modulepreload" href="/assets/root-BBfRwlDb.js"/><link rel="modulepreload" href="/assets/entry.client-BFn9wJjc.js"/><link rel="modulepreload" href="/assets/ThemeContext-DmZdYEjr.js"/><link rel="modulepreload" href="/assets/LOGO-RFpwZd5x.js"/><meta name="baidu-site-verification" content="codeva-KvTPGPM6Gy"/><meta name="baidu-site-verification" content="codeva-vWO9f5OdHi"/><meta name="google-site-verification" content="HNcrKYpwX0PxOAhc7uTNZcD63cDn2XVC7RzHu66zqPM"/><link rel="icon" type="image/png" href="/assets/LOGO-DVVOvzuQ.png"/><script>
               (function() {
                 try {
                   const theme = localStorage.getItem('themeMode');
@@ -9,16 +9,43 @@
                   }
                 } catch (e) {}
               })();
-            </script><link rel="stylesheet" href="/assets/root-BNTjE-KH.css"/></head><body><script>
+            </script><link rel="preload" href="/assets/root-iBXrQdrG.css" as="style" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="/assets/root-iBXrQdrG.css"></noscript><script>
+              (function() {
+                // 本地开发环境不加载统计
+                var isLocal = 
+                  window.location.hostname === 'localhost' || 
+                  window.location.hostname === '127.0.0.1' ||
+                  window.location.hostname === '[::1]' ||
+                  window.location.hostname.startsWith('192.168.') ||
+                  window.location.hostname.startsWith('10.') ||
+                  window.location.hostname.startsWith('172.');
+                
+                if (isLocal) {
+                  console.log('[BaiduAnalytics] 本地环境，已禁用百度统计');
+                  return;
+                }
+                
+                // 百度统计官方推荐代码
+                var _hmt = _hmt || [];
+                (function() {
+                  var hm = document.createElement("script");
+                  hm.src = "https://hm.baidu.com/hm.js?b9d4737f2a36ae19629211465ce7f596";
+                  var s = document.getElementsByTagName("script")[0];
+                  s.parentNode.insertBefore(hm, s);
+                })();
+              })();
+            </script><style id="critical-css">:root { --background: oklch(0.995 0 0); --foreground: oklch(0.20 0.01 250); --card: oklch(0.99 0 0); --card-foreground: oklch(0.20 0.01 250); --popover: oklch(0.99 0 0); --popover-foreground: oklch(0.20 0.01 250); --primary: oklch(0.55 0.20 270); --primary-foreground: oklch(0.99 0 0); --secondary: oklch(0.97 0.005 250); --secondary-foreground: oklch(0.20 0.01 250); --muted: oklch(0.96 0.005 250); --muted-foreground: oklch(0.50 0.01 250); --accent: oklch(0.95 0.01 270); --accent-foreground: oklch(0.20 0.01 250); --destructive: oklch(0.55 0.22 25); --destructive-foreground: oklch(0.99 0 0); --border: oklch(0.90 0.01 250); --input: oklch(0.92 0.01 250); --ring: oklch(0.55 0.20 270); --radius: 0.625rem; } .dark { --background: oklch(0.15 0.02 270); --foreground: oklch(0.97 0 0); --card: oklch(0.18 0.02 270); --card-foreground: oklch(0.97 0 0); --popover: oklch(0.18 0.02 270); --popover-foreground: oklch(0.97 0 0); --primary: oklch(0.60 0.22 270); --primary-foreground: oklch(0.99 0 0); --secondary: oklch(0.25 0.02 270); --secondary-foreground: oklch(0.97 0 0); --muted: oklch(0.22 0.02 270); --muted-foreground: oklch(0.70 0.01 270); --accent: oklch(0.25 0.03 280); --accent-foreground: oklch(0.97 0 0); --destructive: oklch(0.55 0.20 25); --destructive-foreground: oklch(0.99 0 0); --border: oklch(0.28 0.02 270); --input: oklch(0.25 0.02 270); --ring: oklch(0.60 0.22 270); } html, body { margin: 0; padding: 0; min-height: 100vh; width: 100vw; height: 100%; line-height: 1.2; font-size: 14px; text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; overflow-x: hidden; background-color: oklch(0.995 0 0); } .dark, .dark body { background-color: oklch(0.15 0.02 270); color: oklch(0.97 0 0); } @media (prefers-color-scheme: dark) { :root { color-scheme: dark; } } * { box-sizing: border-box; }</style>
+<script>!function(e){"use strict";var t=function(t,n,r){var o,i=e.document,a=i.createElement("link");if(n)o=n;else{var l=(i.body||i.getElementsByTagName("head")[0]).childNodes;o=l[l.length-1]}var d=i.styleSheets;a.rel="stylesheet",a.href=t,a.media="only x",function e(t){if(i.body)return t();setTimeout(function(){e(t)})}(function(){o.parentNode.insertBefore(a,n?o:o.nextSibling)});var f=function(e){for(var t=a.href,n=d.length;n--;)if(d[n].href===t)return e();setTimeout(function(){f(e)})};return a.addEventListener&&a.addEventListener("load",function(){this.media=r||"all"}),a.onloadcssdefined=f,f(function(){a.media!==r&&(a.media=r||"all")}),a};"undefined"!=typeof exports?exports.loadCSS=t:e.loadCSS=t}("undefined"!=typeof global?global:this);</script>
+</head><body><script>
               console.log(
                 "💿 Hey developer 👋. You can provide a way better UX than this " +
                 "when your app is loading JS modules and/or running `clientLoader` " +
                 "functions. Check out https://reactrouter.com/start/framework/route-module#hydratefallback " +
                 "for more information."
               );
-            </script><script>window.__reactRouterContext = {"basename":"/","future":{"unstable_middleware":false,"unstable_optimizeDeps":false,"unstable_splitRouteModules":false,"unstable_subResourceIntegrity":false,"unstable_viteEnvironmentApi":false},"routeDiscovery":{"mode":"initial"},"ssr":false,"isSpaMode":true};window.__reactRouterContext.stream = new ReadableStream({start(controller){window.__reactRouterContext.streamController = controller;}}).pipeThrough(new TextEncoderStream());</script><script type="module" async="">import "/assets/manifest-e413d390.js";
-import * as route0 from "/assets/root-D1MugW-_.js";
+            </script><script>window.__reactRouterContext = {"basename":"/","future":{"unstable_middleware":false,"unstable_optimizeDeps":false,"unstable_splitRouteModules":false,"unstable_subResourceIntegrity":false,"unstable_viteEnvironmentApi":false},"routeDiscovery":{"mode":"initial"},"ssr":false,"isSpaMode":true};window.__reactRouterContext.stream = new ReadableStream({start(controller){window.__reactRouterContext.streamController = controller;}}).pipeThrough(new TextEncoderStream());</script><script type="module" async="">import "/assets/manifest-eb537e8b.js";
+import * as route0 from "/assets/root-BBfRwlDb.js";
   
   window.__reactRouterRouteModules = {"root":route0};
 
-import("/assets/entry.client-C4uV1K9L.js");</script><!--$--><script>window.__reactRouterContext.streamController.enqueue("[{\"_1\":2,\"_3\":-5,\"_4\":-5},\"loaderData\",{},\"actionData\",\"errors\"]\n");</script><!--$--><script>window.__reactRouterContext.streamController.close();</script><!--/$--><!--/$--></body></html>
+import("/assets/entry.client-BFn9wJjc.js");</script><!--$--><script>window.__reactRouterContext.streamController.enqueue("[{\"_1\":2,\"_3\":-5,\"_4\":-5},\"loaderData\",{},\"actionData\",\"errors\"]\n");</script><!--$--><script>window.__reactRouterContext.streamController.close();</script><!--/$--><!--/$--></body></html>

@@ -247,7 +247,7 @@ export default function Home() {
 
 
   return (
-    <div className="min-h-screen relative" style={{ background: theme.background.gradient }}>
+    <main className="min-h-screen relative" style={{ background: theme.background.gradient }}>
       {/* 光线背景效果 - 仅在设备性能足够时启用 */}
       {enableGalaxy && (
         <div
@@ -517,6 +517,6 @@ export default function Home() {
         {/* 页脚 */}
         <Footer />
       </div>
-    </div>
+    </main>
   );
 }

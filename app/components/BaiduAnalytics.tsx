@@ -1,5 +1,5 @@
 /**
- * 百度统计组件
+ * 百度统计组件（使用官方最新代码，已修复 unload 事件废弃问题）
  * 仅在客户端执行，避免 SSR hydration 错误
  */
 import { useEffect } from "react"
@@ -13,15 +13,15 @@ export default function BaiduAnalytics() {
     if (typeof window === "undefined") return
 
     // 本地开发环境不加载统计
-    const isLocal = 
-      import.meta.env.DEV || 
-      window.location.hostname === 'localhost' || 
+    const isLocal =
+      import.meta.env.DEV ||
+      window.location.hostname === 'localhost' ||
       window.location.hostname === '127.0.0.1' ||
       window.location.hostname === '[::1]' ||
       window.location.hostname.startsWith('192.168.') ||
       window.location.hostname.startsWith('10.') ||
       window.location.hostname.startsWith('172.')
-    
+
     if (isLocal) {
       console.log('[BaiduAnalytics] 本地环境，已禁用百度统计')
       return
@@ -30,40 +30,21 @@ export default function BaiduAnalytics() {
     // 检查是否已经加载过百度统计
     if (window._hmt) return
 
-    // 延迟加载，避免阻塞页面渲染
-    const loadScript = () => {
-      // 初始化 _hmt 数组
-      window._hmt = window._hmt || []
+    // 使用百度统计官方推荐代码（完全按照官方文档格式）
+    // 官方代码格式：https://tongji.baidu.com/web/help/article?id=236&type=0
+    // 完全按照官方推荐格式实现，确保使用最新版本的 hm.js
+    window._hmt = window._hmt || []
 
-      // 创建并执行统计脚本
-      const script = document.createElement("script")
-      script.src = `https://hm.baidu.com/hm.js?${BAIDU_ANALYTICS_ID}`
-      script.async = true
-      script.defer = true
-      
-      const s = document.getElementsByTagName("script")[0]
-      if (s && s.parentNode) {
-        s.parentNode.insertBefore(script, s)
-      }
-    }
+      ; (function () {
+        const hm = document.createElement("script")
+        hm.src = `https://hm.baidu.com/hm.js?${BAIDU_ANALYTICS_ID}`
+        hm.async = true // 异步加载，不阻塞渲染
 
-    // 页面加载完成后再加载统计脚本
-    if (document.readyState === 'complete') {
-      // 使用 requestIdleCallback 在浏览器空闲时加载
-      if ('requestIdleCallback' in window) {
-        requestIdleCallback(loadScript, { timeout: 2000 })
-      } else {
-        setTimeout(loadScript, 1000)
-      }
-    } else {
-      window.addEventListener('load', () => {
-        if ('requestIdleCallback' in window) {
-          requestIdleCallback(loadScript, { timeout: 2000 })
-        } else {
-          setTimeout(loadScript, 1000)
+        const s = document.getElementsByTagName("script")[0]
+        if (s && s.parentNode) {
+          s.parentNode.insertBefore(hm, s)
         }
-      }, { once: true })
-    }
+      })()
   }, [])
 
   // 不渲染任何内容

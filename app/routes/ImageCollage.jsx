@@ -1,10 +1,11 @@
 "use client"
 
-import { useState, useRef, useCallback, useMemo, useEffect } from "react"
+import { useState, useRef, useCallback, useMemo, useEffect, lazy, Suspense } from "react"
 import { useNavigate } from "react-router"
 import { Info, Crop, Trash2 } from "lucide-react"
 import PuzzleCanvas from "./PuzzleCanvas"
-import ImageCropper from "../components/ImageCropper"
+// 懒加载 ImageCropper（仅在需要时加载，减少初始包大小）
+const ImageCropper = lazy(() => import("../components/ImageCropper"))
 import ImageThumbnailList from "../components/ImageThumbnailList"
 import FloatingToolbar from "../components/FloatingToolbar"
 import ThemeToggle from "../components/ThemeToggle"
@@ -458,7 +459,7 @@ const ImageCollage = () => {
   // 选择图片处理函数
   // 注意：这个函数只在图片库（ImageThumbnailList）中点击图片时被调用
   // 点击画布上的图片不会调用这个函数，因为画布上的图片点击只触发 setSelectedImageId（画布选中状态），不会触发 handleImageSelect
-  const handleImageSelect = useCallback((id, event) => {
+  const handleImageSelect = useCallback((id, _event) => {
     // 使用 ref 获取最新的画布图片IDs，避免闭包问题
     const canvasImageIds = canvasImageIdsRef.current
     const libraryImageIds = libraryImageIdsRef.current
@@ -887,7 +888,7 @@ const ImageCollage = () => {
           __html: JSON.stringify(structuredData)
         }}
       />
-      <div className="w-full h-full bg-white dark:bg-[#0a0a0a] p-0 relative transition-colors flex flex-col overflow-hidden">
+      <main className="w-full h-full bg-white dark:bg-[#0a0a0a] p-0 relative transition-colors flex flex-col overflow-hidden">
       {/* SEO: H1 标题 - 对屏幕阅读器可见，视觉上隐藏 */}
       <h1 className="sr-only">{TITLE_CN}</h1>
       {/* 主题切换组件 */}
@@ -948,7 +949,7 @@ const ImageCollage = () => {
                     handleCropImage(selectedImageIdFromCanvas)
                   }}
                   className="flex flex-col items-center gap-0 transition-all duration-200 active:scale-95"
-                  title="裁剪"
+                  aria-label="裁剪选中的图片"
                 >
                   <div className="w-12 h-12 rounded-full flex items-center justify-center transition-all duration-200">
                     <Crop size={22} strokeWidth={2.5} className="text-blue-500 dark:text-blue-400" />
@@ -968,7 +969,7 @@ const ImageCollage = () => {
                     }
                   }}
                   className="flex flex-col items-center gap-0 transition-all duration-200 active:scale-95"
-                  title="删除"
+                  aria-label="删除选中的图片"
                 >
                   <div className="w-12 h-12 rounded-full flex items-center justify-center transition-all duration-200">
                     <Trash2 size={22} strokeWidth={2.5} className="text-rose-500 dark:text-rose-400" />
@@ -1114,7 +1115,7 @@ const ImageCollage = () => {
                     handleCropImage(selectedImageIdFromCanvas)
                   }}
                   className="flex flex-col items-center gap-0 transition-all duration-200 active:scale-95"
-                  title="裁剪"
+                  aria-label="裁剪选中的图片"
                 >
                   <div className="w-12 h-12 rounded-full flex items-center justify-center transition-all duration-200">
                     <Crop size={22} strokeWidth={2.5} className="text-blue-500 dark:text-blue-400" />
@@ -1134,7 +1135,7 @@ const ImageCollage = () => {
                     }
                   }}
                   className="flex flex-col items-center gap-0 transition-all duration-200 active:scale-95"
-                  title="删除"
+                  aria-label="删除选中的图片"
                 >
                   <div className="w-12 h-12 rounded-full flex items-center justify-center transition-all duration-200">
                     <Trash2 size={22} strokeWidth={2.5} className="text-rose-500 dark:text-rose-400" />
@@ -1218,13 +1219,17 @@ const ImageCollage = () => {
         )}
       </div>
 
-      {/* 图片裁剪组件 */}
-      <ImageCropper
-        imageSrc={cropperState.imageSrc}
-        isOpen={cropperState.isOpen}
-        onClose={handleCloseCropper}
-        onCropComplete={handleCropComplete}
-      />
+      {/* 图片裁剪组件 - 懒加载 */}
+      {cropperState.isOpen && (
+        <Suspense fallback={null}>
+          <ImageCropper
+            imageSrc={cropperState.imageSrc}
+            isOpen={cropperState.isOpen}
+            onClose={handleCloseCropper}
+            onCropComplete={handleCropComplete}
+          />
+        </Suspense>
+      )}
 
       {/* 了解更多入口 - 右下角悬浮按钮 */}
       <style>{`
@@ -1267,7 +1272,7 @@ const ImageCollage = () => {
         <Info size={14} className="sm:w-4 sm:h-4" />
         <span className="text-xs sm:text-sm font-medium whitespace-nowrap">了解更多</span>
       </button>
-      </div>
+      </main>
     </>
   )
 }

@@ -13,6 +13,7 @@ import { useBackgroundImage } from "../hooks/useBackgroundImage"
 import { usePuzzlePieces } from "../hooks/usePuzzlePieces"
 import { useImageManagement } from "../hooks/useImageManagement"
 import { useCanvas } from "../hooks/useCanvas"
+import { loadFabric } from "../utils/fabricLoader"
 
 // 导入工具函数
 import { exportHighResImage } from "../utils/canvasUtils"
@@ -106,6 +107,20 @@ function PuzzleCanvas({
 
   // 跟踪 canvas 是否已完全初始化
   const [isCanvasReady, setIsCanvasReady] = useState(false)
+  // 跟踪 fabric 是否已加载
+  const [isFabricLoaded, setIsFabricLoaded] = useState(false)
+
+  // 在组件挂载时预加载 fabric.js（按需加载）
+  useEffect(() => {
+    loadFabric()
+      .then(() => {
+        setIsFabricLoaded(true)
+      })
+      .catch((error) => {
+        console.error('Failed to load fabric.js:', error)
+        setIsFabricLoaded(true) // 即使失败也继续，避免阻塞
+      })
+  }, [])
 
   // 轮询检查 canvas 是否已初始化
   useEffect(() => {

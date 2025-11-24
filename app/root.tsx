@@ -11,7 +11,6 @@ import {
 import type { Route } from "./+types/root"
 import "~/static/css/app.css"
 import BaiduAutoPush from "~/components/BaiduAutoPush"
-import BaiduAnalytics from "~/components/BaiduAnalytics"
 import { ThemeProvider } from "~/contexts/ThemeContext"
 import logo from "~/static/img/LOGO.png"
 import type { ReactNode } from "react"
@@ -51,12 +50,42 @@ export function Layout({ children }: { children: ReactNode }) {
         />
         <Meta />
         <Links />
+        {/* 百度统计代码 - 按照官方推荐方式直接放在 </head> 标签前 */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `
+              (function() {
+                // 本地开发环境不加载统计
+                var isLocal = 
+                  window.location.hostname === 'localhost' || 
+                  window.location.hostname === '127.0.0.1' ||
+                  window.location.hostname === '[::1]' ||
+                  window.location.hostname.startsWith('192.168.') ||
+                  window.location.hostname.startsWith('10.') ||
+                  window.location.hostname.startsWith('172.');
+                
+                if (isLocal) {
+                  console.log('[BaiduAnalytics] 本地环境，已禁用百度统计');
+                  return;
+                }
+                
+                // 百度统计官方推荐代码
+                var _hmt = _hmt || [];
+                (function() {
+                  var hm = document.createElement("script");
+                  hm.src = "https://hm.baidu.com/hm.js?b9d4737f2a36ae19629211465ce7f596";
+                  var s = document.getElementsByTagName("script")[0];
+                  s.parentNode.insertBefore(hm, s);
+                })();
+              })();
+            `,
+          }}
+        />
       </head>
       <body>
         <ThemeProvider>
           {children}
         </ThemeProvider>
-        <BaiduAnalytics />
         <BaiduAutoPush />
         <ScrollRestoration />
         <Scripts />

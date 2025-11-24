@@ -75,7 +75,7 @@ export default function CropDemo() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 py-12 px-4">
+    <main className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 py-12 px-4">
       {/* 主题切换组件 */}
       <ThemeToggle />
       <div className="max-w-7xl mx-auto">
@@ -209,7 +209,7 @@ export default function CropDemo() {
         onClose={handleCloseCropper}
         onCropComplete={handleCropComplete}
       />
-    </div>
+    </main>
   )
 }
 
