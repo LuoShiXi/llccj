@@ -14,6 +14,7 @@ import { useImageManagement } from "../hooks/useImageManagement"
 import { useCanvas } from "../hooks/useCanvas"
 import { useCanvasSizeManager } from "../hooks/useCanvasSizeManager"
 import { useAspectRatioHandler } from "../hooks/useAspectRatioHandler"
+import { useGridMode } from "../hooks/useGridMode"
 import { loadFabric } from "../utils/fabricLoader"
 
 // 导入工具函数
@@ -50,6 +51,8 @@ import PuzzleCanvasToolbar from "../components/PuzzleCanvasToolbar"
  * @param {Function} props.onExportResolutionChange - 清晰度改变回调函数
  * @param {string} props.downloadMode - 下载方式：'canvas' | 'content'
  * @param {number} props.totalImageCount - 所有上传的图片总数（用于限制上传）
+ * @param {string} props.collageMode - 拼图模式：'free' | 'grid'
+ * @param {Object} props.gridTemplate - 格子模板：{ rows: number, cols: number } | null
  */
 function PuzzleCanvas({
   images = [],
@@ -79,6 +82,8 @@ function PuzzleCanvas({
   onAspectRatioChange: _onAspectRatioChange,
   aspectRatioOptions: _aspectRatioOptions = [],
   unrestrictedRatio = false,
+  collageMode = 'free',
+  gridTemplate = null,
 }, ref) {
   // canvas DOM 元素的引用
   const canvasRef = useRef(null)
@@ -362,6 +367,17 @@ function PuzzleCanvas({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [images, autoArrange])
 
+  // 使用格子模式 Hook
+  const { arrangeImagesInGrid: arrangeImagesInGridMode } = useGridMode({
+    fabricCanvasRef,
+    collageMode,
+    gridTemplate,
+    images,
+    getCanvasSize,
+    loadedImagesRef,
+    positionedPiecesRef,
+  })
+
   // 使用图片管理 Hook（在 canvas 初始化后执行）
   const { updateImage } = useImageManagement({
     fabricCanvasRef,
@@ -373,7 +389,7 @@ function PuzzleCanvas({
     onImageDoubleClick,
     positionedPiecesRef,
     loadedImagesRef,
-    arrangeImagesInGrid,
+    arrangeImagesInGrid: collageMode === 'grid' ? arrangeImagesInGridMode : arrangeImagesInGrid,
   })
 
   // 导出高分辨率图片的方法

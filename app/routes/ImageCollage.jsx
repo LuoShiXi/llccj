@@ -8,6 +8,7 @@ import PuzzleCanvas from "./PuzzleCanvas"
 const ImageCropper = lazy(() => import("../components/ImageCropper"))
 import ImageThumbnailList from "../components/ImageThumbnailList"
 import FloatingToolbar from "../components/FloatingToolbar"
+import GridTemplateSelector from "../components/GridTemplateSelector"
 import ThemeToggle from "../components/ThemeToggle"
 
 // SEO 配置常量
@@ -112,6 +113,10 @@ const ImageCollage = () => {
   const [aspectRatio, setAspectRatio] = useState("1:1")
   // 不限制比例状态
   const [unrestrictedRatio, setUnrestrictedRatio] = useState(false)
+  // 拼图模式：'free' 自由模式 | 'grid' 格子模式
+  const [collageMode, setCollageMode] = useState('free')
+  // 格子模式选中的模板：{ rows: number, cols: number } | null
+  const [gridTemplate, setGridTemplate] = useState(null)
   
   // 检测是否为移动端
   const [isMobile, setIsMobile] = useState(false)
@@ -928,6 +933,8 @@ const ImageCollage = () => {
             onAspectRatioChange={setAspectRatio}
             aspectRatioOptions={aspectRatioOptions}
             unrestrictedRatio={unrestrictedRatio}
+            collageMode={collageMode}
+            gridTemplate={gridTemplate}
           />
           
           {/* 图片操作按钮容器 - 紧贴画布左侧，仅在选中图片时显示 */}
@@ -980,6 +987,27 @@ const ImageCollage = () => {
             </div>
           )}
           
+          {/* 格子模板选择器 - 仅在PC端和格子模式下显示，位于左侧 */}
+          {collageMode === 'grid' && !isMobile && (
+            <div 
+              className="absolute bottom-0 flex flex-col items-start justify-start gap-4 p-4 pointer-events-none" 
+              style={{ 
+                zIndex: 50,
+                left: '20px',
+                top: '60px',
+                transition: 'left 0.3s ease'
+              }}
+            >
+              <div className="pointer-events-auto">
+                <GridTemplateSelector
+                  selectedTemplate={gridTemplate}
+                  onTemplateSelect={setGridTemplate}
+                  isVisible={true}
+                />
+              </div>
+            </div>
+          )}
+          
           {/* 操作区域容器 - 紧贴画布右侧，尽量在画布外侧 */}
           <div 
             className="absolute bottom-0 flex flex-col items-end justify-start gap-4 p-4 pointer-events-none" 
@@ -1026,6 +1054,8 @@ const ImageCollage = () => {
                 aspectRatioOptions={aspectRatioOptions}
                 unrestrictedRatio={unrestrictedRatio}
                 onUnrestrictedRatioChange={setUnrestrictedRatio}
+                collageMode={collageMode}
+                onCollageModeChange={setCollageMode}
                 onClearSelection={() => puzzleCanvasRef.current?.clearSelection?.()}
               />
             </div>
@@ -1095,6 +1125,8 @@ const ImageCollage = () => {
             onAspectRatioChange={setAspectRatio}
             aspectRatioOptions={aspectRatioOptions}
             unrestrictedRatio={unrestrictedRatio}
+            collageMode={collageMode}
+            gridTemplate={gridTemplate}
           />
           
           {/* 移动端图片操作按钮容器 - 紧贴画布左侧，仅在选中图片时显示 */}
@@ -1189,6 +1221,8 @@ const ImageCollage = () => {
                 aspectRatioOptions={aspectRatioOptions}
                 unrestrictedRatio={unrestrictedRatio}
                 onUnrestrictedRatioChange={setUnrestrictedRatio}
+                collageMode={collageMode}
+                onCollageModeChange={setCollageMode}
               />
             </div>
           </div>

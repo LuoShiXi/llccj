@@ -12,7 +12,9 @@ import {
   X,
   Upload,
   Trash2,
-  Maximize2
+  Maximize2,
+  LayoutGrid,
+  Move
 } from "lucide-react"
 
 /**
@@ -59,6 +61,10 @@ export default function FloatingToolbar({
   unrestrictedRatio = false,
   onUnrestrictedRatioChange,
   
+  // 拼图模式设置
+  collageMode = 'free',
+  onCollageModeChange,
+  
   // 移动端图片操作
   onImageUpload,
   fileInputRef: imageUploadFileInputRef,
@@ -99,6 +105,33 @@ export default function FloatingToolbar({
 
     return (
       <>
+        {/* 模式切换 - 仅在PC端显示 */}
+        {onCollageModeChange && (
+          <div className="relative flex flex-col items-center gap-0">
+            <button
+              onClick={(e) => {
+                e.stopPropagation()
+                const newMode = collageMode === 'free' ? 'grid' : 'free'
+                onCollageModeChange(newMode)
+              }}
+              className="w-12 h-12 rounded-full flex items-center justify-center transition-all"
+              aria-label={collageMode === 'free' ? "切换到格子模式" : "切换到自由模式"}
+            >
+              {collageMode === 'free' ? (
+                <LayoutGrid size={22} strokeWidth={2.5} className="text-purple-500 dark:text-purple-400" />
+              ) : (
+                <Move size={22} strokeWidth={2.5} className="text-purple-500 dark:text-purple-400" />
+              )}
+            </button>
+            <span className={`text-[10px] -mt-1 ${
+              collageMode === 'grid'
+                ? 'text-purple-500 dark:text-purple-400'
+                : 'text-purple-500 dark:text-purple-400'
+            }`}>
+              {collageMode === 'free' ? '格子' : '自由'}
+            </span>
+          </div>
+        )}
         
         {/* 画布比例 */}
         {onAspectRatioChange && aspectRatioOptions && aspectRatioOptions.length > 0 && (
@@ -412,23 +445,24 @@ export default function FloatingToolbar({
           )}
         </div>
 
-        {/* 图片间距 */}
-        <div className="relative flex flex-col items-center gap-1">
-          <button
-            onClick={(e) => {
-              e.stopPropagation()
-              toggleCategory('spacing')
-            }}
-            className={`w-12 h-12 rounded-full flex items-center justify-center transition-all ${
-              expandedCategory === 'spacing'
-                ? 'bg-rose-500/90 text-white'
-                : 'text-rose-600 dark:text-rose-400'
-            }`}
-            aria-label="设置图片间距和自动排列"
-          >
-            <Grid3x3 size={22} strokeWidth={2.5} className={expandedCategory === 'spacing' ? 'text-white' : 'text-rose-500 dark:text-rose-400'} />
-          </button>
-          <span className={`text-[10px] -mt-1 text-rose-500 dark:text-rose-400`}>排列</span>
+        {/* 图片间距 - 格子模式下隐藏 */}
+        {collageMode !== 'grid' && (
+          <div className="relative flex flex-col items-center gap-1">
+            <button
+              onClick={(e) => {
+                e.stopPropagation()
+                toggleCategory('spacing')
+              }}
+              className={`w-12 h-12 rounded-full flex items-center justify-center transition-all ${
+                expandedCategory === 'spacing'
+                  ? 'bg-rose-500/90 text-white'
+                  : 'text-rose-600 dark:text-rose-400'
+              }`}
+              aria-label="设置图片间距和自动排列"
+            >
+              <Grid3x3 size={22} strokeWidth={2.5} className={expandedCategory === 'spacing' ? 'text-white' : 'text-rose-500 dark:text-rose-400'} />
+            </button>
+            <span className={`text-[10px] -mt-1 text-rose-500 dark:text-rose-400`}>排列</span>
           
           {expandedCategory === 'spacing' && (
             <div className={`expanded-panel ${panelClass} bg-white/95 dark:bg-[#2d1b1b]/95 backdrop-blur-xl rounded-xl shadow-2xl border border-rose-200/60 dark:border-rose-500/40 p-3 sm:p-4 z-[110] pointer-events-auto`}>
@@ -534,7 +568,8 @@ export default function FloatingToolbar({
               </div>
             </div>
           )}
-        </div>
+          </div>
+        )}
 
         {/* 下载设置 */}
         <div className="relative flex flex-col items-center gap-1">
