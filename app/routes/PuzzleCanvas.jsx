@@ -14,7 +14,7 @@ import { useImageManagement } from "../hooks/useImageManagement"
 import { useCanvas } from "../hooks/useCanvas"
 import { useCanvasSizeManager } from "../hooks/useCanvasSizeManager"
 import { useAspectRatioHandler } from "../hooks/useAspectRatioHandler"
-import { useGridMode } from "../hooks/useGridMode"
+import { useBorder } from "../hooks/useBorder"
 import { loadFabric } from "../utils/fabricLoader"
 
 // 导入工具函数
@@ -51,8 +51,8 @@ import PuzzleCanvasToolbar from "../components/PuzzleCanvasToolbar"
  * @param {Function} props.onExportResolutionChange - 清晰度改变回调函数
  * @param {string} props.downloadMode - 下载方式：'canvas' | 'content'
  * @param {number} props.totalImageCount - 所有上传的图片总数（用于限制上传）
- * @param {string} props.collageMode - 拼图模式：'free' | 'grid'
- * @param {Object} props.gridTemplate - 格子模板：{ rows: number, cols: number } | null
+ * @param {number} props.borderWidth - 边框大小（0-50px）
+ * @param {string} props.borderColor - 边框颜色
  */
 function PuzzleCanvas({
   images = [],
@@ -78,12 +78,13 @@ function PuzzleCanvas({
   exportResolution = 4,
   onExportResolutionChange,
   downloadMode = 'canvas',
+  borderWidth = 0,
+  borderColor = '#000000',
   aspectRatio = "1:1",
   onAspectRatioChange: _onAspectRatioChange,
   aspectRatioOptions: _aspectRatioOptions = [],
   unrestrictedRatio = false,
-  collageMode = 'free',
-  gridTemplate = null,
+  customCanvasSize = { width: null, height: null },
 }, ref) {
   // canvas DOM 元素的引用
   const canvasRef = useRef(null)
@@ -97,8 +98,8 @@ function PuzzleCanvas({
   const [forceReloadImages, setForceReloadImages] = useState(0)
   // 背景图片对象引用
   const backgroundImageRef = useRef(null)
-  // 滚动容器引用
-  const scrollContainerRef = useRef(null)
+  // 容器引用
+  const containerRef = useRef(null)
   // 网格背景层引用
   const gridBackgroundRef = useRef(null)
   // 当前选中的图片ID（用于显示操作面板）
@@ -146,26 +147,11 @@ function PuzzleCanvas({
   const getCanvasSize = useMemo(() => {
     return (ratio) => {
       if (unrestrictedRatio) {
-        // 不限制比例模式：画布铺满可见区域
-        const isMobile = window.innerWidth < 1024
-        const viewportWidth = window.innerWidth
-        const viewportHeight = window.innerHeight
-        
-        // 父容器的实际 padding（6px 每边，见第1133行）
-        const containerPadding = 6 * 2 // 左右各 6px
-        const containerPaddingVertical = 6 * 2 // 上下各 6px
-        
-        // 顶部需要预留工具栏空间（桌面端）
-        const topReserved = isMobile ? 0 : 61
-        
-        // 计算可用空间（减去父容器 padding 和顶部工具栏）
-        const availableWidth = viewportWidth - containerPadding
-        const availableHeight = viewportHeight - topReserved - containerPaddingVertical
-        
-        // 返回铺满可见区域的尺寸
+        // 不限制比例模式：返回占满屏幕的尺寸（实际使用 100%）
+        // 这里返回一个较大的值，实际尺寸通过 CSS 100% 控制
         return {
-          width: Math.max(availableWidth, 200),
-          height: Math.max(availableHeight, 200),
+          width: 10000,
+          height: 10000,
         }
       }
       // 固定比例模式：尽可能占满剩余空间
@@ -290,6 +276,9 @@ function PuzzleCanvas({
     unrestrictedRatio,
     forceReloadImages,
     isCanvasReady,
+    borderWidth, // 传递边框大小，当 > 0 时禁止画布扩展
+    positionedPiecesRef, // 传递位置信息引用，用于同步状态
+    loadedImagesRef, // 传递已加载图片引用，用于同步状态
   })
 
   // 使用画布初始化和管理 Hook
@@ -308,6 +297,8 @@ function PuzzleCanvas({
     calculateMagneticSnap,
     imageSpacingRef,
     applySpacingConstraint,
+    borderWidth, // 传递边框大小，当 > 0 时限制图片不能超出画布边界减去边框宽度
+    unrestrictedRatio, // 传递是否不限制比例
   })
 
   // 使用背景图片管理 Hook（在 canvas 初始化后执行）
@@ -324,6 +315,18 @@ function PuzzleCanvas({
   useEffect(() => {
     backgroundImageRef.current = bgImageRef.current
   }, [bgImageRef])
+
+  // 使用边框管理 Hook
+  useBorder({
+    fabricCanvasRef,
+    borderWidth,
+    borderColor,
+    downloadMode,
+    images,
+    isCanvasReady,
+    unrestrictedRatio, // 传递是否不限制比例
+  })
+
 
   // 当自动排列参数变化时，如果启用了自动排列，重新排列图片
   useEffect(() => {
@@ -367,17 +370,6 @@ function PuzzleCanvas({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [images, autoArrange])
 
-  // 使用格子模式 Hook
-  const { arrangeImagesInGrid: arrangeImagesInGridMode } = useGridMode({
-    fabricCanvasRef,
-    collageMode,
-    gridTemplate,
-    images,
-    getCanvasSize,
-    loadedImagesRef,
-    positionedPiecesRef,
-  })
-
   // 使用图片管理 Hook（在 canvas 初始化后执行）
   const { updateImage } = useImageManagement({
     fabricCanvasRef,
@@ -389,8 +381,9 @@ function PuzzleCanvas({
     onImageDoubleClick,
     positionedPiecesRef,
     loadedImagesRef,
-    arrangeImagesInGrid: collageMode === 'grid' ? arrangeImagesInGridMode : arrangeImagesInGrid,
+    arrangeImagesInGrid,
   })
+
 
   // 导出高分辨率图片的方法
   const exportHighResImageCallback = useCallback((multiplier = exportResolution, mode = downloadMode) => {
@@ -402,8 +395,11 @@ function PuzzleCanvas({
       backgroundImageOpacity,
       multiplier,
       downloadMode: mode,
+      borderWidth,
+      borderColor,
+      customSize: customCanvasSize.width && customCanvasSize.height ? customCanvasSize : null,
     })
-  }, [exportResolution, downloadMode, getCanvasSize, backgroundImageScale, backgroundImageOpacity])
+  }, [exportResolution, downloadMode, getCanvasSize, backgroundImageScale, backgroundImageOpacity, borderWidth, borderColor, customCanvasSize])
 
   // 处理下载
   const handleDownload = useCallback(() => {
@@ -425,6 +421,84 @@ function PuzzleCanvas({
     setSelectedImageId(null)
   }, [])
 
+  // 获取图片区域的最小尺寸
+  const getContentBounds = useCallback(() => {
+    const canvas = fabricCanvasRef.current
+    if (!canvas) return { width: 0, height: 0 }
+    
+    const objects = canvas.getObjects()
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity
+    let hasImages = false
+    
+    objects.forEach((obj) => {
+      const pieceData = obj.get("pieceData")
+      if (pieceData) {
+        hasImages = true
+        obj.setCoords()
+        const bounds = obj.getBoundingRect()
+        minX = Math.min(minX, bounds.left)
+        minY = Math.min(minY, bounds.top)
+        maxX = Math.max(maxX, bounds.left + bounds.width)
+        maxY = Math.max(maxY, bounds.top + bounds.height)
+      }
+    })
+    
+    if (!hasImages) {
+      return { width: 0, height: 0 }
+    }
+    
+    return {
+      width: Math.max(0, maxX - minX),
+      height: Math.max(0, maxY - minY),
+    }
+  }, [])
+
+  // 获取所有图片的最大像素值
+  const getMaxImagePixels = useCallback(() => {
+    const canvas = fabricCanvasRef.current
+    if (!canvas) return { width: 0, height: 0 }
+    
+    let maxWidth = 0
+    let maxHeight = 0
+    
+    const objects = canvas.getObjects()
+    for (const obj of objects) {
+      const pieceData = obj.get("pieceData")
+      if (pieceData) {
+        // 获取图片的原始像素尺寸
+        // 尝试从 fabric 对象获取
+        const originalWidth = obj.get('originalWidth')
+        const originalHeight = obj.get('originalHeight')
+        
+        if (originalWidth && originalHeight) {
+          maxWidth = Math.max(maxWidth, originalWidth)
+          maxHeight = Math.max(maxHeight, originalHeight)
+        } else {
+          // 如果没有保存原始尺寸，尝试从图片元素获取
+          const imgElement = obj.getElement()
+          if (imgElement && imgElement.naturalWidth && imgElement.naturalHeight) {
+            maxWidth = Math.max(maxWidth, imgElement.naturalWidth)
+            maxHeight = Math.max(maxHeight, imgElement.naturalHeight)
+          } else {
+            // 最后尝试从缩放后的尺寸反推
+            const currentWidth = obj.width || 0
+            const currentHeight = obj.height || 0
+            const scaleX = obj.scaleX || 1
+            const scaleY = obj.scaleY || 1
+            if (currentWidth && currentHeight) {
+              const estimatedWidth = currentWidth / scaleX
+              const estimatedHeight = currentHeight / scaleY
+              maxWidth = Math.max(maxWidth, estimatedWidth)
+              maxHeight = Math.max(maxHeight, estimatedHeight)
+            }
+          }
+        }
+      }
+    }
+    
+    return { width: Math.ceil(maxWidth), height: Math.ceil(maxHeight) }
+  }, [])
+
   useImperativeHandle(
     ref,
     () => ({
@@ -432,8 +506,11 @@ function PuzzleCanvas({
       updateImage,
       selectedImageId,
       clearSelection: handleClearSelection,
+      getCanvasSize,
+      getContentBounds,
+      getMaxImagePixels,
     }),
-    [exportHighResImageCallback, updateImage, selectedImageId, handleClearSelection],
+    [exportHighResImageCallback, updateImage, selectedImageId, handleClearSelection, getCanvasSize, getContentBounds, getMaxImagePixels],
   )
 
   // 渲染拼图画布组件
@@ -446,30 +523,32 @@ function PuzzleCanvas({
         exportResolution={exportResolution}
         onExportResolutionChange={onExportResolutionChange}
         onDownload={handleDownload}
+        customCanvasSize={customCanvasSize}
       />
       {/* 支持缩放的画布容器 - 全屏显示，确保严格按比例缩放 */}
       {/* 去除所有 padding，边距已在 useCanvasSize 中精确计算 */}
       <div 
-        ref={scrollContainerRef}
+        ref={containerRef}
         className={`flex-1 bg-gradient-to-br from-gray-50 via-gray-100 to-gray-50 dark:from-[#0a0a0a] dark:via-[#111111] dark:to-[#0a0a0a] relative transition-colors ${
-          unrestrictedRatio ? 'overflow-auto scrollbar-hide' : 'overflow-auto flex items-center justify-center'
+          unrestrictedRatio ? '' : 'overflow-auto flex items-center justify-center'
         }`}
         style={{ 
           zIndex: 10,
-          // 确保滚动容器能够正确显示内容
           position: 'relative',
-          // 当不限制比例时，确保容器能够正确滚动
           minHeight: unrestrictedRatio ? '0' : 'auto',
-          // 确保滚动容器能够识别内容大小
           width: '100%',
+          maxWidth: '100%',
           height: '100%',
-          // 父容器的 padding，确保画布上的图片不被遮挡
-          padding: '6px',
+          // 不限制比例时，去掉 padding，让画布占满整个容器
+          padding: unrestrictedRatio ? '0' : '6px',
           margin: '0',
-          // 不限制比例时，隐藏滚动条但保持滚动功能
+          // 不限制比例时的样式
           ...(unrestrictedRatio ? {
-            scrollbarWidth: 'none', // Firefox
-            msOverflowStyle: 'none', // IE and Edge
+            overflow: 'hidden',
+            boxSizing: 'border-box',
+            minWidth: 0,
+            minHeight: 0,
+            flexBasis: 'auto',
           } : {}),
         }}
       >
@@ -478,15 +557,11 @@ function PuzzleCanvas({
             unrestrictedRatio ? 'overflow-visible' : 'overflow-visible'
           }`}
           style={{
-            // 使用精确计算的画布尺寸，直接设置宽度和高度
-            // getCanvasSize() 已经根据 aspectRatio 和可用空间计算了精确尺寸（已考虑父容器 padding）
-            // 当 unrestrictedRatio 为 true 时，画布容器使用 100% 宽度和 100% 高度铺满父容器
-            // 固定比例时，画布也会根据图片内容动态调整，并支持滚动
-            // 注意：尺寸会通过 JavaScript 动态更新，这里设置初始值
+            // 不限制比例时，使用 100% 占满父容器；固定比例时，使用计算的尺寸
             width: unrestrictedRatio ? '100%' : `${getCanvasSize().width}px`,
             height: unrestrictedRatio ? '100%' : `${getCanvasSize().height}px`,
-            minWidth: `${getCanvasSize().width}px`,
-            minHeight: `${getCanvasSize().height}px`,
+            minWidth: unrestrictedRatio ? '0' : `${getCanvasSize().width}px`,
+            minHeight: unrestrictedRatio ? '0' : `${getCanvasSize().height}px`,
             maxWidth: unrestrictedRatio ? 'none' : 'none',
             maxHeight: unrestrictedRatio ? 'none' : 'none',
             position: "relative",
@@ -494,12 +569,26 @@ function PuzzleCanvas({
             transition: unrestrictedRatio ? "none" : "width 0.3s ease, height 0.3s ease, background-color 0.3s ease, box-shadow 0.3s ease",
             boxSizing: "border-box",
             margin: unrestrictedRatio ? "0" : "auto",
+            // 不限制比例时，确保没有 margin
+            ...(unrestrictedRatio ? {
+              marginTop: '0',
+              marginBottom: '0',
+              marginLeft: '0',
+              marginRight: '0',
+            } : {}),
             boxShadow: "0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)",
             zIndex: 20,
             pointerEvents: "auto",
             touchAction: "auto",
             // 确保画布容器不会被 flex 布局收缩
             flexShrink: 0,
+            flexGrow: 0,
+            // 不限制比例时，使用 100% 占满父容器
+            ...(unrestrictedRatio ? {
+              display: 'block',
+              width: '100%',
+              height: '100%',
+            } : {}),
             // 设置 CSS 变量初始值，供网格背景层使用
             '--canvas-width': unrestrictedRatio ? '100%' : `${getCanvasSize().width}px`,
             '--canvas-height': unrestrictedRatio ? '100%' : `${getCanvasSize().height}px`,
@@ -520,6 +609,20 @@ function PuzzleCanvas({
               touchAction: "none",
             }}
           />
+          {/* 画布尺寸显示 - 只在限制比例时显示 */}
+          {!unrestrictedRatio && (
+            <div
+              className="absolute top-2 left-2 text-xs text-gray-500 dark:text-gray-400 bg-white/80 dark:bg-gray-800/80 px-2 py-1 rounded shadow-sm pointer-events-none z-40"
+              style={{
+                fontFamily: 'monospace',
+                backdropFilter: 'blur(4px)',
+              }}
+            >
+              {customCanvasSize.width && customCanvasSize.height
+                ? `${customCanvasSize.width} × ${customCanvasSize.height}`
+                : `${getCanvasSize().width * exportResolution} × ${getCanvasSize().height * exportResolution}`}
+            </div>
+          )}
           {/* 浮动提示信息 - 放在画布容器顶部 */}
           <CanvasTip show={showTip} onClose={() => setShowTip(false)} previewMode={previewMode} />
         </div>

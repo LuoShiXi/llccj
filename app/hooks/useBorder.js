@@ -1,0 +1,545 @@
+import { useRef, useEffect } from "react"
+import { loadFabric } from "../utils/fabricLoader"
+
+/**
+ * 边框管理 Hook
+ * @param {Object} params - 参数对象
+ * @param {React.RefObject} params.fabricCanvasRef - Fabric.js canvas 实例的 ref
+ * @param {number} params.borderWidth - 边框大小（0-50px）
+ * @param {string} params.borderColor - 边框颜色
+ * @param {string} params.downloadMode - 下载方式：'canvas' | 'content'
+ * @param {Array} params.images - 图片数组（用于计算内容区域）
+ * @param {boolean} params.isCanvasReady - 画布是否已初始化
+ * @param {boolean} params.unrestrictedRatio - 是否不限制画布比例
+ */
+export function useBorder({
+  fabricCanvasRef,
+  borderWidth = 0,
+  borderColor = '#000000',
+  downloadMode = 'canvas',
+  images = [],
+  isCanvasReady = false,
+  unrestrictedRatio = false,
+}) {
+  // 边框对象引用（使用矩形或四条线）
+  const borderRectRef = useRef(null)
+  const borderLinesRef = useRef({
+    top: null,
+    right: null,
+    bottom: null,
+    left: null,
+  })
+  const borderCornersRef = useRef({
+    topLeft: null,
+    topRight: null,
+    bottomLeft: null,
+    bottomRight: null,
+  })
+
+  useEffect(() => {
+    const canvas = fabricCanvasRef.current
+    if (!canvas || !isCanvasReady) return
+
+    const updateBorder = async () => {
+      if (!canvas) return
+
+      // 如果边框大小为0，移除边框
+      if (borderWidth <= 0) {
+        const rect = borderRectRef.current
+        const lines = borderLinesRef.current
+        const corners = borderCornersRef.current
+        if (rect) {
+          canvas.remove(rect)
+          borderRectRef.current = null
+        }
+        if (lines.top) {
+          canvas.remove(lines.top)
+          canvas.remove(lines.right)
+          canvas.remove(lines.bottom)
+          canvas.remove(lines.left)
+          lines.top = null
+          lines.right = null
+          lines.bottom = null
+          lines.left = null
+        }
+        if (corners.topLeft) {
+          canvas.remove(corners.topLeft)
+          canvas.remove(corners.topRight)
+          canvas.remove(corners.bottomLeft)
+          canvas.remove(corners.bottomRight)
+          corners.topLeft = null
+          corners.topRight = null
+          corners.bottomLeft = null
+          corners.bottomRight = null
+        }
+        canvas.renderAll()
+        return
+      }
+
+      // 确保 fabric 已加载
+      const fabric = await loadFabric()
+
+      // 不限制比例时，边框仅绘制在图片区域
+      const effectiveDownloadMode = unrestrictedRatio ? 'content' : downloadMode
+      
+      // 计算边框位置和尺寸
+      let borderX = 0, borderY = 0, borderWidth_px = 0, borderHeight_px = 0
+
+      if (effectiveDownloadMode === 'content') {
+        // 按图片区域：计算所有图片的边界
+        let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity
+        let hasImages = false
+
+        canvas.getObjects().forEach((obj) => {
+          const pieceData = obj.get("pieceData")
+          if (pieceData) {
+            hasImages = true
+            obj.setCoords()
+            const bounds = obj.getBoundingRect()
+            minX = Math.min(minX, bounds.left)
+            minY = Math.min(minY, bounds.top)
+            maxX = Math.max(maxX, bounds.left + bounds.width)
+            maxY = Math.max(maxY, bounds.top + bounds.height)
+          }
+        })
+
+        if (!hasImages) {
+          // 没有图片，不显示边框
+          const rect = borderRectRef.current
+          const lines = borderLinesRef.current
+          const corners = borderCornersRef.current
+          if (rect) {
+            canvas.remove(rect)
+            borderRectRef.current = null
+          }
+          if (lines.top) {
+            canvas.remove(lines.top)
+            canvas.remove(lines.right)
+            canvas.remove(lines.bottom)
+            canvas.remove(lines.left)
+            lines.top = null
+            lines.right = null
+            lines.bottom = null
+            lines.left = null
+          }
+          if (corners.topLeft) {
+            canvas.remove(corners.topLeft)
+            canvas.remove(corners.topRight)
+            canvas.remove(corners.bottomLeft)
+            canvas.remove(corners.bottomRight)
+            corners.topLeft = null
+            corners.topRight = null
+            corners.bottomLeft = null
+            corners.bottomRight = null
+          }
+          canvas.renderAll()
+          return
+        }
+
+        // 有图片，使用图片边界
+        borderX = minX
+        borderY = minY
+        borderWidth_px = maxX - minX
+        borderHeight_px = maxY - minY
+        
+        // 限制比例模式：确保图片边界+边框大小不超出画布边界
+        // 分别计算上下左右边界（精确计算）
+        if (!unrestrictedRatio && borderWidth > 0) {
+          const canvasWidth = canvas.width
+          const canvasHeight = canvas.height
+          
+          // 左边界：图片左边界 - 边框宽度应该 >= 0
+          // 如果超出，调整边框起始位置，但保持图片边界不变
+          const leftBorderStart = borderX - borderWidth
+          if (leftBorderStart < 0) {
+            // 边框需要向内收缩，但图片边界不变
+            const adjustX = -leftBorderStart
+            borderX = borderX + adjustX
+            borderWidth_px = Math.max(0, borderWidth_px - adjustX)
+          }
+          
+          // 右边界：图片右边界 + 边框宽度应该 <= canvas.width
+          const rightBorderEnd = maxX + borderWidth
+          if (rightBorderEnd > canvasWidth) {
+            // 边框需要向内收缩
+            const adjustX = rightBorderEnd - canvasWidth
+            borderWidth_px = Math.max(0, borderWidth_px - adjustX)
+          }
+          
+          // 上边界：图片上边界 - 边框宽度应该 >= 0
+          const topBorderStart = borderY - borderWidth
+          if (topBorderStart < 0) {
+            // 边框需要向内收缩，但图片边界不变
+            const adjustY = -topBorderStart
+            borderY = borderY + adjustY
+            borderHeight_px = Math.max(0, borderHeight_px - adjustY)
+          }
+          
+          // 下边界：图片下边界 + 边框宽度应该 <= canvas.height
+          const bottomBorderEnd = maxY + borderWidth
+          if (bottomBorderEnd > canvasHeight) {
+            // 边框需要向内收缩
+            const adjustY = bottomBorderEnd - canvasHeight
+            borderHeight_px = Math.max(0, borderHeight_px - adjustY)
+          }
+        }
+      } else {
+        // 按画布尺寸：使用整个画布
+        borderX = 0
+        borderY = 0
+        borderWidth_px = canvas.width
+        borderHeight_px = canvas.height
+      }
+
+      // 根据下载模式选择不同的绘制方式
+      if (effectiveDownloadMode === 'content') {
+        // 图片区域模式：使用四条线分别处理上下左右，向外绘制，确保四个角完整
+        const lines = borderLinesRef.current
+        const halfStroke = borderWidth / 2
+
+        // 如果矩形已存在，先移除（如果之前是矩形模式）
+        if (borderRectRef.current) {
+          canvas.remove(borderRectRef.current)
+          borderRectRef.current = null
+        }
+
+        // 如果线条已存在，先移除再重新创建，确保更新生效
+        const corners = borderCornersRef.current
+        if (lines.top) {
+          canvas.remove(lines.top)
+          lines.top = null
+        }
+        if (lines.bottom) {
+          canvas.remove(lines.bottom)
+          lines.bottom = null
+        }
+        if (lines.left) {
+          canvas.remove(lines.left)
+          lines.left = null
+        }
+        if (lines.right) {
+          canvas.remove(lines.right)
+          lines.right = null
+        }
+        // 移除角部矩形
+        if (corners.topLeft) {
+          canvas.remove(corners.topLeft)
+          canvas.remove(corners.topRight)
+          canvas.remove(corners.bottomLeft)
+          canvas.remove(corners.bottomRight)
+          corners.topLeft = null
+          corners.topRight = null
+          corners.bottomLeft = null
+          corners.bottomRight = null
+        }
+
+        // 上边框：从图片上边界向上绘制（向外）
+        // 线条中心在 borderY - halfStroke，这样 stroke 内边缘对齐 borderY
+        // 线条延伸到角部外侧，确保角部完整
+        lines.top = new fabric.Line(
+          [borderX - borderWidth, borderY - halfStroke, borderX + borderWidth_px + borderWidth, borderY - halfStroke],
+          {
+            stroke: borderColor,
+            strokeWidth: borderWidth,
+            selectable: false,
+            evented: false,
+            excludeFromExport: false,
+            objectCaching: false,
+          }
+        )
+        canvas.add(lines.top)
+
+        // 下边框：从图片下边界向下绘制（向外）
+        // 线条中心在 borderY + borderHeight_px + halfStroke，这样 stroke 内边缘对齐 borderY + borderHeight_px
+        // 线条延伸到角部外侧，确保角部完整
+        lines.bottom = new fabric.Line(
+          [borderX - borderWidth, borderY + borderHeight_px + halfStroke, borderX + borderWidth_px + borderWidth, borderY + borderHeight_px + halfStroke],
+          {
+            stroke: borderColor,
+            strokeWidth: borderWidth,
+            selectable: false,
+            evented: false,
+            excludeFromExport: false,
+            objectCaching: false,
+          }
+        )
+        canvas.add(lines.bottom)
+
+        // 左边框：从图片左边界向左绘制（向外）
+        // 线条中心在 borderX - halfStroke，这样 stroke 内边缘对齐 borderX
+        // 线条延伸到角部外侧，确保角部完整
+        lines.left = new fabric.Line(
+          [borderX - halfStroke, borderY - borderWidth, borderX - halfStroke, borderY + borderHeight_px + borderWidth],
+          {
+            stroke: borderColor,
+            strokeWidth: borderWidth,
+            selectable: false,
+            evented: false,
+            excludeFromExport: false,
+            objectCaching: false,
+          }
+        )
+        canvas.add(lines.left)
+
+        // 右边框：从图片右边界向右绘制（向外）
+        // 线条中心在 borderX + borderWidth_px + halfStroke，这样 stroke 内边缘对齐 borderX + borderWidth_px
+        // 线条延伸到角部外侧，确保角部完整
+        lines.right = new fabric.Line(
+          [borderX + borderWidth_px + halfStroke, borderY - borderWidth, borderX + borderWidth_px + halfStroke, borderY + borderHeight_px + borderWidth],
+          {
+            stroke: borderColor,
+            strokeWidth: borderWidth,
+            selectable: false,
+            evented: false,
+            excludeFromExport: false,
+            objectCaching: false,
+          }
+        )
+        canvas.add(lines.right)
+
+        // 添加四个角部矩形，确保角部完整
+        // 左上角
+        corners.topLeft = new fabric.Rect({
+          left: borderX - borderWidth,
+          top: borderY - borderWidth,
+          width: borderWidth,
+          height: borderWidth,
+          fill: borderColor,
+          selectable: false,
+          evented: false,
+          excludeFromExport: false,
+          objectCaching: false,
+        })
+        canvas.add(corners.topLeft)
+
+        // 右上角
+        corners.topRight = new fabric.Rect({
+          left: borderX + borderWidth_px,
+          top: borderY - borderWidth,
+          width: borderWidth,
+          height: borderWidth,
+          fill: borderColor,
+          selectable: false,
+          evented: false,
+          excludeFromExport: false,
+          objectCaching: false,
+        })
+        canvas.add(corners.topRight)
+
+        // 左下角
+        corners.bottomLeft = new fabric.Rect({
+          left: borderX - borderWidth,
+          top: borderY + borderHeight_px,
+          width: borderWidth,
+          height: borderWidth,
+          fill: borderColor,
+          selectable: false,
+          evented: false,
+          excludeFromExport: false,
+          objectCaching: false,
+        })
+        canvas.add(corners.bottomLeft)
+
+        // 右下角
+        corners.bottomRight = new fabric.Rect({
+          left: borderX + borderWidth_px,
+          top: borderY + borderHeight_px,
+          width: borderWidth,
+          height: borderWidth,
+          fill: borderColor,
+          selectable: false,
+          evented: false,
+          excludeFromExport: false,
+          objectCaching: false,
+        })
+        canvas.add(corners.bottomRight)
+
+        // 确保所有边框线和角部在最上层
+        if (lines.top) canvas.bringObjectToFront(lines.top)
+        if (lines.right) canvas.bringObjectToFront(lines.right)
+        if (lines.bottom) canvas.bringObjectToFront(lines.bottom)
+        if (lines.left) canvas.bringObjectToFront(lines.left)
+        if (corners.topLeft) canvas.bringObjectToFront(corners.topLeft)
+        if (corners.topRight) canvas.bringObjectToFront(corners.topRight)
+        if (corners.bottomLeft) canvas.bringObjectToFront(corners.bottomLeft)
+        if (corners.bottomRight) canvas.bringObjectToFront(corners.bottomRight)
+        
+        // 强制清除所有线条和角部的缓存
+        if (lines.top) {
+          lines.top.dirty = true
+          if (lines.top._cacheCanvas) lines.top._cacheCanvas = null
+        }
+        if (lines.right) {
+          lines.right.dirty = true
+          if (lines.right._cacheCanvas) lines.right._cacheCanvas = null
+        }
+        if (lines.bottom) {
+          lines.bottom.dirty = true
+          if (lines.bottom._cacheCanvas) lines.bottom._cacheCanvas = null
+        }
+        if (lines.left) {
+          lines.left.dirty = true
+          if (lines.left._cacheCanvas) lines.left._cacheCanvas = null
+        }
+        if (corners.topLeft) {
+          corners.topLeft.dirty = true
+          if (corners.topLeft._cacheCanvas) corners.topLeft._cacheCanvas = null
+        }
+        if (corners.topRight) {
+          corners.topRight.dirty = true
+          if (corners.topRight._cacheCanvas) corners.topRight._cacheCanvas = null
+        }
+        if (corners.bottomLeft) {
+          corners.bottomLeft.dirty = true
+          if (corners.bottomLeft._cacheCanvas) corners.bottomLeft._cacheCanvas = null
+        }
+        if (corners.bottomRight) {
+          corners.bottomRight.dirty = true
+          if (corners.bottomRight._cacheCanvas) corners.bottomRight._cacheCanvas = null
+        }
+      } else {
+        // 画布模式：使用四条线绘制边框，绘制在画布边界上（不超出边界）
+        const lines = borderLinesRef.current
+        const halfStroke = borderWidth / 2
+
+        // 如果矩形已存在，先移除（如果之前是图片区域模式）
+        if (borderRectRef.current) {
+          canvas.remove(borderRectRef.current)
+          borderRectRef.current = null
+        }
+
+        // 如果线条已存在，先移除再重新创建，确保更新生效
+        if (lines.top) {
+          canvas.remove(lines.top)
+          lines.top = null
+        }
+        if (lines.bottom) {
+          canvas.remove(lines.bottom)
+          lines.bottom = null
+        }
+        if (lines.left) {
+          canvas.remove(lines.left)
+          lines.left = null
+        }
+        if (lines.right) {
+          canvas.remove(lines.right)
+          lines.right = null
+        }
+
+        // 上边框：绘制在画布顶部边界上（向内）
+        lines.top = new fabric.Line(
+          [borderX, borderY + halfStroke, borderX + borderWidth_px, borderY + halfStroke],
+          {
+            stroke: borderColor,
+            strokeWidth: borderWidth,
+            selectable: false,
+            evented: false,
+            excludeFromExport: false,
+            objectCaching: false,
+          }
+        )
+        canvas.add(lines.top)
+
+        // 下边框：绘制在画布底部边界上（向内）
+        lines.bottom = new fabric.Line(
+          [borderX, borderY + borderHeight_px - halfStroke, borderX + borderWidth_px, borderY + borderHeight_px - halfStroke],
+          {
+            stroke: borderColor,
+            strokeWidth: borderWidth,
+            selectable: false,
+            evented: false,
+            excludeFromExport: false,
+            objectCaching: false,
+          }
+        )
+        canvas.add(lines.bottom)
+
+        // 左边框：绘制在画布左侧边界上（向内）
+        lines.left = new fabric.Line(
+          [borderX + halfStroke, borderY, borderX + halfStroke, borderY + borderHeight_px],
+          {
+            stroke: borderColor,
+            strokeWidth: borderWidth,
+            selectable: false,
+            evented: false,
+            excludeFromExport: false,
+            objectCaching: false,
+          }
+        )
+        canvas.add(lines.left)
+
+        // 右边框：绘制在画布右侧边界上（向内）
+        lines.right = new fabric.Line(
+          [borderX + borderWidth_px - halfStroke, borderY, borderX + borderWidth_px - halfStroke, borderY + borderHeight_px],
+          {
+            stroke: borderColor,
+            strokeWidth: borderWidth,
+            selectable: false,
+            evented: false,
+            excludeFromExport: false,
+            objectCaching: false,
+          }
+        )
+        canvas.add(lines.right)
+
+        // 确保所有边框线在最上层
+        if (lines.top) canvas.bringObjectToFront(lines.top)
+        if (lines.right) canvas.bringObjectToFront(lines.right)
+        if (lines.bottom) canvas.bringObjectToFront(lines.bottom)
+        if (lines.left) canvas.bringObjectToFront(lines.left)
+        
+        // 强制清除所有线条的缓存
+        if (lines.top) {
+          lines.top.dirty = true
+          if (lines.top._cacheCanvas) lines.top._cacheCanvas = null
+        }
+        if (lines.right) {
+          lines.right.dirty = true
+          if (lines.right._cacheCanvas) lines.right._cacheCanvas = null
+        }
+        if (lines.bottom) {
+          lines.bottom.dirty = true
+          if (lines.bottom._cacheCanvas) lines.bottom._cacheCanvas = null
+        }
+        if (lines.left) {
+          lines.left.dirty = true
+          if (lines.left._cacheCanvas) lines.left._cacheCanvas = null
+        }
+      }
+      
+      // 强制重新渲染，确保边框大小和颜色变化时立即生效
+      canvas.renderAll()
+    }
+
+    // 立即更新边框（不延迟）
+    updateBorder().catch(err => {
+      console.error('Error updating border:', err)
+    })
+    
+    // 监听画布对象变化，更新边框
+    const handleObjectModified = () => {
+      updateBorder().catch(err => {
+        console.error('Error updating border:', err)
+      })
+    }
+    
+    if (canvas) {
+      canvas.on('object:modified', handleObjectModified)
+      canvas.on('object:moving', handleObjectModified)
+      canvas.on('object:scaling', handleObjectModified)
+      canvas.on('object:rotating', handleObjectModified)
+    }
+
+    return () => {
+      if (canvas) {
+        canvas.off('object:modified', handleObjectModified)
+        canvas.off('object:moving', handleObjectModified)
+        canvas.off('object:scaling', handleObjectModified)
+        canvas.off('object:rotating', handleObjectModified)
+      }
+    }
+  }, [fabricCanvasRef, borderWidth, borderColor, downloadMode, images, isCanvasReady, unrestrictedRatio])
+
+  return { borderLinesRef }
+}
+

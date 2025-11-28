@@ -9,6 +9,7 @@ import { Download } from "lucide-react"
  * @param {number} props.exportResolution - 导出清晰度倍数
  * @param {Function} props.onExportResolutionChange - 清晰度改变回调函数
  * @param {Function} props.onDownload - 下载回调函数
+ * @param {Object} props.customCanvasSize - 自定义画布像素 { width: number | null, height: number | null }
  */
 export default function PuzzleCanvasToolbar({
   previewMode,
@@ -16,10 +17,14 @@ export default function PuzzleCanvasToolbar({
   exportResolution,
   onExportResolutionChange,
   onDownload,
+  customCanvasSize = { width: null, height: null },
 }) {
   if (previewMode || imagesCount === 0) {
     return null
   }
+
+  // 判断是否启用了自定义像素
+  const isCustomSizeEnabled = customCanvasSize && customCanvasSize.width !== null && customCanvasSize.width !== undefined && customCanvasSize.height !== null && customCanvasSize.height !== undefined
 
   return (
     <div className="absolute top-0 right-0 z-50" style={{ marginRight: '80px' }}>
@@ -29,15 +34,20 @@ export default function PuzzleCanvasToolbar({
           {onExportResolutionChange && (
             <select
               value={exportResolution}
-              onChange={(e) => onExportResolutionChange(Number(e.target.value))}
-              className="px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-[#111111] text-gray-900 dark:text-gray-100 hover:border-green-400 dark:hover:border-green-500 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-green-500 transition-all flex-shrink-0 shadow-sm hover:shadow-md"
-              title="选择导出清晰度"
+              onChange={(e) => {
+                if (!isCustomSizeEnabled) {
+                  onExportResolutionChange(Number(e.target.value))
+                }
+              }}
+              disabled={isCustomSizeEnabled}
+              className={`px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-[#111111] text-gray-900 dark:text-gray-100 hover:border-green-400 dark:hover:border-green-500 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-green-500 transition-all flex-shrink-0 shadow-sm hover:shadow-md ${
+                isCustomSizeEnabled ? 'opacity-50 cursor-not-allowed' : ''
+              }`}
+              title={isCustomSizeEnabled ? "自定义像素模式下，清晰度选项已禁用" : "选择导出清晰度"}
             >
               <option value={1}>标准 (1x)</option>
               <option value={2}>高清 (2x)</option>
               <option value={4}>超高清 (4x)</option>
-              <option value={6}>极高清 (6x)</option>
-              <option value={8}>打印级 (8x)</option>
             </select>
           )}
           {/* 下载按钮 */}

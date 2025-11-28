@@ -39,6 +39,8 @@ export function useCanvas({
   calculateMagneticSnap,
   imageSpacingRef,
   applySpacingConstraint,
+  borderWidth = 0, // 边框大小，当 > 0 时限制图片不能超出画布边界减去边框宽度
+  unrestrictedRatio = false, // 是否不限制画布比例
 }) {
   // 用于跟踪拖动状态
   const dragStateRef = useRef({
@@ -48,6 +50,91 @@ export function useCanvas({
     velocity: 0,
     isSnapped: false,
   })
+  
+  // 使用 ref 存储 borderWidth 和 unrestrictedRatio，确保事件处理函数能访问最新值
+  const borderWidthRef = useRef(borderWidth)
+  const unrestrictedRatioRef = useRef(unrestrictedRatio)
+  
+  // 实时更新 ref 值
+  useEffect(() => {
+    borderWidthRef.current = borderWidth
+  }, [borderWidth])
+  
+  useEffect(() => {
+    unrestrictedRatioRef.current = unrestrictedRatio
+  }, [unrestrictedRatio])
+  
+  // 当 borderWidth 变化时，重新调整所有图片位置，确保在边界内
+  useEffect(() => {
+    const currentUnrestrictedRatio = unrestrictedRatioRef.current
+    if (currentUnrestrictedRatio) return
+    
+    const canvas = fabricCanvasRef.current
+    if (!canvas || !canvas.lowerCanvasEl || !canvas.upperCanvasEl) return
+    
+    // 延迟执行，确保画布已完全初始化
+    const timer = setTimeout(() => {
+      const objects = canvas.getObjects().filter(obj => {
+        const pieceData = obj.get("pieceData")
+        return pieceData && pieceData.imageId
+      })
+      
+      if (objects.length === 0) return
+      
+      const canvasWidth = Math.floor(canvas.width)
+      const canvasHeight = Math.floor(canvas.height)
+      const currentBorderWidth = borderWidthRef.current
+      
+      // 计算边界
+      const leftBound = Math.floor(Math.max(0, currentBorderWidth))
+      const rightBound = Math.floor(Math.max(leftBound, canvasWidth - currentBorderWidth))
+      const topBound = Math.floor(Math.max(0, currentBorderWidth))
+      const bottomBound = Math.floor(Math.max(topBound, canvasHeight - currentBorderWidth))
+      
+      // 调整所有图片位置
+      objects.forEach((obj) => {
+        obj.setCoords()
+        const bounds = obj.getBoundingRect()
+        const boundsLeft = Math.floor(bounds.left)
+        const boundsRight = Math.floor(bounds.left + bounds.width)
+        const boundsTop = Math.floor(bounds.top)
+        const boundsBottom = Math.floor(bounds.top + bounds.height)
+        
+        let needsAdjust = false
+        let newLeft = obj.left
+        let newTop = obj.top
+        
+        if (boundsLeft < leftBound) {
+          newLeft = obj.left + (leftBound - boundsLeft)
+          needsAdjust = true
+        }
+        if (boundsRight > rightBound) {
+          newLeft = obj.left - (boundsRight - rightBound)
+          needsAdjust = true
+        }
+        if (boundsTop < topBound) {
+          newTop = obj.top + (topBound - boundsTop)
+          needsAdjust = true
+        }
+        if (boundsBottom > bottomBound) {
+          newTop = obj.top - (boundsBottom - bottomBound)
+          needsAdjust = true
+        }
+        
+        if (needsAdjust) {
+          obj.set({
+            left: Math.round(newLeft),
+            top: Math.round(newTop),
+          })
+          obj.setCoords()
+        }
+      })
+      
+      canvas.renderAll()
+    }, 100)
+    
+    return () => clearTimeout(timer)
+  }, [borderWidth, unrestrictedRatio, fabricCanvasRef])
 
   useEffect(() => {
     // 确保只有在 canvasRef 有效时才初始化
@@ -290,6 +377,110 @@ export function useCanvas({
         }
       }
 
+      // 限制图片和边框不能超出画布边界（两种模式都限制）
+      // 使用 ref 获取最新的 borderWidth 值，确保实时响应边框宽度变化
+      const currentBorderWidth = borderWidthRef.current
+      const currentUnrestrictedRatio = unrestrictedRatioRef.current
+      
+      if (canvas) {
+        obj.setCoords()
+        const bounds = obj.getBoundingRect()
+        const canvasWidth = Math.floor(canvas.width)
+        const canvasHeight = Math.floor(canvas.height)
+        
+        // 分别精确计算上下左右边界（精确到像素，使用最新的 borderWidth 值）
+        const leftBound = Math.floor(Math.max(0, currentBorderWidth))
+        const rightBound = Math.floor(Math.max(leftBound, canvasWidth - currentBorderWidth))
+        const topBound = Math.floor(Math.max(0, currentBorderWidth))
+        const bottomBound = Math.floor(Math.max(topBound, canvasHeight - currentBorderWidth))
+        
+        // 获取边界框的精确坐标（使用 Math.floor 确保整数）
+        const boundsLeft = Math.floor(bounds.left)
+        const boundsRight = Math.floor(bounds.left + bounds.width)
+        const boundsTop = Math.floor(bounds.top)
+        const boundsBottom = Math.floor(bounds.top + bounds.height)
+        
+        let newLeft = obj.left
+        let newTop = obj.top
+        let needsConstraint = false
+
+        // 左边界：图片左边缘应该 >= leftBound（精确到像素）
+        if (boundsLeft < leftBound) {
+          const adjustX = leftBound - boundsLeft
+          newLeft = obj.left + adjustX
+          needsConstraint = true
+        }
+        
+        // 右边界：图片右边缘应该 <= rightBound（精确到像素）
+        if (boundsRight > rightBound) {
+          const adjustX = boundsRight - rightBound
+          newLeft = obj.left - adjustX
+          needsConstraint = true
+        }
+        
+        // 上边界：图片上边缘应该 >= topBound（精确到像素）
+        if (boundsTop < topBound) {
+          const adjustY = topBound - boundsTop
+          newTop = obj.top + adjustY
+          needsConstraint = true
+        }
+        
+        // 下边界：图片下边缘应该 <= bottomBound（精确到像素）
+        if (boundsBottom > bottomBound) {
+          const adjustY = boundsBottom - bottomBound
+          newTop = obj.top - adjustY
+          needsConstraint = true
+        }
+
+        if (needsConstraint) {
+          // 使用 Math.round 确保位置是整数像素
+          obj.set({
+            left: Math.round(newLeft),
+            top: Math.round(newTop),
+          })
+          obj.setCoords()
+          // 验证调整后的位置是否在边界内
+          obj.setCoords()
+          const newBounds = obj.getBoundingRect()
+          const newBoundsLeft = Math.floor(newBounds.left)
+          const newBoundsRight = Math.floor(newBounds.left + newBounds.width)
+          const newBoundsTop = Math.floor(newBounds.top)
+          const newBoundsBottom = Math.floor(newBounds.top + newBounds.height)
+          
+          // 如果调整后仍然超出边界，进行二次修正
+          if (newBoundsLeft < leftBound || newBoundsRight > rightBound || 
+              newBoundsTop < topBound || newBoundsBottom > bottomBound) {
+            let finalLeft = obj.left
+            let finalTop = obj.top
+            
+            if (newBoundsLeft < leftBound) {
+              finalLeft = obj.left + (leftBound - newBoundsLeft)
+            }
+            if (newBoundsRight > rightBound) {
+              finalLeft = obj.left - (newBoundsRight - rightBound)
+            }
+            if (newBoundsTop < topBound) {
+              finalTop = obj.top + (topBound - newBoundsTop)
+            }
+            if (newBoundsBottom > bottomBound) {
+              finalTop = obj.top - (newBoundsBottom - bottomBound)
+            }
+            
+            obj.set({
+              left: Math.round(finalLeft),
+              top: Math.round(finalTop),
+            })
+            obj.setCoords()
+            newLeft = finalLeft
+            newTop = finalTop
+          }
+          
+          // 更新拖动状态
+          dragStateRef.current.lastX = newLeft
+          dragStateRef.current.lastY = newTop
+        }
+      }
+
       // 强制更新坐标，防止控制点分离（特别是在负坐标时）
       // 直接更新坐标，确保控制点正确显示
       if (obj && obj.setCoords) {
@@ -398,10 +589,134 @@ export function useCanvas({
       }
     })
 
+    // 在缩放和旋转时也限制边界（精确控制）
+    // 使用 ref 获取最新的 borderWidth 值，确保实时响应边框宽度变化
+    const constrainObjectBounds = (obj) => {
+      const currentBorderWidth = borderWidthRef.current
+      
+      if (!canvas) return
+      
+      obj.setCoords()
+      const bounds = obj.getBoundingRect()
+      const canvasWidth = Math.floor(canvas.width)
+      const canvasHeight = Math.floor(canvas.height)
+      
+      // 分别精确计算上下左右边界（精确到像素，使用最新的 borderWidth 值）
+      const leftBound = Math.floor(Math.max(0, currentBorderWidth))
+      const rightBound = Math.floor(Math.max(leftBound, canvasWidth - currentBorderWidth))
+      const topBound = Math.floor(Math.max(0, currentBorderWidth))
+      const bottomBound = Math.floor(Math.max(topBound, canvasHeight - currentBorderWidth))
+      
+      // 获取边界框的精确坐标
+      const boundsLeft = Math.floor(bounds.left)
+      const boundsRight = Math.floor(bounds.left + bounds.width)
+      const boundsTop = Math.floor(bounds.top)
+      const boundsBottom = Math.floor(bounds.top + bounds.height)
+      
+      let newLeft = obj.left
+      let newTop = obj.top
+      let needsConstraint = false
+
+      // 左边界：图片左边缘应该 >= leftBound
+      if (boundsLeft < leftBound) {
+        const adjustX = leftBound - boundsLeft
+        newLeft = obj.left + adjustX
+        needsConstraint = true
+      }
+      
+      // 右边界：图片右边缘应该 <= rightBound
+      if (boundsRight > rightBound) {
+        const adjustX = boundsRight - rightBound
+        newLeft = obj.left - adjustX
+        needsConstraint = true
+      }
+      
+      // 上边界：图片上边缘应该 >= topBound
+      if (boundsTop < topBound) {
+        const adjustY = topBound - boundsTop
+        newTop = obj.top + adjustY
+        needsConstraint = true
+      }
+      
+      // 下边界：图片下边缘应该 <= bottomBound
+      if (boundsBottom > bottomBound) {
+        const adjustY = boundsBottom - bottomBound
+        newTop = obj.top - adjustY
+        needsConstraint = true
+      }
+
+      if (needsConstraint) {
+        obj.set({
+          left: Math.round(newLeft),
+          top: Math.round(newTop),
+        })
+        obj.setCoords()
+        
+        // 验证并二次修正
+        obj.setCoords()
+        const newBounds = obj.getBoundingRect()
+        const newBoundsLeft = Math.floor(newBounds.left)
+        const newBoundsRight = Math.floor(newBounds.left + newBounds.width)
+        const newBoundsTop = Math.floor(newBounds.top)
+        const newBoundsBottom = Math.floor(newBounds.top + newBounds.height)
+        
+        if (newBoundsLeft < leftBound || newBoundsRight > rightBound || 
+            newBoundsTop < topBound || newBoundsBottom > bottomBound) {
+          let finalLeft = obj.left
+          let finalTop = obj.top
+          
+          if (newBoundsLeft < leftBound) {
+            finalLeft = obj.left + (leftBound - newBoundsLeft)
+          }
+          if (newBoundsRight > rightBound) {
+            finalLeft = obj.left - (newBoundsRight - rightBound)
+          }
+          if (newBoundsTop < topBound) {
+            finalTop = obj.top + (topBound - newBoundsTop)
+          }
+          if (newBoundsBottom > bottomBound) {
+            finalTop = obj.top - (newBoundsBottom - bottomBound)
+          }
+          
+          obj.set({
+            left: Math.round(finalLeft),
+            top: Math.round(finalTop),
+          })
+          obj.setCoords()
+        }
+      }
+    }
+
+    // 监听缩放事件
+    canvas.on("object:scaling", (e) => {
+      const obj = e.target
+      if (!obj) return
+      const pieceData = obj.get("pieceData")
+      if (pieceData) {
+        constrainObjectBounds(obj)
+      }
+    })
+
+    // 监听旋转事件
+    canvas.on("object:rotating", (e) => {
+      const obj = e.target
+      if (!obj) return
+      const pieceData = obj.get("pieceData")
+      if (pieceData) {
+        constrainObjectBounds(obj)
+      }
+    })
+
     // 监听对象缩放和旋转事件
     canvas.on("object:modified", (e) => {
       const obj = e.target
       if (!obj) return
+      
+      // 限制比例模式下，确保修改后也在边界内
+      const pieceData = obj.get("pieceData")
+      if (pieceData) {
+        constrainObjectBounds(obj)
+      }
 
       // 检查是否为多选对象（ActiveSelection）
       const isActiveSelection = obj.type === 'activeSelection' && obj._objects && obj._objects.length > 1
@@ -421,7 +736,6 @@ export function useCanvas({
         obj.setCoords()
       }
 
-      const pieceData = obj.get("pieceData")
       if (!pieceData) {
         // 如果是多选对象，需要更新所有子对象的位置信息
         if (isActiveSelection && obj._objects) {

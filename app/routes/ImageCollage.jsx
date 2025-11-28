@@ -8,7 +8,6 @@ import PuzzleCanvas from "./PuzzleCanvas"
 const ImageCropper = lazy(() => import("../components/ImageCropper"))
 import ImageThumbnailList from "../components/ImageThumbnailList"
 import FloatingToolbar from "../components/FloatingToolbar"
-import GridTemplateSelector from "../components/GridTemplateSelector"
 import ThemeToggle from "../components/ThemeToggle"
 
 // SEO 配置常量
@@ -73,10 +72,10 @@ export function links() {
 const ImageCollage = () => {
   const navigate = useNavigate()
   // 配置项
-  const maxImages = 16 // 最多支持的图片数量
+  const maxImages = 36 // 最多支持的图片数量
 
   // 状态管理
-  const [images, setImages] = useState([]) // 所有上传的图片URL数组
+  const [images, setImages] = useState([]) // 所有上传的图片URL数组，包含 pixelWidth 和 pixelHeight
   const [selectedImageIds, setSelectedImageIds] = useState([]) // 选中的图片ID数组
   const [magneticSnapEnabled, setMagneticSnapEnabled] = useState(true) // 磁性吸附开关
   const [magneticSnapDistance, setMagneticSnapDistance] = useState(10) // 磁性吸附距离
@@ -106,17 +105,18 @@ const ImageCollage = () => {
   const [backgroundImageOpacity, setBackgroundImageOpacity] = useState(1.0) // 背景图片透明度（0-1）
   // 清晰度选择状态
   const [exportResolution, setExportResolution] = useState(4) // 默认4x超高清
+  // 自定义像素状态
+  const [customCanvasSize, setCustomCanvasSize] = useState({ width: null, height: null }) // 自定义画布像素（下载时的实际像素值）
   // 下载方式状态
-  const [downloadMode, setDownloadMode] = useState('canvas') // 'canvas' | 'content' - 按画布尺寸或按内容区域
+  const [downloadMode, setDownloadMode] = useState('canvas') // 'canvas' | 'content' - 按画布尺寸或按图片区域
+  // 边框设置状态
+  const [borderWidth, setBorderWidth] = useState(0) // 边框大小（0-50px）
+  const [borderColor, setBorderColor] = useState('#000000') // 边框颜色
   
   // 画布比例状态（从PuzzleCanvas中移出，在这里管理）
   const [aspectRatio, setAspectRatio] = useState("1:1")
   // 不限制比例状态
   const [unrestrictedRatio, setUnrestrictedRatio] = useState(false)
-  // 拼图模式：'free' 自由模式 | 'grid' 格子模式
-  const [collageMode, setCollageMode] = useState('free')
-  // 格子模式选中的模板：{ rows: number, cols: number } | null
-  const [gridTemplate, setGridTemplate] = useState(null)
   
   // 检测是否为移动端
   const [isMobile, setIsMobile] = useState(false)
@@ -421,12 +421,42 @@ const ImageCollage = () => {
       
       // 只处理能够添加的图片数量
       const filesToAdd = Array.from(files).slice(0, remainingSlots)
-      const newImages = filesToAdd.map((file, index) => ({
-        // 使用时间戳+随机数+索引确保ID唯一性
-        id: `img_${Date.now()}_${index}_${Math.random().toString(36).substr(2, 9)}`,
-        url: URL.createObjectURL(file),
-        name: file.name,
-      }))
+      
+      // 异步获取图片像素值
+      const imagePromises = filesToAdd.map((file, index) => {
+        return new Promise((resolve) => {
+          const img = new Image()
+          img.onload = () => {
+            resolve({
+              // 使用时间戳+随机数+索引确保ID唯一性
+              id: `img_${Date.now()}_${index}_${Math.random().toString(36).substr(2, 9)}`,
+              url: URL.createObjectURL(file),
+              name: file.name,
+              pixelWidth: img.naturalWidth || img.width,
+              pixelHeight: img.naturalHeight || img.height,
+            })
+          }
+          img.onerror = () => {
+            // 如果加载失败，使用默认值
+            resolve({
+              id: `img_${Date.now()}_${index}_${Math.random().toString(36).substr(2, 9)}`,
+              url: URL.createObjectURL(file),
+              name: file.name,
+              pixelWidth: 0,
+              pixelHeight: 0,
+            })
+          }
+          img.src = URL.createObjectURL(file)
+        })
+      })
+      
+      // 等待所有图片加载完成
+      Promise.all(imagePromises).then((newImages) => {
+        setImages((prev) => [...prev, ...newImages])
+      })
+      
+      // 临时返回，等待异步加载完成
+      return prevImages
       
       // 如果选择的文件数量超过剩余槽位，提示用户
       if (files.length > remainingSlots) {
@@ -754,7 +784,7 @@ const ImageCollage = () => {
 
     // Create download link
     const link = document.createElement("a")
-    const modeText = downloadMode === 'content' ? '内容区域' : '画布尺寸'
+    const modeText = downloadMode === 'content' ? '图片区域' : '画布尺寸'
     link.download = `拼图作品_${modeText}_${exportResolution}x_${Date.now()}.png`
     link.href = dataUrl
     link.click()
@@ -929,12 +959,13 @@ const ImageCollage = () => {
             exportResolution={exportResolution}
             onExportResolutionChange={setExportResolution}
             downloadMode={downloadMode}
+            borderWidth={borderWidth}
+            borderColor={borderColor}
             aspectRatio={aspectRatio}
             onAspectRatioChange={setAspectRatio}
             aspectRatioOptions={aspectRatioOptions}
             unrestrictedRatio={unrestrictedRatio}
-            collageMode={collageMode}
-            gridTemplate={gridTemplate}
+            customCanvasSize={customCanvasSize}
           />
           
           {/* 图片操作按钮容器 - 紧贴画布左侧，仅在选中图片时显示 */}
@@ -987,27 +1018,6 @@ const ImageCollage = () => {
             </div>
           )}
           
-          {/* 格子模板选择器 - 仅在PC端和格子模式下显示，位于左侧 */}
-          {collageMode === 'grid' && !isMobile && (
-            <div 
-              className="absolute bottom-0 flex flex-col items-start justify-start gap-4 p-4 pointer-events-none" 
-              style={{ 
-                zIndex: 50,
-                left: '20px',
-                top: '60px',
-                transition: 'left 0.3s ease'
-              }}
-            >
-              <div className="pointer-events-auto">
-                <GridTemplateSelector
-                  selectedTemplate={gridTemplate}
-                  onTemplateSelect={setGridTemplate}
-                  isVisible={true}
-                />
-              </div>
-            </div>
-          )}
-          
           {/* 操作区域容器 - 紧贴画布右侧，尽量在画布外侧 */}
           <div 
             className="absolute bottom-0 flex flex-col items-end justify-start gap-4 p-4 pointer-events-none" 
@@ -1045,6 +1055,10 @@ const ImageCollage = () => {
                 onExportResolutionChange={setExportResolution}
                 downloadMode={downloadMode}
                 onDownloadModeChange={setDownloadMode}
+                borderWidth={borderWidth}
+                onBorderWidthChange={setBorderWidth}
+                borderColor={borderColor}
+                onBorderColorChange={setBorderColor}
                 onImageUpload={handleImageUpload}
                 fileInputRef={fileInputRef}
                 currentImageCount={images.length}
@@ -1054,8 +1068,29 @@ const ImageCollage = () => {
                 aspectRatioOptions={aspectRatioOptions}
                 unrestrictedRatio={unrestrictedRatio}
                 onUnrestrictedRatioChange={setUnrestrictedRatio}
-                collageMode={collageMode}
-                onCollageModeChange={setCollageMode}
+                customCanvasSize={customCanvasSize}
+                onCustomCanvasSizeChange={setCustomCanvasSize}
+                getCanvasSize={() => {
+                  // 获取当前画布尺寸的函数
+                  if (puzzleCanvasRef.current?.getCanvasSize) {
+                    return puzzleCanvasRef.current.getCanvasSize()
+                  }
+                  return { width: 0, height: 0 }
+                }}
+                getContentBounds={() => {
+                  // 获取图片区域最小尺寸的函数
+                  if (puzzleCanvasRef.current?.getContentBounds) {
+                    return puzzleCanvasRef.current.getContentBounds()
+                  }
+                  return { width: 0, height: 0 }
+                }}
+                getMaxImagePixels={() => {
+                  // 获取所有图片的最大像素值的函数
+                  if (puzzleCanvasRef.current?.getMaxImagePixels) {
+                    return puzzleCanvasRef.current.getMaxImagePixels()
+                  }
+                  return { width: 0, height: 0 }
+                }}
                 onClearSelection={() => puzzleCanvasRef.current?.clearSelection?.()}
               />
             </div>
@@ -1067,14 +1102,20 @@ const ImageCollage = () => {
           <div 
             className="absolute bottom-4 z-40 pointer-events-none"
             style={{ 
-              left: `${imageLibraryLeft}px`,
+              left: `${Math.max(0, imageLibraryLeft)}px`,
               // 限制宽度为画布宽度，9:16比例下可以适当放宽（最大不超过画布宽度的1.5倍）
-              width: aspectRatio === "9:16" 
-                ? `${Math.min(canvasWidth * 1.5, window.innerWidth - imageLibraryLeft * 2)}px`
-                : `${canvasWidth}px`,
-              maxWidth: aspectRatio === "9:16" 
-                ? `${Math.min(canvasWidth * 1.5, window.innerWidth - 64)}px`
-                : `${canvasWidth}px`,
+              // 如果 canvasWidth 为 0，使用容器宽度作为后备
+              width: canvasWidth > 0 
+                ? (aspectRatio === "9:16" 
+                  ? `${Math.min(canvasWidth * 1.5, window.innerWidth - Math.max(0, imageLibraryLeft) * 2)}px`
+                  : `${canvasWidth}px`)
+                : `calc(100% - ${Math.max(0, imageLibraryLeft) * 2}px)`,
+              maxWidth: canvasWidth > 0
+                ? (aspectRatio === "9:16" 
+                  ? `${Math.min(canvasWidth * 1.5, window.innerWidth - 64)}px`
+                  : `${Math.min(canvasWidth, window.innerWidth - Math.max(0, imageLibraryLeft) - 16)}px`)
+                : `calc(100vw - ${Math.max(0, imageLibraryLeft) + 16}px)`,
+              minWidth: '200px', // 确保最小宽度
             }}
           >
             <div className="bg-transparent overflow-x-auto overflow-y-hidden pointer-events-auto scrollbar-hide">
@@ -1121,12 +1162,13 @@ const ImageCollage = () => {
             exportResolution={exportResolution}
             onExportResolutionChange={setExportResolution}
             downloadMode={downloadMode}
+            borderWidth={borderWidth}
+            borderColor={borderColor}
             aspectRatio={aspectRatio}
             onAspectRatioChange={setAspectRatio}
             aspectRatioOptions={aspectRatioOptions}
             unrestrictedRatio={unrestrictedRatio}
-            collageMode={collageMode}
-            gridTemplate={gridTemplate}
+            customCanvasSize={customCanvasSize}
           />
           
           {/* 移动端图片操作按钮容器 - 紧贴画布左侧，仅在选中图片时显示 */}
@@ -1207,6 +1249,10 @@ const ImageCollage = () => {
                 onExportResolutionChange={setExportResolution}
                 downloadMode={downloadMode}
                 onDownloadModeChange={setDownloadMode}
+                borderWidth={borderWidth}
+                onBorderWidthChange={setBorderWidth}
+                borderColor={borderColor}
+                onBorderColorChange={setBorderColor}
                 onImageUpload={handleImageUpload}
                 fileInputRef={fileInputRef}
                 currentImageCount={images.length}
@@ -1221,8 +1267,22 @@ const ImageCollage = () => {
                 aspectRatioOptions={aspectRatioOptions}
                 unrestrictedRatio={unrestrictedRatio}
                 onUnrestrictedRatioChange={setUnrestrictedRatio}
-                collageMode={collageMode}
-                onCollageModeChange={setCollageMode}
+                customCanvasSize={customCanvasSize}
+                onCustomCanvasSizeChange={setCustomCanvasSize}
+                getCanvasSize={() => {
+                  // 获取当前画布尺寸的函数
+                  if (puzzleCanvasRef.current?.getCanvasSize) {
+                    return puzzleCanvasRef.current.getCanvasSize()
+                  }
+                  return { width: 0, height: 0 }
+                }}
+                getContentBounds={() => {
+                  // 获取图片区域最小尺寸的函数
+                  if (puzzleCanvasRef.current?.getContentBounds) {
+                    return puzzleCanvasRef.current.getContentBounds()
+                  }
+                  return { width: 0, height: 0 }
+                }}
               />
             </div>
           </div>
@@ -1233,10 +1293,14 @@ const ImageCollage = () => {
           <div 
             className="absolute bottom-4 z-40 pointer-events-none"
             style={{ 
-              left: `${imageLibraryLeftMobile}px`,
+              left: `${Math.max(0, imageLibraryLeftMobile)}px`,
               // 限制宽度为画布宽度，超出屏幕时允许滚动
-              width: `${canvasWidth}px`,
-              maxWidth: `calc(100vw - ${imageLibraryLeftMobile + 16}px)`,
+              // 如果 canvasWidth 为 0，使用容器宽度作为后备
+              width: canvasWidth > 0 
+                ? `${canvasWidth}px`
+                : `calc(100% - ${Math.max(0, imageLibraryLeftMobile) * 2}px)`,
+              maxWidth: `calc(100vw - ${Math.max(0, imageLibraryLeftMobile) + 16}px)`,
+              minWidth: '200px', // 确保最小宽度，避免在小屏幕上完全不显示
             }}
           >
             <div className="bg-transparent overflow-x-auto overflow-y-hidden pointer-events-auto scrollbar-hide">

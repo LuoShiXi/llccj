@@ -37,6 +37,7 @@ import MobileBottomSheet from "./MobileBottomSheet"
  * @param {string} props.mobileActiveTab - 移动端当前激活的标签 ('images' | 'settings')
  * @param {boolean} props.isSheetOpen - 移动端底部面板是否打开
  * @param {Function} props.onSheetOpenChange - 移动端底部面板打开状态改变的回调
+ * @param {Object} props.customCanvasSize - 自定义画布像素 { width: number | null, height: number | null }
  */
 export default function SettingsPanel({
   isOpen = true,
@@ -68,6 +69,7 @@ export default function SettingsPanel({
   mobileActiveTab,
   isSheetOpen = false,
   onSheetOpenChange,
+  customCanvasSize = { width: null, height: null },
 }) {
   const fileInputRef = useRef(null)
   const colorPickerRef = useRef(null)
@@ -662,12 +664,12 @@ export default function SettingsPanel({
                         zIndex: 10,
                       }}
                     />
-                    <span className="text-xs text-orange-900 dark:text-orange-100">按内容区域下载</span>
+                    <span className="text-xs text-orange-900 dark:text-orange-100">按图片区域下载</span>
                   </label>
                 </div>
                 {downloadMode === 'content' && (
                   <p className="text-xs text-orange-700 dark:text-orange-300 bg-orange-100 dark:bg-orange-900/30 rounded px-2 py-1 mt-1">
-                    💡 自动裁掉画布多余部分，仅保留图片内容区域
+                    💡 自动裁掉画布多余部分，仅保留图片区域
                   </p>
                 )}
               </div>
@@ -680,15 +682,25 @@ export default function SettingsPanel({
                 </div>
                 <select
                   value={exportResolution}
-                  onChange={(e) => onExportResolutionChange?.(Number(e.target.value))}
-                  className="w-full px-2 py-1.5 text-xs border border-orange-300 dark:border-orange-600 rounded-lg bg-white dark:bg-[#1f1f1f] text-orange-900 dark:text-orange-100 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                  onChange={(e) => {
+                    if (!(customCanvasSize.width !== null && customCanvasSize.height !== null)) {
+                      onExportResolutionChange?.(Number(e.target.value))
+                    }
+                  }}
+                  disabled={customCanvasSize.width !== null && customCanvasSize.height !== null}
+                  className={`w-full px-2 py-1.5 text-xs border border-orange-300 dark:border-orange-600 rounded-lg bg-white dark:bg-[#1f1f1f] text-orange-900 dark:text-orange-100 focus:outline-none focus:ring-2 focus:ring-orange-500 ${
+                    customCanvasSize.width !== null && customCanvasSize.height !== null ? 'opacity-50 cursor-not-allowed' : ''
+                  }`}
                 >
                   <option value={1}>标准 (1x)</option>
                   <option value={2}>高清 (2x)</option>
                   <option value={4}>超高清 (4x)</option>
-                  <option value={6}>极高清 (6x)</option>
-                  <option value={8}>打印级 (8x)</option>
                 </select>
+                {customCanvasSize.width !== null && customCanvasSize.height !== null && (
+                  <p className="text-xs text-orange-600 dark:text-orange-400 mt-1">
+                    自定义像素模式下，清晰度选项已禁用
+                  </p>
+                )}
               </div>
             </div>
           </div>
@@ -1169,12 +1181,12 @@ export default function SettingsPanel({
                       onChange={(e) => onDownloadModeChange?.(e.target.value)}
                       className="w-4 h-4 text-orange-500 focus:ring-orange-500 focus:ring-2"
                     />
-                    <span className="text-xs text-orange-900 dark:text-orange-100">按内容区域下载</span>
+                    <span className="text-xs text-orange-900 dark:text-orange-100">按图片区域下载</span>
                   </label>
                 </div>
                 {downloadMode === 'content' && (
                   <p className="text-xs text-orange-700 dark:text-orange-300 bg-orange-100 dark:bg-orange-900/30 rounded px-2 py-1 mt-1">
-                    💡 自动裁掉画布多余部分，仅保留图片内容区域
+                    💡 自动裁掉画布多余部分，仅保留图片区域
                   </p>
                 )}
               </div>
@@ -1187,15 +1199,25 @@ export default function SettingsPanel({
                 </div>
                 <select
                   value={exportResolution}
-                  onChange={(e) => onExportResolutionChange?.(Number(e.target.value))}
-                  className="w-full px-2 py-1.5 text-xs border border-orange-300 dark:border-orange-600 rounded-lg bg-white dark:bg-[#1f1f1f] text-orange-900 dark:text-orange-100 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                  onChange={(e) => {
+                    if (!(customCanvasSize.width !== null && customCanvasSize.height !== null)) {
+                      onExportResolutionChange?.(Number(e.target.value))
+                    }
+                  }}
+                  disabled={customCanvasSize.width !== null && customCanvasSize.height !== null}
+                  className={`w-full px-2 py-1.5 text-xs border border-orange-300 dark:border-orange-600 rounded-lg bg-white dark:bg-[#1f1f1f] text-orange-900 dark:text-orange-100 focus:outline-none focus:ring-2 focus:ring-orange-500 ${
+                    customCanvasSize.width !== null && customCanvasSize.height !== null ? 'opacity-50 cursor-not-allowed' : ''
+                  }`}
                 >
                   <option value={1}>标准 (1x)</option>
                   <option value={2}>高清 (2x)</option>
                   <option value={4}>超高清 (4x)</option>
-                  <option value={6}>极高清 (6x)</option>
-                  <option value={8}>打印级 (8x)</option>
                 </select>
+                {customCanvasSize.width !== null && customCanvasSize.height !== null && (
+                  <p className="text-xs text-orange-600 dark:text-orange-400 mt-1">
+                    自定义像素模式下，清晰度选项已禁用
+                  </p>
+                )}
               </div>
             </div>
           </div>
