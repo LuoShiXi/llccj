@@ -13,7 +13,8 @@ import {
   Grid3x3,
   Layers,
   Maximize2,
-  Mail
+  Mail,
+  Square
 } from "lucide-react";
 import { Button } from "~/components/ui/Button";
 import logo from '~/static/img/LOGO.png';
@@ -135,6 +136,12 @@ const features = [
     title: "图片间距",
     desc: "可设置图片之间的间距（0-20像素），创建留白效果或紧密拼接。间距功能与磁性吸附互斥，根据需要灵活选择。",
     alt: "图片间距功能"
+  },
+  {
+    icon: Square,
+    title: "边框设置",
+    desc: "支持为拼图作品添加边框装饰，可调整边框大小（0-50像素）和颜色。边框位置可选择画布边界或图片区域边界，当开启不限制比例模式时，边框自动绘制在图片区域边界。边框会随作品一起导出，适合制作相框效果或突出作品边界。",
+    alt: "边框设置功能"
   },
   {
     icon: Download,

@@ -26,6 +26,45 @@ import GridBackground from "../components/GridBackground"
 import PuzzleCanvasToolbar from "../components/PuzzleCanvasToolbar"
 
 /**
+ * 画布尺寸显示组件 - 显示实际的画布尺寸
+ */
+function CanvasSizeDisplay({ fabricCanvasRef, getCanvasSize }) {
+  const [displaySize, setDisplaySize] = useState({ width: 0, height: 0 })
+
+  useEffect(() => {
+    const updateSize = () => {
+      // 从 fabric canvas 获取实际尺寸
+      const canvas = fabricCanvasRef.current
+      if (canvas && (canvas.width || canvas.getWidth) && (canvas.height || canvas.getHeight)) {
+        // 显示实际画布尺寸（显示尺寸，不是导出尺寸）
+        const actualWidth = canvas.width || canvas.getWidth() || 0
+        const actualHeight = canvas.height || canvas.getHeight() || 0
+        if (actualWidth > 0 && actualHeight > 0) {
+          setDisplaySize({ width: actualWidth, height: actualHeight })
+        } else {
+          // 如果 canvas 还没初始化，使用计算值
+          const size = getCanvasSize()
+          setDisplaySize({ width: size.width, height: size.height })
+        }
+      } else {
+        // 如果 canvas 还没初始化，使用计算值
+        const size = getCanvasSize()
+        setDisplaySize({ width: size.width, height: size.height })
+      }
+    }
+
+    updateSize()
+    
+    // 定期更新（因为 canvas 尺寸可能异步设置）
+    const interval = setInterval(updateSize, 200)
+    
+    return () => clearInterval(interval)
+  }, [fabricCanvasRef, getCanvasSize])
+  
+  return `${displaySize.width} × ${displaySize.height} px`
+}
+
+/**
  * 拼图画布组件
  * @param {Object} props - 组件属性
  * @param {Array} props.images - 传入的图片数组，用于创建拼图块
@@ -53,6 +92,7 @@ import PuzzleCanvasToolbar from "../components/PuzzleCanvasToolbar"
  * @param {number} props.totalImageCount - 所有上传的图片总数（用于限制上传）
  * @param {number} props.borderWidth - 边框大小（0-50px）
  * @param {string} props.borderColor - 边框颜色
+ * @param {string} props.borderPosition - 边框位置：'canvas' | 'content' - 画布边界 | 图片区域边界
  */
 function PuzzleCanvas({
   images = [],
@@ -79,12 +119,12 @@ function PuzzleCanvas({
   onExportResolutionChange,
   downloadMode = 'canvas',
   borderWidth = 0,
-  borderColor = '#000000',
+  borderColor = '#d1d5db', // 默认浅灰色
+  borderPosition = 'canvas', // 边框位置：'canvas' | 'content'
   aspectRatio = "1:1",
   onAspectRatioChange: _onAspectRatioChange,
   aspectRatioOptions: _aspectRatioOptions = [],
   unrestrictedRatio = false,
-  customCanvasSize = { width: null, height: null },
 }, ref) {
   // canvas DOM 元素的引用
   const canvasRef = useRef(null)
@@ -321,7 +361,7 @@ function PuzzleCanvas({
     fabricCanvasRef,
     borderWidth,
     borderColor,
-    downloadMode,
+    borderPosition, // 使用borderPosition而不是downloadMode
     images,
     isCanvasReady,
     unrestrictedRatio, // 传递是否不限制比例
@@ -397,9 +437,8 @@ function PuzzleCanvas({
       downloadMode: mode,
       borderWidth,
       borderColor,
-      customSize: customCanvasSize.width && customCanvasSize.height ? customCanvasSize : null,
     })
-  }, [exportResolution, downloadMode, getCanvasSize, backgroundImageScale, backgroundImageOpacity, borderWidth, borderColor, customCanvasSize])
+  }, [exportResolution, downloadMode, getCanvasSize, backgroundImageScale, backgroundImageOpacity, borderWidth, borderColor])
 
   // 处理下载
   const handleDownload = useCallback(() => {
@@ -452,6 +491,20 @@ function PuzzleCanvas({
       height: Math.max(0, maxY - minY),
     }
   }, [])
+
+  // 获取画布实际尺寸（从 fabric canvas 获取）
+  const getActualCanvasSize = useCallback(() => {
+    const canvas = fabricCanvasRef.current
+    if (canvas && (canvas.width || canvas.getWidth) && (canvas.height || canvas.getHeight)) {
+      const actualWidth = canvas.width || canvas.getWidth() || 0
+      const actualHeight = canvas.height || canvas.getHeight() || 0
+      if (actualWidth > 0 && actualHeight > 0) {
+        return { width: actualWidth, height: actualHeight }
+      }
+    }
+    // 如果 canvas 还没初始化，返回计算值作为后备
+    return getCanvasSize()
+  }, [fabricCanvasRef, getCanvasSize])
 
   // 获取所有图片的最大像素值
   const getMaxImagePixels = useCallback(() => {
@@ -507,10 +560,11 @@ function PuzzleCanvas({
       selectedImageId,
       clearSelection: handleClearSelection,
       getCanvasSize,
+      getActualCanvasSize,
       getContentBounds,
       getMaxImagePixels,
     }),
-    [exportHighResImageCallback, updateImage, selectedImageId, handleClearSelection, getCanvasSize, getContentBounds, getMaxImagePixels],
+    [exportHighResImageCallback, updateImage, selectedImageId, handleClearSelection, getCanvasSize, getActualCanvasSize, getContentBounds, getMaxImagePixels],
   )
 
   // 渲染拼图画布组件
@@ -523,7 +577,6 @@ function PuzzleCanvas({
         exportResolution={exportResolution}
         onExportResolutionChange={onExportResolutionChange}
         onDownload={handleDownload}
-        customCanvasSize={customCanvasSize}
       />
       {/* 支持缩放的画布容器 - 全屏显示，确保严格按比例缩放 */}
       {/* 去除所有 padding，边距已在 useCanvasSize 中精确计算 */}
@@ -618,9 +671,10 @@ function PuzzleCanvas({
                 backdropFilter: 'blur(4px)',
               }}
             >
-              {customCanvasSize.width && customCanvasSize.height
-                ? `${customCanvasSize.width} × ${customCanvasSize.height}`
-                : `${getCanvasSize().width * exportResolution} × ${getCanvasSize().height * exportResolution}`}
+              <CanvasSizeDisplay
+                fabricCanvasRef={fabricCanvasRef}
+                getCanvasSize={getCanvasSize}
+              />
             </div>
           )}
           {/* 浮动提示信息 - 放在画布容器顶部 */}

@@ -37,7 +37,6 @@ import MobileBottomSheet from "./MobileBottomSheet"
  * @param {string} props.mobileActiveTab - 移动端当前激活的标签 ('images' | 'settings')
  * @param {boolean} props.isSheetOpen - 移动端底部面板是否打开
  * @param {Function} props.onSheetOpenChange - 移动端底部面板打开状态改变的回调
- * @param {Object} props.customCanvasSize - 自定义画布像素 { width: number | null, height: number | null }
  */
 export default function SettingsPanel({
   isOpen = true,
@@ -69,7 +68,6 @@ export default function SettingsPanel({
   mobileActiveTab,
   isSheetOpen = false,
   onSheetOpenChange,
-  customCanvasSize = { width: null, height: null },
 }) {
   const fileInputRef = useRef(null)
   const colorPickerRef = useRef(null)
@@ -683,24 +681,14 @@ export default function SettingsPanel({
                 <select
                   value={exportResolution}
                   onChange={(e) => {
-                    if (!(customCanvasSize.width !== null && customCanvasSize.height !== null)) {
-                      onExportResolutionChange?.(Number(e.target.value))
-                    }
+                    onExportResolutionChange?.(Number(e.target.value))
                   }}
-                  disabled={customCanvasSize.width !== null && customCanvasSize.height !== null}
-                  className={`w-full px-2 py-1.5 text-xs border border-orange-300 dark:border-orange-600 rounded-lg bg-white dark:bg-[#1f1f1f] text-orange-900 dark:text-orange-100 focus:outline-none focus:ring-2 focus:ring-orange-500 ${
-                    customCanvasSize.width !== null && customCanvasSize.height !== null ? 'opacity-50 cursor-not-allowed' : ''
-                  }`}
+                  className="w-full px-2 py-1.5 text-xs border border-orange-300 dark:border-orange-600 rounded-lg bg-white dark:bg-[#1f1f1f] text-orange-900 dark:text-orange-100 focus:outline-none focus:ring-2 focus:ring-orange-500"
                 >
                   <option value={1}>标准 (1x)</option>
                   <option value={2}>高清 (2x)</option>
                   <option value={4}>超高清 (4x)</option>
                 </select>
-                {customCanvasSize.width !== null && customCanvasSize.height !== null && (
-                  <p className="text-xs text-orange-600 dark:text-orange-400 mt-1">
-                    自定义像素模式下，清晰度选项已禁用
-                  </p>
-                )}
               </div>
             </div>
           </div>
@@ -1200,24 +1188,14 @@ export default function SettingsPanel({
                 <select
                   value={exportResolution}
                   onChange={(e) => {
-                    if (!(customCanvasSize.width !== null && customCanvasSize.height !== null)) {
-                      onExportResolutionChange?.(Number(e.target.value))
-                    }
+                    onExportResolutionChange?.(Number(e.target.value))
                   }}
-                  disabled={customCanvasSize.width !== null && customCanvasSize.height !== null}
-                  className={`w-full px-2 py-1.5 text-xs border border-orange-300 dark:border-orange-600 rounded-lg bg-white dark:bg-[#1f1f1f] text-orange-900 dark:text-orange-100 focus:outline-none focus:ring-2 focus:ring-orange-500 ${
-                    customCanvasSize.width !== null && customCanvasSize.height !== null ? 'opacity-50 cursor-not-allowed' : ''
-                  }`}
+                  className="w-full px-2 py-1.5 text-xs border border-orange-300 dark:border-orange-600 rounded-lg bg-white dark:bg-[#1f1f1f] text-orange-900 dark:text-orange-100 focus:outline-none focus:ring-2 focus:ring-orange-500"
                 >
                   <option value={1}>标准 (1x)</option>
                   <option value={2}>高清 (2x)</option>
                   <option value={4}>超高清 (4x)</option>
                 </select>
-                {customCanvasSize.width !== null && customCanvasSize.height !== null && (
-                  <p className="text-xs text-orange-600 dark:text-orange-400 mt-1">
-                    自定义像素模式下，清晰度选项已禁用
-                  </p>
-                )}
               </div>
             </div>
           </div>

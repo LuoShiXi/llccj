@@ -7,7 +7,7 @@ import { loadFabric } from "../utils/fabricLoader"
  * @param {React.RefObject} params.fabricCanvasRef - Fabric.js canvas 实例的 ref
  * @param {number} params.borderWidth - 边框大小（0-50px）
  * @param {string} params.borderColor - 边框颜色
- * @param {string} params.downloadMode - 下载方式：'canvas' | 'content'
+ * @param {string} params.borderPosition - 边框位置：'canvas' | 'content' - 画布边界 | 图片区域边界
  * @param {Array} params.images - 图片数组（用于计算内容区域）
  * @param {boolean} params.isCanvasReady - 画布是否已初始化
  * @param {boolean} params.unrestrictedRatio - 是否不限制画布比例
@@ -15,8 +15,8 @@ import { loadFabric } from "../utils/fabricLoader"
 export function useBorder({
   fabricCanvasRef,
   borderWidth = 0,
-  borderColor = '#000000',
-  downloadMode = 'canvas',
+  borderColor = '#d1d5db', // 默认浅灰色
+  borderPosition = 'canvas', // 边框位置：'canvas' | 'content'
   images = [],
   isCanvasReady = false,
   unrestrictedRatio = false,
@@ -35,6 +35,9 @@ export function useBorder({
     bottomLeft: null,
     bottomRight: null,
   })
+
+  // 使用 ref 跟踪上一次的画布尺寸，用于检测尺寸变化
+  const prevCanvasSizeRef = useRef({ width: 0, height: 0 })
 
   useEffect(() => {
     const canvas = fabricCanvasRef.current
@@ -80,12 +83,13 @@ export function useBorder({
       const fabric = await loadFabric()
 
       // 不限制比例时，边框仅绘制在图片区域
-      const effectiveDownloadMode = unrestrictedRatio ? 'content' : downloadMode
+      // 否则使用borderPosition参数
+      const effectiveBorderPosition = unrestrictedRatio ? 'content' : borderPosition
       
       // 计算边框位置和尺寸
       let borderX = 0, borderY = 0, borderWidth_px = 0, borderHeight_px = 0
 
-      if (effectiveDownloadMode === 'content') {
+      if (effectiveBorderPosition === 'content') {
         // 按图片区域：计算所有图片的边界
         let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity
         let hasImages = false
@@ -191,8 +195,8 @@ export function useBorder({
         borderHeight_px = canvas.height
       }
 
-      // 根据下载模式选择不同的绘制方式
-      if (effectiveDownloadMode === 'content') {
+      // 根据边框位置选择不同的绘制方式
+      if (effectiveBorderPosition === 'content') {
         // 图片区域模式：使用四条线分别处理上下左右，向外绘制，确保四个角完整
         const lines = borderLinesRef.current
         const halfStroke = borderWidth / 2
@@ -425,6 +429,25 @@ export function useBorder({
           canvas.remove(lines.right)
           lines.right = null
         }
+        
+        // 移除角部矩形（如果从图片区域模式切换过来，确保角部被移除）
+        const corners = borderCornersRef.current
+        if (corners.topLeft) {
+          canvas.remove(corners.topLeft)
+          corners.topLeft = null
+        }
+        if (corners.topRight) {
+          canvas.remove(corners.topRight)
+          corners.topRight = null
+        }
+        if (corners.bottomLeft) {
+          canvas.remove(corners.bottomLeft)
+          corners.bottomLeft = null
+        }
+        if (corners.bottomRight) {
+          canvas.remove(corners.bottomRight)
+          corners.bottomRight = null
+        }
 
         // 上边框：绘制在画布顶部边界上（向内）
         lines.top = new fabric.Line(
@@ -509,6 +532,12 @@ export function useBorder({
       
       // 强制重新渲染，确保边框大小和颜色变化时立即生效
       canvas.renderAll()
+      
+      // 更新画布尺寸引用，用于检测尺寸变化
+      prevCanvasSizeRef.current = {
+        width: canvas.width,
+        height: canvas.height
+      }
     }
 
     // 立即更新边框（不延迟）
@@ -523,22 +552,40 @@ export function useBorder({
       })
     }
     
+    // 监听画布尺寸变化（当比例切换时，画布尺寸会改变）
+    const checkCanvasSizeChange = () => {
+      if (!canvas) return
+      const currentWidth = canvas.width
+      const currentHeight = canvas.height
+      const prevSize = prevCanvasSizeRef.current
+      
+      // 如果尺寸变化了，更新边框
+      if (currentWidth !== prevSize.width || currentHeight !== prevSize.height) {
+        prevCanvasSizeRef.current = { width: currentWidth, height: currentHeight }
+        updateBorder().catch(err => {
+          console.error('Error updating border after canvas size change:', err)
+        })
+      }
+    }
+    
     if (canvas) {
       canvas.on('object:modified', handleObjectModified)
       canvas.on('object:moving', handleObjectModified)
       canvas.on('object:scaling', handleObjectModified)
       canvas.on('object:rotating', handleObjectModified)
-    }
-
-    return () => {
-      if (canvas) {
+      
+      // 定期检查画布尺寸变化（用于检测比例切换导致的尺寸变化）
+      const sizeCheckInterval = setInterval(checkCanvasSizeChange, 100)
+      
+      return () => {
         canvas.off('object:modified', handleObjectModified)
         canvas.off('object:moving', handleObjectModified)
         canvas.off('object:scaling', handleObjectModified)
         canvas.off('object:rotating', handleObjectModified)
+        clearInterval(sizeCheckInterval)
       }
     }
-  }, [fabricCanvasRef, borderWidth, borderColor, downloadMode, images, isCanvasReady, unrestrictedRatio])
+  }, [fabricCanvasRef, borderWidth, borderColor, borderPosition, images, isCanvasReady, unrestrictedRatio])
 
   return { borderLinesRef }
 }

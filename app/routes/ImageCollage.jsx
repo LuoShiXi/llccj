@@ -105,13 +105,12 @@ const ImageCollage = () => {
   const [backgroundImageOpacity, setBackgroundImageOpacity] = useState(1.0) // 背景图片透明度（0-1）
   // 清晰度选择状态
   const [exportResolution, setExportResolution] = useState(4) // 默认4x超高清
-  // 自定义像素状态
-  const [customCanvasSize, setCustomCanvasSize] = useState({ width: null, height: null }) // 自定义画布像素（下载时的实际像素值）
   // 下载方式状态
   const [downloadMode, setDownloadMode] = useState('canvas') // 'canvas' | 'content' - 按画布尺寸或按图片区域
   // 边框设置状态
   const [borderWidth, setBorderWidth] = useState(0) // 边框大小（0-50px）
-  const [borderColor, setBorderColor] = useState('#000000') // 边框颜色
+  const [borderColor, setBorderColor] = useState('#d1d5db') // 边框颜色（浅灰色）
+  const [borderPosition, setBorderPosition] = useState('canvas') // 边框位置：'canvas' | 'content' - 画布边界 | 图片区域边界
   
   // 画布比例状态（从PuzzleCanvas中移出，在这里管理）
   const [aspectRatio, setAspectRatio] = useState("1:1")
@@ -134,6 +133,13 @@ const ImageCollage = () => {
     window.addEventListener('resize', checkMobile)
     return () => window.removeEventListener('resize', checkMobile)
   }, [aspectRatio])
+
+  // 当下载方式为图片区域时，自动将边框位置设置为图片区域边界
+  useEffect(() => {
+    if (downloadMode === 'content' && borderPosition !== 'content') {
+      setBorderPosition('content')
+    }
+  }, [downloadMode, borderPosition])
   
   // 计算画布容器的位置，用于定位操作区域（桌面端）
   useEffect(() => {
@@ -329,11 +335,6 @@ const ImageCollage = () => {
     imageSrc: null,
     imageIndex: null,
   })
-  
-  // 调试：监控 images 状态变化
-  useEffect(() => {
-    console.log('ImageCollage: images 状态更新，当前数量:', images.length, images)
-  }, [images])
 
   // 使用 ref 跟踪上一次的图片数量，用于检测新上传的图片
   const prevImagesCountRef = useRef(0)
@@ -394,7 +395,7 @@ const ImageCollage = () => {
     // 重置提示标志
     alertRef.current = { shouldShow: false, message: '' }
     
-    // 使用函数式更新确保获取最新的图片数量
+    // 先获取当前图片数量，用于计算剩余槽位
     setImages((prevImages) => {
       // 计算还能添加多少张图片
       const currentCount = prevImages.length
@@ -427,13 +428,16 @@ const ImageCollage = () => {
         return new Promise((resolve) => {
           const img = new Image()
           img.onload = () => {
+            // 确保使用原始像素尺寸（naturalWidth/naturalHeight）
+            const pixelWidth = img.naturalWidth || img.width || 0
+            const pixelHeight = img.naturalHeight || img.height || 0
             resolve({
               // 使用时间戳+随机数+索引确保ID唯一性
               id: `img_${Date.now()}_${index}_${Math.random().toString(36).substr(2, 9)}`,
               url: URL.createObjectURL(file),
               name: file.name,
-              pixelWidth: img.naturalWidth || img.width,
-              pixelHeight: img.naturalHeight || img.height,
+              pixelWidth: pixelWidth,
+              pixelHeight: pixelHeight,
             })
           }
           img.onerror = () => {
@@ -450,35 +454,43 @@ const ImageCollage = () => {
         })
       })
       
-      // 等待所有图片加载完成
+      // 等待所有图片加载完成后再更新状态（避免重复添加）
       Promise.all(imagePromises).then((newImages) => {
-        setImages((prev) => [...prev, ...newImages])
+        // 使用函数式更新，确保获取最新的图片列表
+        setImages((prev) => {
+          // 检查新图片是否已经存在（通过ID去重，防止重复添加）
+          const existingIds = new Set(prev.map(img => img.id))
+          const uniqueNewImages = newImages.filter(img => !existingIds.has(img.id))
+          
+          if (uniqueNewImages.length === 0) {
+            // 如果所有图片都已存在，不更新状态
+            return prev
+          }
+          
+          // 如果选择的文件数量超过剩余槽位，提示用户
+          if (files.length > remainingSlots) {
+            alertRef.current = {
+              shouldShow: true,
+              message: `最多只能上传 ${maxImages} 张图片。已添加 ${uniqueNewImages.length} 张，还有 ${files.length - remainingSlots} 张未添加。`
+            }
+          }
+          
+          return [...prev, ...uniqueNewImages]
+        })
+        
+        // 重置文件输入框（延迟执行，确保状态更新完成）
+        setTimeout(() => {
+          if (event.target) {
+            event.target.value = ''
+          }
+          if (fileInputRef.current) {
+            fileInputRef.current.value = ''
+          }
+        }, 0)
       })
       
-      // 临时返回，等待异步加载完成
+      // 立即返回，不等待异步操作
       return prevImages
-      
-      // 如果选择的文件数量超过剩余槽位，提示用户
-      if (files.length > remainingSlots) {
-        alertRef.current = {
-          shouldShow: true,
-          message: `最多只能上传 ${maxImages} 张图片。已添加 ${remainingSlots} 张，还有 ${files.length - remainingSlots} 张未添加。`
-        }
-      }
-      
-      // 重置文件输入框（延迟执行，确保状态更新完成）
-      setTimeout(() => {
-        if (event.target) {
-          event.target.value = ''
-        }
-        if (fileInputRef.current) {
-          fileInputRef.current.value = ''
-        }
-      }, 0)
-      
-      // 返回更新后的图片数组
-      // 注意：不再在这里调用 setSelectedImageIds，改为在 useEffect 中处理
-      return [...prevImages, ...newImages]
     })
     
     // 在状态更新外部显示提示（只显示一次，避免重复弹窗）
@@ -601,7 +613,6 @@ const ImageCollage = () => {
       const validIds = prevIds.filter(id => validImageIdsSet.has(id))
       // 如果数量有变化，说明有无效的 ID 被清理了
       if (validIds.length !== prevIds.length) {
-        console.log(`清理了 ${prevIds.length - validIds.length} 个无效的图片 ID`)
       }
       // 同步更新缓存
       canvasImageIdsRef.current = new Set(validIds)
@@ -794,9 +805,7 @@ const ImageCollage = () => {
   const handleCanvasImageDoubleClick = useCallback((imageIdOrUrl, index) => {
     // imageIdOrUrl 实际上是图片的 URL（在 usePuzzlePieces 中，imageId = imageUrl）
     // index 是图片在 selectedImageUrls 数组中的索引
-    console.log('handleCanvasImageDoubleClick called:', { imageIdOrUrl, index })
     if (imageIdOrUrl && index !== undefined && index !== null) {
-      console.log('Opening cropper with:', { imageSrc: imageIdOrUrl, imageIndex: index })
       setCropperState({
         isOpen: true,
         imageSrc: imageIdOrUrl,
@@ -961,11 +970,11 @@ const ImageCollage = () => {
             downloadMode={downloadMode}
             borderWidth={borderWidth}
             borderColor={borderColor}
+            borderPosition={borderPosition}
             aspectRatio={aspectRatio}
             onAspectRatioChange={setAspectRatio}
             aspectRatioOptions={aspectRatioOptions}
             unrestrictedRatio={unrestrictedRatio}
-            customCanvasSize={customCanvasSize}
           />
           
           {/* 图片操作按钮容器 - 紧贴画布左侧，仅在选中图片时显示 */}
@@ -1059,6 +1068,8 @@ const ImageCollage = () => {
                 onBorderWidthChange={setBorderWidth}
                 borderColor={borderColor}
                 onBorderColorChange={setBorderColor}
+                borderPosition={borderPosition}
+                onBorderPositionChange={setBorderPosition}
                 onImageUpload={handleImageUpload}
                 fileInputRef={fileInputRef}
                 currentImageCount={images.length}
@@ -1068,10 +1079,12 @@ const ImageCollage = () => {
                 aspectRatioOptions={aspectRatioOptions}
                 unrestrictedRatio={unrestrictedRatio}
                 onUnrestrictedRatioChange={setUnrestrictedRatio}
-                customCanvasSize={customCanvasSize}
-                onCustomCanvasSizeChange={setCustomCanvasSize}
                 getCanvasSize={() => {
-                  // 获取当前画布尺寸的函数
+                  // 获取当前画布实际尺寸的函数（优先使用实际尺寸）
+                  if (puzzleCanvasRef.current?.getActualCanvasSize) {
+                    return puzzleCanvasRef.current.getActualCanvasSize()
+                  }
+                  // 后备：使用计算值
                   if (puzzleCanvasRef.current?.getCanvasSize) {
                     return puzzleCanvasRef.current.getCanvasSize()
                   }
@@ -1164,11 +1177,11 @@ const ImageCollage = () => {
             downloadMode={downloadMode}
             borderWidth={borderWidth}
             borderColor={borderColor}
+            borderPosition={borderPosition}
             aspectRatio={aspectRatio}
             onAspectRatioChange={setAspectRatio}
             aspectRatioOptions={aspectRatioOptions}
             unrestrictedRatio={unrestrictedRatio}
-            customCanvasSize={customCanvasSize}
           />
           
           {/* 移动端图片操作按钮容器 - 紧贴画布左侧，仅在选中图片时显示 */}
@@ -1253,6 +1266,8 @@ const ImageCollage = () => {
                 onBorderWidthChange={setBorderWidth}
                 borderColor={borderColor}
                 onBorderColorChange={setBorderColor}
+                borderPosition={borderPosition}
+                onBorderPositionChange={setBorderPosition}
                 onImageUpload={handleImageUpload}
                 fileInputRef={fileInputRef}
                 currentImageCount={images.length}
@@ -1267,8 +1282,6 @@ const ImageCollage = () => {
                 aspectRatioOptions={aspectRatioOptions}
                 unrestrictedRatio={unrestrictedRatio}
                 onUnrestrictedRatioChange={setUnrestrictedRatio}
-                customCanvasSize={customCanvasSize}
-                onCustomCanvasSizeChange={setCustomCanvasSize}
                 getCanvasSize={() => {
                   // 获取当前画布尺寸的函数
                   if (puzzleCanvasRef.current?.getCanvasSize) {

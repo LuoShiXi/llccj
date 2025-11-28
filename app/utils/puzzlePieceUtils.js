@@ -26,10 +26,15 @@ export function setupPuzzlePiece({
 
   // 处理 FabricImage 特定的设置
   if (fabricObj instanceof fabric.FabricImage) {
+    // 获取图片元素的原始像素尺寸
+    const imgElement = fabricObj.getElement()
+    const originalWidth = imgElement ? (imgElement.naturalWidth || imgElement.width || fabricObj.width) : fabricObj.width
+    const originalHeight = imgElement ? (imgElement.naturalHeight || imgElement.height || fabricObj.height) : fabricObj.height
+    
     // 保存原始图像尺寸信息，用于导出时恢复
     fabricObj.set({
-      originalWidth: fabricObj.width,
-      originalHeight: fabricObj.height,
+      originalWidth: originalWidth,
+      originalHeight: originalHeight,
     })
 
     // 检查是否有保存的缩放信息和位置信息
@@ -79,8 +84,7 @@ export function setupPuzzlePiece({
       }
     }
 
-    // 设置图片元素的高质量渲染样式
-    const imgElement = fabricObj.getElement()
+    // 设置图片元素的高质量渲染样式（重用之前获取的 imgElement）
     if (imgElement) {
       imgElement.style.imageRendering = "optimizeQuality"
       imgElement.setAttribute("crossOrigin", "anonymous")
@@ -159,12 +163,9 @@ export function setupPuzzlePiece({
 
     if (timeDiff < 300 && timeDiff > 0) {
       // 双击检测成功
-      console.log('[puzzlePieceUtils] Double click detected, timeDiff:', timeDiff)
       if (onImageDoubleClick) {
         const pieceData = fabricObj.get("pieceData")
-        console.log('[puzzlePieceUtils] Piece data:', pieceData)
         if (pieceData && pieceData.imageIndex !== undefined) {
-          console.log('[puzzlePieceUtils] Calling onImageDoubleClick with:', pieceData.imageId, pieceData.imageIndex)
           onImageDoubleClick(pieceData.imageId, pieceData.imageIndex)
         } else {
           console.warn('[puzzlePieceUtils] Piece data or imageIndex is missing:', pieceData)

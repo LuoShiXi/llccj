@@ -373,10 +373,15 @@ export function useImageManagement({
           return
         }
 
+        // 获取图片元素的原始像素尺寸
+        const imgElement = newImg.getElement()
+        const originalWidth = imgElement ? (imgElement.naturalWidth || imgElement.width || newImg.width) : newImg.width
+        const originalHeight = imgElement ? (imgElement.naturalHeight || imgElement.height || newImg.height) : newImg.height
+
         // 设置原始尺寸信息
         newImg.set({
-          originalWidth: newImg.width,
-          originalHeight: newImg.height,
+          originalWidth: originalWidth,
+          originalHeight: originalHeight,
         })
 
         // 计算新的缩放比例：裁剪后保持原缩放比例显示

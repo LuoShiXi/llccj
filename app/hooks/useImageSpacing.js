@@ -57,13 +57,11 @@ export function useImageSpacing(imageSpacing = 0, autoArrange = false, columns =
     // 额外检查：如果没有 pieceData 且有 _objects，也可能是多选对象
     const pieceData = obj.get?.('pieceData')
     if (!pieceData && obj._objects && obj._objects.length > 1 && hasRotation) {
-      console.log('[applySpacingConstraint] Skipping rotated multi-object (no pieceData), type:', obj.type, 'angle:', obj.angle)
       return null
     }
     
     // 对于旋转后的单张图片，也跳过约束计算，因为 getBoundingRect() 在旋转后计算不准确
     if (hasRotation && pieceData) {
-      console.log('[applySpacingConstraint] Skipping rotated single object, angle:', obj.angle)
       return null
     }
 

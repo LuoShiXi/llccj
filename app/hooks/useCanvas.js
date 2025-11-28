@@ -1,8 +1,8 @@
 import { useEffect, useRef } from "react"
 import { loadFabric } from "../utils/fabricLoader"
 
-// 拖动速度阈值，超过此速度不进行吸附
-const VELOCITY_THRESHOLD = 150
+// 拖动速度阈值，超过此速度不进行吸附（提高阈值，让吸附更灵敏）
+const VELOCITY_THRESHOLD = 300
 
 /**
  * 画布初始化和事件管理 Hook
@@ -166,7 +166,6 @@ export function useCanvas({
 
         // 再次检查画布是否已经存在（可能在异步加载期间被初始化）
         if (fabricCanvasRef.current && fabricCanvasRef.current.lowerCanvasEl) {
-          console.log('[useCanvas] Canvas already initialized, skipping')
           return
         }
 
@@ -291,72 +290,73 @@ export function useCanvas({
 
       // 对于旋转后的多选对象，完全不处理，让 Fabric.js 自己处理
       if (isRotatedSelection) {
-        console.log('[useCanvas] Skipping rotated selection, type:', obj.type, 'constructor:', obj.constructor?.name, 'angle:', obj.angle, 'objects:', obj._objects?.length)
         return // 立即返回，不做任何操作
       }
       
       // 对于任何有旋转的多选对象，也跳过
       if (isActiveSelection && hasRotation) {
-        console.log('[useCanvas] Skipping any rotated active selection')
         return
       }
       
       // 额外检查：如果没有 pieceData 且有 _objects，也可能是多选对象
       const pieceData = obj.get?.('pieceData')
       if (!pieceData && obj._objects && obj._objects.length > 1 && hasRotation) {
-        console.log('[useCanvas] Skipping rotated multi-object (no pieceData), type:', obj.type, 'angle:', obj.angle)
         return
       }
 
-      // 计算拖动速度
-      const currentTime = Date.now()
-      const deltaTime = currentTime - dragStateRef.current.lastTime
+      // 使用 ref 中的最新参数值
+      const snapEnabled = magneticSnapParamsRef.current.enabled
+      const spacing = imageSpacingRef.current
 
-      if (deltaTime > 0) {
-        const deltaX = obj.left - dragStateRef.current.lastX
-        const deltaY = obj.top - dragStateRef.current.lastY
-        const distance = Math.sqrt(deltaX * deltaX + deltaY * deltaY)
-        const velocity = distance / deltaTime * 1000 // 像素/秒
-
-        dragStateRef.current.velocity = velocity
-        dragStateRef.current.lastX = obj.left
-        dragStateRef.current.lastY = obj.top
-        dragStateRef.current.lastTime = currentTime
-
-        // 使用 ref 中的最新参数值
-        const snapEnabled = magneticSnapParamsRef.current.enabled
-        const spacing = imageSpacingRef.current
-
-        // 如果间距非0，限制图片间距离
-        if (spacing > 0) {
-          const constraint = applySpacingConstraint(canvas, obj, dragStateRef)
-          if (constraint) {
-            console.log('[useCanvas] Applying spacing constraint:', constraint)
-            obj.set({
-              left: constraint.left,
-              top: constraint.top,
-            })
-            obj.setCoords()
-            // 更新拖动状态
-            dragStateRef.current.lastX = constraint.left
-            dragStateRef.current.lastY = constraint.top
+      // 如果间距非0，限制图片间距离
+      if (spacing > 0) {
+        const constraint = applySpacingConstraint(canvas, obj, dragStateRef)
+        if (constraint) {
+          obj.set({
+            left: constraint.left,
+            top: constraint.top,
+          })
+          obj.setCoords()
+          // 更新拖动状态
+          dragStateRef.current.lastX = constraint.left
+          dragStateRef.current.lastY = constraint.top
+        }
+        dragStateRef.current.isSnapped = false
+      } else {
+        // 间距为0时，使用磁性吸附逻辑
+        if (snapEnabled) {
+          // 计算拖动速度（用于判断是否快速拖动）
+          const currentTime = Date.now()
+          const deltaTime = currentTime - dragStateRef.current.lastTime
+          let velocity = 0
+          
+          if (deltaTime > 0) {
+            const deltaX = obj.left - dragStateRef.current.lastX
+            const deltaY = obj.top - dragStateRef.current.lastY
+            const distance = Math.sqrt(deltaX * deltaX + deltaY * deltaY)
+            velocity = distance / deltaTime * 1000 // 像素/秒
+            dragStateRef.current.velocity = velocity
           }
-          dragStateRef.current.isSnapped = false
-        } else {
-          // 间距为0时，使用原有的吸附逻辑
-          // 只在慢速拖动且启用吸附时进行磁性吸附检测
-          if (snapEnabled && velocity < VELOCITY_THRESHOLD) {
+
+          // 只在慢速拖动时进行吸附（快速拖动时允许自由移动）
+          // 或者如果之前已经吸附，继续检测吸附（保持吸附状态）
+          const shouldSnap = velocity < VELOCITY_THRESHOLD || dragStateRef.current.isSnapped
+
+          if (shouldSnap) {
             // 计算磁性吸附
             const snapResult = calculateMagneticSnap(canvas, obj)
 
             if (snapResult) {
-              // 检查吸附是否会导致图片向左或向上移动
-              const wouldMoveLeft = snapResult.left < obj.left
-              const wouldMoveUp = snapResult.top < obj.top
+              // 计算移动距离，优先选择移动距离最小的吸附
+              const moveDistance = Math.sqrt(
+                Math.pow(snapResult.left - obj.left, 2) + 
+                Math.pow(snapResult.top - obj.top, 2)
+              )
               
-              // 如果会导致向左或向上移动，不应用吸附
-              if (!wouldMoveLeft && !wouldMoveUp) {
-                console.log('[useCanvas] Applying magnetic snap:', snapResult)
+              // 如果吸附距离很小（小于5px），直接应用（避免抖动）
+              // 或者如果移动距离合理（小于吸附距离的2倍），也应用
+              const snapDistance = magneticSnapParamsRef.current.distance
+              if (moveDistance < 5 || moveDistance < snapDistance * 2) {
                 // 应用吸附位置
                 obj.set({
                   left: snapResult.left,
@@ -364,6 +364,10 @@ export function useCanvas({
                 })
                 obj.setCoords()
                 dragStateRef.current.isSnapped = true
+                // 更新拖动状态
+                dragStateRef.current.lastX = snapResult.left
+                dragStateRef.current.lastY = snapResult.top
+                dragStateRef.current.lastTime = currentTime
               } else {
                 dragStateRef.current.isSnapped = false
               }
@@ -371,9 +375,19 @@ export function useCanvas({
               dragStateRef.current.isSnapped = false
             }
           } else {
-            // 快速拖动或未启用吸附时，允许自由移动和重叠
+            // 快速拖动时，允许自由移动
             dragStateRef.current.isSnapped = false
           }
+          
+          // 更新拖动状态（如果还没有更新）
+          if (deltaTime > 0) {
+            dragStateRef.current.lastX = obj.left
+            dragStateRef.current.lastY = obj.top
+            dragStateRef.current.lastTime = currentTime
+          }
+        } else {
+          // 未启用吸附时，允许自由移动
+          dragStateRef.current.isSnapped = false
         }
       }
 
@@ -805,12 +819,10 @@ export function useCanvas({
     // 监听画布选中对象的事件
     const handleSelectionCreated = () => {
       const activeObject = canvas.getActiveObject()
-      console.log('[useCanvas] Selection created:', activeObject)
       if (activeObject) {
         const pieceData = activeObject.get("pieceData")
         console.log('[useCanvas] Piece data:', pieceData)
         if (pieceData && pieceData.imageId) {
-          console.log('[useCanvas] Setting selected image ID:', pieceData.imageId)
           setSelectedImageId(pieceData.imageId)
         }
       }
@@ -818,21 +830,17 @@ export function useCanvas({
 
     const handleSelectionUpdated = () => {
       const activeObject = canvas.getActiveObject()
-      console.log('[useCanvas] Selection updated:', activeObject)
       if (activeObject) {
         const pieceData = activeObject.get("pieceData")
         if (pieceData && pieceData.imageId) {
-          console.log('[useCanvas] Setting selected image ID:', pieceData.imageId)
           setSelectedImageId(pieceData.imageId)
         }
       } else {
-        console.log('[useCanvas] Clearing selected image ID')
         setSelectedImageId(null)
       }
     }
 
     const handleSelectionCleared = () => {
-      console.log('[useCanvas] Selection cleared')
       setSelectedImageId(null)
     }
 

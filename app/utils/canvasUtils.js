@@ -15,7 +15,7 @@ import * as fabric from "fabric"
  * @param {number} params.multiplier - 导出分辨率倍数，默认为4
  * @param {string} params.downloadMode - 下载方式：'canvas' | 'content'，默认为'canvas'
  * @param {number} params.borderWidth - 边框大小（0-50px），默认为0
- * @param {string} params.borderColor - 边框颜色，默认为'#000000'
+ * @param {string} params.borderColor - 边框颜色，默认为'#d1d5db'（浅灰色）
  * @returns {string|null} 导出的图片 dataURL 或 null
  */
 export function exportHighResImage({
@@ -27,8 +27,7 @@ export function exportHighResImage({
   multiplier = 4,
   downloadMode = 'canvas',
   borderWidth = 0,
-  borderColor = '#000000',
-  customSize = null, // 自定义尺寸 { width, height }，如果提供则使用此尺寸而不是 multiplier
+  borderColor = '#d1d5db', // 默认浅灰色
 }) {
   // 保存当前选中的对象，以便导出后恢复（在 try 块外部声明，以便在 catch 中也能访问）
   let activeObject = null
@@ -61,24 +60,6 @@ export function exportHighResImage({
     // 清除选中状态，确保导出时不会影响对象位置
     canvas.discardActiveObject()
     
-    // 调试：检查所有对象位置
-    const allObjects = canvas.getObjects()
-    console.log("导出前对象检查 - 总对象数:", allObjects.length)
-    allObjects.forEach((obj, index) => {
-      const pieceData = obj.get ? obj.get("pieceData") : null
-      console.log(`对象 ${index}:`, {
-        type: obj.type,
-        left: obj.left,
-        top: obj.top,
-        scaleX: obj.scaleX,
-        scaleY: obj.scaleY,
-        angle: obj.angle,
-        hasPieceData: !!pieceData,
-        width: obj.width,
-        height: obj.height
-      })
-    })
-    
     // 确保所有对象都正确渲染
     // 禁用对象缓存以确保导出清晰，并强制刷新对象状态
     canvas.getObjects().forEach((obj) => {
@@ -105,17 +86,9 @@ export function exportHighResImage({
     }
 
     // 计算实际导出尺寸
-    let actualExportWidth, actualExportHeight
-    if (customSize && customSize.width && customSize.height) {
-      // 使用自定义尺寸
-      actualExportWidth = customSize.width
-      actualExportHeight = customSize.height
-    } else {
-      // 使用 multiplier 计算尺寸
-      const canvasSize = getCanvasSize()
-      actualExportWidth = canvasSize.width * multiplier
-      actualExportHeight = canvasSize.height * multiplier
-    }
+    const canvasSize = getCanvasSize()
+    const actualExportWidth = canvasSize.width * multiplier
+    const actualExportHeight = canvasSize.height * multiplier
     
     // 如果按内容区域下载，需要计算图片边界
     if (downloadMode === 'content') {
@@ -139,9 +112,15 @@ export function exportHighResImage({
       if (!hasImages) {
         downloadMode = 'canvas'
       } else {
-        // 不添加边距，只包含图片区域
-        const contentWidth = maxX - minX
-        const contentHeight = maxY - minY
+        // 计算内容区域，如果有边框，需要扩展区域以包含边框
+        // 边框是向外绘制的，所以需要扩展 borderWidth 像素
+        const borderPadding = borderWidth > 0 ? borderWidth : 0
+        const contentMinX = minX - borderPadding
+        const contentMinY = minY - borderPadding
+        const contentMaxX = maxX + borderPadding
+        const contentMaxY = maxY + borderPadding
+        const contentWidth = contentMaxX - contentMinX
+        const contentHeight = contentMaxY - contentMinY
 
         // 不修改原始 canvas，而是先导出整个高分辨率画布，再裁剪内容区域
         // 这样可以保持与画布下载相同的高分辨率处理逻辑
@@ -151,44 +130,9 @@ export function exportHighResImage({
         
         // 计算导出时的 multiplier 和内容区域尺寸
         const canvasSize = getCanvasSize()
-        let exportMultiplier, exportContentWidth, exportContentHeight
-        
-        if (customSize && customSize.width && customSize.height) {
-          // 使用自定义尺寸
-          exportMultiplier = customSize.width / canvasSize.width
-          // 按内容区域的比例计算导出尺寸
-          const contentRatio = contentWidth / contentHeight
-          const canvasRatio = canvasSize.width / canvasSize.height
-          if (Math.abs((customSize.width / customSize.height) - canvasRatio) < 0.01) {
-            // 比例一致，按比例缩放
-            const scale = customSize.width / canvasSize.width
-            exportContentWidth = contentWidth * scale
-            exportContentHeight = contentHeight * scale
-          } else {
-            // 比例不一致，按内容区域比例计算
-            if (contentRatio > (customSize.width / customSize.height)) {
-              exportContentWidth = customSize.width
-              exportContentHeight = customSize.width / contentRatio
-            } else {
-              exportContentHeight = customSize.height
-              exportContentWidth = customSize.height * contentRatio
-            }
-          }
-        } else {
-          // 使用 multiplier
-          exportMultiplier = multiplier
-          exportContentWidth = contentWidth * multiplier
-          exportContentHeight = contentHeight * multiplier
-        }
-        
-        console.log('=== Content Export Debug ===')
-        console.log('Canvas size:', canvas.width, 'x', canvas.height)
-        console.log('Content bounds:', minX, minY, maxX, maxY)
-        console.log('Content size:', contentWidth, 'x', contentHeight)
-        console.log('Custom size:', customSize)
-        console.log('Multiplier:', multiplier)
-        console.log('Export multiplier:', exportMultiplier)
-        console.log('Expected output size:', exportContentWidth, 'x', exportContentHeight)
+        const exportMultiplier = multiplier
+        const exportContentWidth = contentWidth * multiplier
+        const exportContentHeight = contentHeight * multiplier
         
         // 使用与画布下载相同的 toDataURL 方法导出高分辨率图片
         const fullCanvasDataUrl = canvas.toDataURL({
@@ -234,45 +178,40 @@ export function exportHighResImage({
         }
         
         if (fullImg.complete && fullImg.naturalWidth > 0) {
-          // 计算高分辨率下的裁剪区域坐标
+          // 计算高分辨率下的裁剪区域坐标（包含边框）
           // fullImg 的尺寸是 canvas.width * exportMultiplier x canvas.height * exportMultiplier
-          const scaledMinX = minX * exportMultiplier
-          const scaledMinY = minY * exportMultiplier
-          const scaledWidth = exportContentWidth
-          const scaledHeight = exportContentHeight
+          const scaledMinX = contentMinX * exportMultiplier
+          const scaledMinY = contentMinY * exportMultiplier
           
-          console.log('Full canvas exported - Size:', fullImg.naturalWidth, 'x', fullImg.naturalHeight)
-          console.log('Expected full size:', canvas.width * exportMultiplier, 'x', canvas.height * exportMultiplier)
-          console.log('Crop region (high-res):', scaledMinX, scaledMinY, scaledWidth, scaledHeight)
-          console.log('Output canvas size:', cropCanvas.width, 'x', cropCanvas.height)
+          // 计算内容区域（包含边框）在高分辨率画布上的实际尺寸
+          const scaledContentWidth = contentWidth * exportMultiplier
+          const scaledContentHeight = contentHeight * exportMultiplier
+          
           
           // 验证裁剪区域不超出边界
-          if (scaledMinX + scaledWidth > fullImg.naturalWidth || 
-              scaledMinY + scaledHeight > fullImg.naturalHeight) {
+          if (scaledMinX + scaledContentWidth > fullImg.naturalWidth || 
+              scaledMinY + scaledContentHeight > fullImg.naturalHeight) {
             console.error('Crop region exceeds image bounds!')
             console.error('Image bounds:', fullImg.naturalWidth, 'x', fullImg.naturalHeight)
-            console.error('Crop region end:', scaledMinX + scaledWidth, scaledMinY + scaledHeight)
+            console.error('Crop region end:', scaledMinX + scaledContentWidth, scaledMinY + scaledContentHeight)
           }
           
           // 从高分辨率图片中裁剪出内容区域
-          // 使用 drawImage 的 9 参数版本，1:1 像素复制，确保不损失分辨率
+          // 使用 drawImage 的 9 参数版本，从高分辨率画布裁剪到目标尺寸
           cropCtx.drawImage(
             fullImg,
-            scaledMinX,           // 源图片的 x 坐标（高分辨率）
-            scaledMinY,           // 源图片的 y 坐标（高分辨率）
-            scaledWidth,          // 源图片的宽度（高分辨率）
-            scaledHeight,         // 源图片的高度（高分辨率）
-            0,                    // 目标 canvas 的 x 坐标
-            0,                    // 目标 canvas 的 y 坐标
-            scaledWidth,          // 目标 canvas 的宽度（与源相同，1:1复制）
-            scaledHeight          // 目标 canvas 的高度（与源相同，1:1复制）
+            scaledMinX,              // 源图片的 x 坐标（高分辨率）
+            scaledMinY,              // 源图片的 y 坐标（高分辨率）
+            scaledContentWidth,      // 源图片的宽度（高分辨率）
+            scaledContentHeight,     // 源图片的高度（高分辨率）
+            0,                       // 目标 canvas 的 x 坐标
+            0,                       // 目标 canvas 的 y 坐标
+            exportContentWidth,      // 目标 canvas 的宽度
+            exportContentHeight      // 目标 canvas 的高度
           )
-          
-          console.log('Crop completed - Final canvas size:', cropCanvas.width, 'x', cropCanvas.height)
           
           // 导出为 PNG，使用最高质量
           const finalDataUrl = cropCanvas.toDataURL('image/png', 1.0)
-          console.log('Final dataURL length:', finalDataUrl.length)
           
           // 恢复之前选中的对象
           if (activeObject) {
@@ -291,10 +230,10 @@ export function exportHighResImage({
         const originalClipToCanvas = canvas.clipToCanvas
         
         try {
-          // 创建裁剪路径（内容区域）
+          // 创建裁剪路径（内容区域，包含边框）
           const clipRect = new fabric.Rect({
-            left: minX,
-            top: minY,
+            left: contentMinX,
+            top: contentMinY,
             width: contentWidth,
             height: contentHeight,
             absolutePositioned: true,
@@ -304,14 +243,14 @@ export function exportHighResImage({
           canvas.clipToCanvas = false
           canvas.renderAll()
           
-          // 使用 toDataURL 导出裁剪后的高分辨率图片
+          // 使用 toDataURL 导出裁剪后的高分辨率图片（包含边框）
           const clippedDataUrl = canvas.toDataURL({
             format: 'png',
             multiplier: multiplier,
             quality: 1,
             enableRetinaScaling: true,
-            left: minX,
-            top: minY,
+            left: contentMinX,
+            top: contentMinY,
             width: contentWidth,
             height: contentHeight,
           })
@@ -327,7 +266,6 @@ export function exportHighResImage({
             canvas.renderAll()
           }
           
-          console.log('Exported using clipPath method')
           return clippedDataUrl
         } catch (error) {
           console.error('clipPath export failed:', error)
@@ -365,89 +303,13 @@ export function exportHighResImage({
       // 空循环等待，确保渲染完成
     }
 
-    // 计算实际使用的 multiplier
-    let actualMultiplier = multiplier
-    const canvasSize = getCanvasSize()
-    if (customSize && customSize.width && customSize.height) {
-      // 使用自定义像素，计算 multiplier
-      actualMultiplier = customSize.width / canvasSize.width
-      console.log('Custom pixel export:', {
-        canvasSize: { width: canvasSize.width, height: canvasSize.height },
-        customSize: { width: customSize.width, height: customSize.height },
-        multiplier: actualMultiplier,
-        actualExportSize: { width: actualExportWidth, height: actualExportHeight }
-      })
-    } else {
-      // 使用默认 multiplier（像素值倍数，如 4x）
-      console.log('Default pixel export (using multiplier):', {
-        canvasSize: { width: canvasSize.width, height: canvasSize.height },
-        multiplier: actualMultiplier,
-        actualExportSize: { width: actualExportWidth, height: actualExportHeight },
-        note: 'Exporting at pixel resolution, not display size'
-      })
-    }
-
     // 直接使用 toDataURL 导出，不使用 clipPath（避免尺寸为 0 的错误）
     const dataUrl = canvas.toDataURL({
       format: 'png',
-      multiplier: actualMultiplier,
+      multiplier: multiplier,
       quality: 1,
       enableRetinaScaling: true,
     })
-
-    // 如果使用自定义尺寸，需要进一步处理以确保输出尺寸精确
-    if (customSize && customSize.width && customSize.height) {
-      // 创建一个新的 canvas，精确设置为自定义尺寸
-      const finalCanvas = document.createElement('canvas')
-      finalCanvas.width = actualExportWidth
-      finalCanvas.height = actualExportHeight
-      const finalCtx = finalCanvas.getContext('2d', { 
-        alpha: true,
-        willReadFrequently: false
-      })
-      
-      // 禁用图像平滑，确保像素级精确
-      finalCtx.imageSmoothingEnabled = false
-      
-      // 设置背景颜色
-      const bgColor = canvas.backgroundColor || 'transparent'
-      if (bgColor !== 'transparent') {
-        finalCtx.fillStyle = bgColor
-        finalCtx.fillRect(0, 0, finalCanvas.width, finalCanvas.height)
-      }
-      
-      // 加载导出的图片并绘制到最终 canvas
-      const img = new Image()
-      img.crossOrigin = 'anonymous'
-      img.src = dataUrl
-      
-      // 等待图片加载
-      let waitCount = 0
-      while (!img.complete && waitCount < 20) {
-        const start = Date.now()
-        while (Date.now() - start < 10) {}
-        waitCount++
-      }
-      
-      if (img.complete) {
-        // 将图片绘制到最终 canvas，精确匹配自定义尺寸
-        finalCtx.drawImage(img, 0, 0, finalCanvas.width, finalCanvas.height)
-        const finalDataUrl = finalCanvas.toDataURL('image/png', 1.0)
-        
-        // 恢复画布原始设置
-        canvas.clipToCanvas = originalClipToCanvas
-        canvas.renderAll()
-
-        // 恢复之前选中的对象
-        if (activeObject) {
-          canvas.setActiveObject(activeObject)
-          canvas.renderAll()
-        }
-        
-        console.log('Final export size:', finalCanvas.width, 'x', finalCanvas.height)
-        return finalDataUrl
-      }
-    }
 
     // 恢复画布原始设置
     canvas.clipToCanvas = originalClipToCanvas
