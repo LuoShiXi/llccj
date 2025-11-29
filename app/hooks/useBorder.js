@@ -43,8 +43,9 @@ export function useBorder({
     const canvas = fabricCanvasRef.current
     if (!canvas || !isCanvasReady) return
 
-    // 防抖处理，避免频繁更新
-    let updateTimer = null
+    // 使用 requestAnimationFrame 做节流，让更新更丝滑
+    let rafId = null
+
     const updateBorder = async () => {
       if (!canvas) return
 
@@ -542,21 +543,25 @@ export function useBorder({
       }
     }
 
-    // 立即更新边框（不延迟）
+    // 统一调度函数：在下一帧更新边框
+    const scheduleUpdate = () => {
+      if (rafId !== null) return
+      rafId = requestAnimationFrame(() => {
+        rafId = null
+        updateBorder().catch(err => {
+          console.error('Error updating border:', err)
+        })
+      })
+    }
+    
+    // 初始时立即计算一次边框
     updateBorder().catch(err => {
       console.error('Error updating border:', err)
     })
     
-    // 监听画布对象变化，更新边框（使用防抖）
+    // 监听画布对象变化，更新边框（用 rAF 节流，拖拽时也比较丝滑）
     const handleObjectModified = () => {
-      if (updateTimer) {
-        clearTimeout(updateTimer)
-      }
-      updateTimer = setTimeout(() => {
-        updateBorder().catch(err => {
-          console.error('Error updating border:', err)
-        })
-      }, 50) // 50ms 防抖
+      scheduleUpdate()
     }
     
     // 监听画布尺寸变化（当比例切换时，画布尺寸会改变）
@@ -569,10 +574,14 @@ export function useBorder({
       // 如果尺寸变化了，更新边框
       if (currentWidth !== prevSize.width || currentHeight !== prevSize.height) {
         prevCanvasSizeRef.current = { width: currentWidth, height: currentHeight }
-        updateBorder().catch(err => {
-          console.error('Error updating border after canvas size change:', err)
-        })
+        scheduleUpdate()
       }
+    }
+    
+    // 选中状态变化时，立即更新边框（不使用防抖，保证及时性）
+    const handleSelectionChange = () => {
+      // 选中变化一般频率不高，直接调度到下一帧
+      scheduleUpdate()
     }
     
     if (canvas) {
@@ -582,9 +591,9 @@ export function useBorder({
       canvas.on('object:rotating', handleObjectModified)
       
       // 监听选中状态变化，更新边框（选中变化可能影响图片区域边界）
-      canvas.on('selection:created', handleObjectModified)
-      canvas.on('selection:updated', handleObjectModified)
-      canvas.on('selection:cleared', handleObjectModified)
+      canvas.on('selection:created', handleSelectionChange)
+      canvas.on('selection:updated', handleSelectionChange)
+      canvas.on('selection:cleared', handleSelectionChange)
       
       // 监听对象添加和删除，更新边框（但排除边框对象本身，避免循环）
       const handleObjectAdded = (e) => {
@@ -614,16 +623,17 @@ export function useBorder({
       const sizeCheckInterval = setInterval(checkCanvasSizeChange, 100)
       
       return () => {
-        if (updateTimer) {
-          clearTimeout(updateTimer)
+        if (rafId !== null) {
+          cancelAnimationFrame(rafId)
+          rafId = null
         }
         canvas.off('object:modified', handleObjectModified)
         canvas.off('object:moving', handleObjectModified)
         canvas.off('object:scaling', handleObjectModified)
         canvas.off('object:rotating', handleObjectModified)
-        canvas.off('selection:created', handleObjectModified)
-        canvas.off('selection:updated', handleObjectModified)
-        canvas.off('selection:cleared', handleObjectModified)
+        canvas.off('selection:created', handleSelectionChange)
+        canvas.off('selection:updated', handleSelectionChange)
+        canvas.off('selection:cleared', handleSelectionChange)
         canvas.off('object:added', handleObjectAdded)
         canvas.off('object:removed', handleObjectRemoved)
         clearInterval(sizeCheckInterval)
