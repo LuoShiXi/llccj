@@ -552,6 +552,163 @@ function PuzzleCanvas({
     return { width: Math.ceil(maxWidth), height: Math.ceil(maxHeight) }
   }, [])
 
+  // 获取画布上所有图片的位置信息（用于保存状态）
+  const getCanvasState = useCallback(() => {
+    const canvas = fabricCanvasRef.current
+    if (!canvas) return null
+    
+    const canvasSize = getCanvasSize()
+    const centerX = canvasSize.width / 2
+    const centerY = canvasSize.height / 2
+    
+    const objects = canvas.getObjects()
+    const imageStates = []
+    
+    objects.forEach((obj) => {
+      const pieceData = obj.get("pieceData")
+      if (pieceData && pieceData.imageId) {
+        obj.setCoords()
+        // 计算相对于画布中心的偏移量（与 positionedPiecesRef 格式一致）
+        const offsetX = obj.left - centerX
+        const offsetY = obj.top - centerY
+        
+        // 保存所有图片状态参数
+        imageStates.push({
+          imageId: pieceData.imageId,
+          imageUrl: pieceData.imageId, // imageId 实际上就是 URL
+          offsetX: offsetX,
+          offsetY: offsetY,
+          scaleX: obj.scaleX || 1,
+          scaleY: obj.scaleY || 1,
+          angle: obj.angle || 0,
+          opacity: obj.opacity !== undefined ? obj.opacity : 1,
+          flipX: obj.flipX || false,
+          flipY: obj.flipY || false,
+          visible: obj.visible !== undefined ? obj.visible : true,
+          // 保存原始尺寸（如果存在）
+          originalWidth: obj.get('originalWidth'),
+          originalHeight: obj.get('originalHeight'),
+        })
+      }
+    })
+    
+    return imageStates
+  }, [getCanvasSize])
+
+  // 恢复画布状态（设置 positionedPiecesRef）
+  const restoreCanvasState = useCallback((canvasState) => {
+    if (!canvasState || !Array.isArray(canvasState)) return
+    
+    const canvas = fabricCanvasRef.current
+    if (!canvas) return
+    
+    const canvasSize = getCanvasSize()
+    const centerX = canvasSize.width / 2
+    const centerY = canvasSize.height / 2
+    
+    // 将保存的状态转换为 positionedPiecesRef 格式
+    const restoredPositions = {}
+    canvasState.forEach((imageState) => {
+      if (imageState.imageId) {
+        restoredPositions[imageState.imageId] = {
+          offsetX: imageState.offsetX,
+          offsetY: imageState.offsetY,
+          scaleX: imageState.scaleX !== undefined ? imageState.scaleX : 1,
+          scaleY: imageState.scaleY !== undefined ? imageState.scaleY : 1,
+          angle: imageState.angle || 0,
+          opacity: imageState.opacity !== undefined ? imageState.opacity : 1,
+          flipX: imageState.flipX || false,
+          flipY: imageState.flipY || false,
+          visible: imageState.visible !== undefined ? imageState.visible : true,
+          originalWidth: imageState.originalWidth,
+          originalHeight: imageState.originalHeight,
+        }
+      }
+    })
+    
+    // 更新 positionedPiecesRef（完全替换，确保恢复的位置信息正确）
+    positionedPiecesRef.current = {
+      ...restoredPositions,
+    }
+    
+    // 直接更新画布上现有图片的位置和状态（如果图片已经加载）
+    const objects = canvas.getObjects()
+    let hasUpdatedObjects = false
+    
+    objects.forEach((obj) => {
+      const pieceData = obj.get("pieceData")
+      if (pieceData && pieceData.imageId) {
+        const restoredState = restoredPositions[pieceData.imageId]
+        if (restoredState) {
+          // 计算绝对位置（从偏移量）
+          const newLeft = centerX + restoredState.offsetX
+          const newTop = centerY + restoredState.offsetY
+          
+          // 更新对象的位置和状态
+          obj.set({
+            left: newLeft,
+            top: newTop,
+            scaleX: restoredState.scaleX,
+            scaleY: restoredState.scaleY,
+            angle: restoredState.angle,
+            opacity: restoredState.opacity,
+            flipX: restoredState.flipX,
+            flipY: restoredState.flipY,
+            visible: restoredState.visible,
+          })
+          
+          // 如果有原始尺寸，也保存
+          if (restoredState.originalWidth) {
+            obj.set('originalWidth', restoredState.originalWidth)
+          }
+          if (restoredState.originalHeight) {
+            obj.set('originalHeight', restoredState.originalHeight)
+          }
+          
+          obj.setCoords()
+          hasUpdatedObjects = true
+          
+          // 更新 loadedImagesRef
+          if (loadedImagesRef.current[pieceData.imageId]) {
+            loadedImagesRef.current[pieceData.imageId].left = newLeft
+            loadedImagesRef.current[pieceData.imageId].top = newTop
+            loadedImagesRef.current[pieceData.imageId].scaleX = restoredState.scaleX
+            loadedImagesRef.current[pieceData.imageId].scaleY = restoredState.scaleY
+            loadedImagesRef.current[pieceData.imageId].angle = restoredState.angle
+          }
+        }
+      }
+    })
+    
+    // 如果有更新对象，渲染画布
+    if (hasUpdatedObjects) {
+      canvas.renderAll()
+      
+      // 触发边框更新事件，确保边框位置正确
+      // 延迟触发，确保对象位置已完全更新
+      setTimeout(() => {
+        if (canvas) {
+          // 触发 object:modified 事件，让边框 hook 更新边框位置
+          canvas.fire('object:modified', { target: null })
+          canvas.renderAll()
+        }
+      }, 50)
+    }
+    
+    // 触发图片重新加载以应用位置和状态（对于还未加载的图片）
+    setForceReloadImages(prev => prev + 1)
+  }, [getCanvasSize])
+
+  // 设置 positionedPiecesRef 的方法（用于恢复快照时提前设置位置信息）
+  const setPositionedPieces = useCallback((positions) => {
+    if (positions && typeof positions === 'object') {
+      // 完全替换，确保恢复的位置信息正确
+      positionedPiecesRef.current = {
+        ...positions,
+      }
+    }
+  }, [])
+
   useImperativeHandle(
     ref,
     () => ({
@@ -563,8 +720,12 @@ function PuzzleCanvas({
       getActualCanvasSize,
       getContentBounds,
       getMaxImagePixels,
+      getCanvasState,
+      restoreCanvasState,
+      setPositionedPieces, // 暴露设置位置信息的方法
+      fabricCanvasRef, // 暴露 fabricCanvasRef 以便外部检查画布状态
     }),
-    [exportHighResImageCallback, updateImage, selectedImageId, handleClearSelection, getCanvasSize, getActualCanvasSize, getContentBounds, getMaxImagePixels],
+    [exportHighResImageCallback, updateImage, selectedImageId, handleClearSelection, getCanvasSize, getActualCanvasSize, getContentBounds, getMaxImagePixels, getCanvasState, restoreCanvasState, setPositionedPieces],
   )
 
   // 渲染拼图画布组件

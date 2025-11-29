@@ -14,7 +14,8 @@ import {
   Layers,
   Maximize2,
   Mail,
-  Square
+  Square,
+  Info
 } from "lucide-react";
 import { Button } from "~/components/ui/Button";
 import logo from '~/static/img/LOGO.png';
@@ -300,6 +301,85 @@ export default function Home() {
                 在线拼图工具
               </span>
             </div>
+            
+            {/* 右侧导航按钮 */}
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => navigate('/')}
+                onTouchEnd={(e) => {
+                  e.preventDefault()
+                  navigate('/')
+                }}
+                className="flex items-center gap-1.5 px-3 py-2 rounded-lg transition-all touch-manipulation backdrop-blur-md"
+                style={{
+                  backgroundColor: theme.background.card,
+                  borderColor: theme.border.default,
+                  borderWidth: '1px',
+                  borderStyle: 'solid',
+                  color: theme.text.primary,
+                  boxShadow: themeMode === 'dark'
+                    ? '0 2px 4px -1px rgba(0, 0, 0, 0.2)'
+                    : '0 2px 4px -1px rgba(0, 0, 0, 0.1)',
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.backgroundColor = theme.background.cardHover;
+                  e.currentTarget.style.color = theme.gradient.to;
+                  e.currentTarget.style.transform = 'scale(1.05)'
+                  e.currentTarget.style.boxShadow = themeMode === 'dark'
+                    ? '0 4px 8px -2px rgba(0, 0, 0, 0.3)'
+                    : '0 4px 8px -2px rgba(0, 0, 0, 0.15)'
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.backgroundColor = theme.background.card;
+                  e.currentTarget.style.color = theme.text.primary;
+                  e.currentTarget.style.transform = 'scale(1)'
+                  e.currentTarget.style.boxShadow = themeMode === 'dark'
+                    ? '0 2px 4px -1px rgba(0, 0, 0, 0.2)'
+                    : '0 2px 4px -1px rgba(0, 0, 0, 0.1)'
+                }}
+                aria-label="开始拼图"
+              >
+                <span className="text-xs sm:text-sm font-medium whitespace-nowrap">开始拼图</span>
+              </button>
+              <button
+                onClick={() => navigate('/about')}
+                onTouchEnd={(e) => {
+                  e.preventDefault()
+                  navigate('/about')
+                }}
+                className="flex items-center gap-1.5 px-3 py-2 rounded-lg transition-all touch-manipulation backdrop-blur-md"
+                style={{
+                  backgroundColor: theme.background.card,
+                  borderColor: theme.border.default,
+                  borderWidth: '1px',
+                  borderStyle: 'solid',
+                  color: theme.text.primary,
+                  boxShadow: themeMode === 'dark'
+                    ? '0 2px 4px -1px rgba(0, 0, 0, 0.2)'
+                    : '0 2px 4px -1px rgba(0, 0, 0, 0.1)',
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.backgroundColor = theme.background.cardHover;
+                  e.currentTarget.style.color = theme.gradient.to;
+                  e.currentTarget.style.transform = 'scale(1.05)'
+                  e.currentTarget.style.boxShadow = themeMode === 'dark'
+                    ? '0 4px 8px -2px rgba(0, 0, 0, 0.3)'
+                    : '0 4px 8px -2px rgba(0, 0, 0, 0.15)'
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.backgroundColor = theme.background.card;
+                  e.currentTarget.style.color = theme.text.primary;
+                  e.currentTarget.style.transform = 'scale(1)'
+                  e.currentTarget.style.boxShadow = themeMode === 'dark'
+                    ? '0 2px 4px -1px rgba(0, 0, 0, 0.2)'
+                    : '0 2px 4px -1px rgba(0, 0, 0, 0.1)'
+                }}
+                aria-label="联系我"
+              >
+                <Info size={16} className="sm:w-4 sm:h-4" />
+                <span className="text-xs sm:text-sm font-medium whitespace-nowrap">联系我</span>
+              </button>
+            </div>
           </div>
         </header>
 
@@ -458,43 +538,6 @@ export default function Home() {
                   <p className="flex-1 text-base sm:text-lg leading-relaxed" style={{ color: theme.text.secondary }}>{tip}</p>
                 </div>
               ))}
-            </div>
-          </div>
-        </section>
-
-        {/* 关于我 */}
-        <section className="py-12 sm:py-16 md:py-20 px-4">
-          <div className="container mx-auto max-w-2xl text-center space-y-5 sm:space-y-6">
-            <h4 className="text-2xl sm:text-3xl font-bold" style={{ color: theme.text.primary }}>关于我</h4>
-            <div
-              className="w-20 h-20 sm:w-24 sm:h-24 bg-gradient-to-br rounded-full flex items-center justify-center text-2xl sm:text-3xl font-bold mx-auto border backdrop-blur-sm"
-              style={{
-                backgroundImage: `linear-gradient(to bottom right, ${theme.background.iconNumber}, ${theme.background.iconNumberTo})`,
-                borderColor: theme.border.strong,
-                color: theme.text.primary,
-              }}
-            >
-              IMeL
-            </div>
-            <p className="text-base sm:text-lg leading-relaxed max-w-xl mx-auto px-4" style={{ color: theme.text.secondary }}>
-              一个热爱创意设计的开发者，致力于打造简单易用的在线工具，让每个人都能轻松表达自己的创意。
-            </p>
-            <div className="space-y-2">
-              <p className="text-base sm:text-lg font-semibold" style={{ color: theme.text.primary }}>联系我</p>
-              <a
-                href="mailto:95xiluo@gmail.com"
-                className="text-base sm:text-lg transition-all hover:underline inline-flex items-center gap-2"
-                style={{ color: theme.gradient.from }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.color = theme.gradient.to;
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.color = theme.gradient.from;
-                }}
-              >
-                <Mail size={18} className="sm:w-5 sm:h-5" />
-                95xiluo@gmail.com
-              </a>
             </div>
           </div>
         </section>

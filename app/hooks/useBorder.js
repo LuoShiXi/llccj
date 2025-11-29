@@ -43,6 +43,8 @@ export function useBorder({
     const canvas = fabricCanvasRef.current
     if (!canvas || !isCanvasReady) return
 
+    // 防抖处理，避免频繁更新
+    let updateTimer = null
     const updateBorder = async () => {
       if (!canvas) return
 
@@ -545,11 +547,16 @@ export function useBorder({
       console.error('Error updating border:', err)
     })
     
-    // 监听画布对象变化，更新边框
+    // 监听画布对象变化，更新边框（使用防抖）
     const handleObjectModified = () => {
-      updateBorder().catch(err => {
-        console.error('Error updating border:', err)
-      })
+      if (updateTimer) {
+        clearTimeout(updateTimer)
+      }
+      updateTimer = setTimeout(() => {
+        updateBorder().catch(err => {
+          console.error('Error updating border:', err)
+        })
+      }, 50) // 50ms 防抖
     }
     
     // 监听画布尺寸变化（当比例切换时，画布尺寸会改变）
@@ -574,18 +581,55 @@ export function useBorder({
       canvas.on('object:scaling', handleObjectModified)
       canvas.on('object:rotating', handleObjectModified)
       
+      // 监听选中状态变化，更新边框（选中变化可能影响图片区域边界）
+      canvas.on('selection:created', handleObjectModified)
+      canvas.on('selection:updated', handleObjectModified)
+      canvas.on('selection:cleared', handleObjectModified)
+      
+      // 监听对象添加和删除，更新边框（但排除边框对象本身，避免循环）
+      const handleObjectAdded = (e) => {
+        // 排除边框对象，避免循环更新
+        const obj = e?.target
+        if (obj && obj.selectable === false && obj.evented === false) {
+          // 可能是边框对象，跳过
+          return
+        }
+        handleObjectModified()
+      }
+      
+      const handleObjectRemoved = (e) => {
+        // 排除边框对象，避免循环更新
+        const obj = e?.target
+        if (obj && obj.selectable === false && obj.evented === false) {
+          // 可能是边框对象，跳过
+          return
+        }
+        handleObjectModified()
+      }
+      
+      canvas.on('object:added', handleObjectAdded)
+      canvas.on('object:removed', handleObjectRemoved)
+      
       // 定期检查画布尺寸变化（用于检测比例切换导致的尺寸变化）
       const sizeCheckInterval = setInterval(checkCanvasSizeChange, 100)
       
       return () => {
+        if (updateTimer) {
+          clearTimeout(updateTimer)
+        }
         canvas.off('object:modified', handleObjectModified)
         canvas.off('object:moving', handleObjectModified)
         canvas.off('object:scaling', handleObjectModified)
         canvas.off('object:rotating', handleObjectModified)
+        canvas.off('selection:created', handleObjectModified)
+        canvas.off('selection:updated', handleObjectModified)
+        canvas.off('selection:cleared', handleObjectModified)
+        canvas.off('object:added', handleObjectAdded)
+        canvas.off('object:removed', handleObjectRemoved)
         clearInterval(sizeCheckInterval)
       }
     }
-  }, [fabricCanvasRef, borderWidth, borderColor, borderPosition, images, isCanvasReady, unrestrictedRatio])
+  }, [fabricCanvasRef, borderWidth, borderColor, borderPosition, images.length, isCanvasReady, unrestrictedRatio])
 
   return { borderLinesRef }
 }

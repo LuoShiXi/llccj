@@ -1,8 +1,8 @@
 import { useEffect, useRef } from "react"
 import { loadFabric } from "../utils/fabricLoader"
 
-// 拖动速度阈值，超过此速度不进行吸附（提高阈值，让吸附更灵敏）
-const VELOCITY_THRESHOLD = 300
+// 拖动速度阈值，超过此速度不进行吸附
+const VELOCITY_THRESHOLD = 150
 
 /**
  * 画布初始化和事件管理 Hook
@@ -339,47 +339,28 @@ export function useCanvas({
           }
 
           // 只在慢速拖动时进行吸附（快速拖动时允许自由移动）
-          // 或者如果之前已经吸附，继续检测吸附（保持吸附状态）
-          const shouldSnap = velocity < VELOCITY_THRESHOLD || dragStateRef.current.isSnapped
-
-          if (shouldSnap) {
+          if (velocity < VELOCITY_THRESHOLD) {
             // 计算磁性吸附
             const snapResult = calculateMagneticSnap(canvas, obj)
 
             if (snapResult) {
-              // 计算移动距离，优先选择移动距离最小的吸附
-              const moveDistance = Math.sqrt(
-                Math.pow(snapResult.left - obj.left, 2) + 
-                Math.pow(snapResult.top - obj.top, 2)
-              )
+              // 检查是否应该应用吸附（避免向左或向上移动时吸附）
+              const deltaX = snapResult.left - obj.left
+              const deltaY = snapResult.top - obj.top
               
-              // 如果吸附距离很小（小于5px），直接应用（避免抖动）
-              // 或者如果移动距离合理（小于吸附距离的2倍），也应用
-              const snapDistance = magneticSnapParamsRef.current.distance
-              if (moveDistance < 5 || moveDistance < snapDistance * 2) {
+              // 如果吸附会导致向左或向上移动，不应用吸附
+              if (deltaX >= 0 && deltaY >= 0) {
                 // 应用吸附位置
                 obj.set({
                   left: snapResult.left,
                   top: snapResult.top,
                 })
                 obj.setCoords()
-                dragStateRef.current.isSnapped = true
-                // 更新拖动状态
-                dragStateRef.current.lastX = snapResult.left
-                dragStateRef.current.lastY = snapResult.top
-                dragStateRef.current.lastTime = currentTime
-              } else {
-                dragStateRef.current.isSnapped = false
               }
-            } else {
-              dragStateRef.current.isSnapped = false
             }
-          } else {
-            // 快速拖动时，允许自由移动
-            dragStateRef.current.isSnapped = false
           }
           
-          // 更新拖动状态（如果还没有更新）
+          // 更新拖动状态
           if (deltaTime > 0) {
             dragStateRef.current.lastX = obj.left
             dragStateRef.current.lastY = obj.top

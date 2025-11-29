@@ -98,9 +98,10 @@ export default function App() {
   const location = useLocation()
   const isHomePage = location.pathname === '/'
   const isProductPage = location.pathname === '/img_collage'
+  const isAboutPage = location.pathname === '/about'
 
-  // 首页和产品介绍页使用自然滚动布局，其他页面使用固定高度布局
-  if (isHomePage || isProductPage) {
+  // 首页、产品介绍页和关于页使用自然滚动布局，其他页面使用固定高度布局
+  if (isHomePage || isProductPage || isAboutPage) {
     return <Outlet />
   }
 

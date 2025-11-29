@@ -40,13 +40,21 @@ export function setupPuzzlePiece({
     // 检查是否有保存的缩放信息和位置信息
     const savedPosition = positionedPiecesRef.current[piece.imageId]
     let displayScaleX, displayScaleY, savedAngle = 0
+    let savedOpacity = 1
+    let savedFlipX = false
+    let savedFlipY = false
+    let savedVisible = true
     let hasSavedTransform = false
 
     if (savedPosition && savedPosition.scaleX !== undefined && savedPosition.scaleY !== undefined) {
-      // 使用保存的缩放比例
+      // 使用保存的缩放比例和所有状态参数
       displayScaleX = savedPosition.scaleX
       displayScaleY = savedPosition.scaleY
       savedAngle = savedPosition.angle || 0
+      savedOpacity = savedPosition.opacity !== undefined ? savedPosition.opacity : 1
+      savedFlipX = savedPosition.flipX || false
+      savedFlipY = savedPosition.flipY || false
+      savedVisible = savedPosition.visible !== undefined ? savedPosition.visible : true
       hasSavedTransform = true
     } else {
       // 计算合适的显示缩放比例，保持图片清晰度
@@ -58,11 +66,15 @@ export function setupPuzzlePiece({
       displayScaleY = displayScale
     }
 
-    // 应用显示缩放
+    // 应用显示缩放和所有状态参数
     fabricObj.set({
       scaleX: displayScaleX,
       scaleY: displayScaleY,
       angle: savedAngle,
+      opacity: savedOpacity,
+      flipX: savedFlipX,
+      flipY: savedFlipY,
+      visible: savedVisible,
     })
 
     // 如果是新图片（没有保存的变换信息），且位置在画布中心附近，则精确居中

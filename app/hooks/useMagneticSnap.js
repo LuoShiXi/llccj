@@ -54,8 +54,6 @@ export function useMagneticSnap(magneticSnapEnabled = true, magneticSnapDistance
     const snapDistance = magneticSnapParamsRef.current.distance
 
     const movingBounds = movingObj.getBoundingRect()
-    const movingCenterX = movingBounds.left + movingBounds.width / 2
-    const movingCenterY = movingBounds.top + movingBounds.height / 2
     
     let snapLeft = movingObj.left
     let snapTop = movingObj.top
@@ -68,136 +66,71 @@ export function useMagneticSnap(magneticSnapEnabled = true, magneticSnapDistance
       if (otherObj === movingObj) continue
 
       const otherBounds = otherObj.getBoundingRect()
-      const otherCenterX = otherBounds.left + otherBounds.width / 2
-      const otherCenterY = otherBounds.top + otherBounds.height / 2
 
-      // 水平方向吸附检测（增加中心对齐）
-      const snapOptions = [
-        // 中心对齐中心（优先级最高）
-        {
-          distance: Math.abs(movingCenterX - otherCenterX),
-          offset: otherCenterX - movingBounds.width / 2,
-          type: 'center-to-center',
-          priority: 1
-        },
-        // 左边对齐左边
-        {
-          distance: Math.abs(movingBounds.left - otherBounds.left),
-          offset: otherBounds.left,
-          type: 'left-to-left',
-          priority: 2
-        },
-        // 右边对齐右边
-        {
-          distance: Math.abs((movingBounds.left + movingBounds.width) - (otherBounds.left + otherBounds.width)),
-          offset: otherBounds.left + otherBounds.width - movingBounds.width,
-          type: 'right-to-right',
-          priority: 2
-        },
-        // 中心对齐左边
-        {
-          distance: Math.abs(movingCenterX - otherBounds.left),
-          offset: otherBounds.left - movingBounds.width / 2,
-          type: 'center-to-left',
-          priority: 2
-        },
-        // 中心对齐右边
-        {
-          distance: Math.abs(movingCenterX - (otherBounds.left + otherBounds.width)),
-          offset: otherBounds.left + otherBounds.width - movingBounds.width / 2,
-          type: 'center-to-right',
-          priority: 2
-        },
-        // 右边吸附到左边（相邻）
-        {
-          distance: Math.abs((movingBounds.left + movingBounds.width) - otherBounds.left),
-          offset: otherBounds.left - movingBounds.width,
-          type: 'right-to-left',
-          priority: 3
-        },
-        // 左边吸附到右边（相邻）
-        {
-          distance: Math.abs(movingBounds.left - (otherBounds.left + otherBounds.width)),
-          offset: otherBounds.left + otherBounds.width,
-          type: 'left-to-right',
-          priority: 3
-        },
-      ]
-
-      // 垂直方向吸附检测（增加中心对齐）
-      const snapOptionsY = [
-        // 中心对齐中心（优先级最高）
-        {
-          distance: Math.abs(movingCenterY - otherCenterY),
-          offset: otherCenterY - movingBounds.height / 2,
-          type: 'center-to-center',
-          priority: 1
-        },
-        // 上边对齐上边
-        {
-          distance: Math.abs(movingBounds.top - otherBounds.top),
-          offset: otherBounds.top,
-          type: 'top-to-top',
-          priority: 2
-        },
-        // 下边对齐下边
-        {
-          distance: Math.abs((movingBounds.top + movingBounds.height) - (otherBounds.top + otherBounds.height)),
-          offset: otherBounds.top + otherBounds.height - movingBounds.height,
-          type: 'bottom-to-bottom',
-          priority: 2
-        },
-        // 中心对齐上边
-        {
-          distance: Math.abs(movingCenterY - otherBounds.top),
-          offset: otherBounds.top - movingBounds.height / 2,
-          type: 'center-to-top',
-          priority: 2
-        },
-        // 中心对齐下边
-        {
-          distance: Math.abs(movingCenterY - (otherBounds.top + otherBounds.height)),
-          offset: otherBounds.top + otherBounds.height - movingBounds.height / 2,
-          type: 'center-to-bottom',
-          priority: 2
-        },
-        // 下边吸附到上边（相邻）
-        {
-          distance: Math.abs((movingBounds.top + movingBounds.height) - otherBounds.top),
-          offset: otherBounds.top - movingBounds.height,
-          type: 'bottom-to-top',
-          priority: 3
-        },
-        // 上边吸附到下边（相邻）
-        {
-          distance: Math.abs(movingBounds.top - (otherBounds.top + otherBounds.height)),
-          offset: otherBounds.top + otherBounds.height,
-          type: 'top-to-bottom',
-          priority: 3
-        },
-      ]
-
-      // 找最近的水平吸附（优先选择距离更近且优先级更高的）
-      for (const snap of snapOptions) {
-        // 如果距离相同，优先选择优先级更高的；如果距离更近，也更新
-        const isBetter = snap.distance < minDistanceX || 
-                        (snap.distance === minDistanceX && snap.priority < (snapOptions.find(s => s.distance === minDistanceX)?.priority || 999))
-        if (snap.distance <= snapDistance && isBetter) {
-          snapLeft = snap.offset
-          minDistanceX = snap.distance
-          snappedX = true
-        }
+      // 水平方向吸附检测
+      // 左边对齐左边
+      const leftToLeft = Math.abs(movingBounds.left - otherBounds.left)
+      if (leftToLeft <= snapDistance && leftToLeft < minDistanceX) {
+        snapLeft = otherBounds.left
+        minDistanceX = leftToLeft
+        snappedX = true
       }
 
-      // 找最近的垂直吸附（优先选择距离更近且优先级更高的）
-      for (const snap of snapOptionsY) {
-        const isBetter = snap.distance < minDistanceY || 
-                        (snap.distance === minDistanceY && snap.priority < (snapOptionsY.find(s => s.distance === minDistanceY)?.priority || 999))
-        if (snap.distance <= snapDistance && isBetter) {
-          snapTop = snap.offset
-          minDistanceY = snap.distance
-          snappedY = true
-        }
+      // 右边对齐右边
+      const rightToRight = Math.abs((movingBounds.left + movingBounds.width) - (otherBounds.left + otherBounds.width))
+      if (rightToRight <= snapDistance && rightToRight < minDistanceX) {
+        snapLeft = otherBounds.left + otherBounds.width - movingBounds.width
+        minDistanceX = rightToRight
+        snappedX = true
+      }
+
+      // 右边吸附到左边（相邻）
+      const rightToLeft = Math.abs((movingBounds.left + movingBounds.width) - otherBounds.left)
+      if (rightToLeft <= snapDistance && rightToLeft < minDistanceX) {
+        snapLeft = otherBounds.left - movingBounds.width
+        minDistanceX = rightToLeft
+        snappedX = true
+      }
+
+      // 左边吸附到右边（相邻）
+      const leftToRight = Math.abs(movingBounds.left - (otherBounds.left + otherBounds.width))
+      if (leftToRight <= snapDistance && leftToRight < minDistanceX) {
+        snapLeft = otherBounds.left + otherBounds.width
+        minDistanceX = leftToRight
+        snappedX = true
+      }
+
+      // 垂直方向吸附检测
+      // 上边对齐上边
+      const topToTop = Math.abs(movingBounds.top - otherBounds.top)
+      if (topToTop <= snapDistance && topToTop < minDistanceY) {
+        snapTop = otherBounds.top
+        minDistanceY = topToTop
+        snappedY = true
+      }
+
+      // 下边对齐下边
+      const bottomToBottom = Math.abs((movingBounds.top + movingBounds.height) - (otherBounds.top + otherBounds.height))
+      if (bottomToBottom <= snapDistance && bottomToBottom < minDistanceY) {
+        snapTop = otherBounds.top + otherBounds.height - movingBounds.height
+        minDistanceY = bottomToBottom
+        snappedY = true
+      }
+
+      // 下边吸附到上边（相邻）
+      const bottomToTop = Math.abs((movingBounds.top + movingBounds.height) - otherBounds.top)
+      if (bottomToTop <= snapDistance && bottomToTop < minDistanceY) {
+        snapTop = otherBounds.top - movingBounds.height
+        minDistanceY = bottomToTop
+        snappedY = true
+      }
+
+      // 上边吸附到下边（相邻）
+      const topToBottom = Math.abs(movingBounds.top - (otherBounds.top + otherBounds.height))
+      if (topToBottom <= snapDistance && topToBottom < minDistanceY) {
+        snapTop = otherBounds.top + otherBounds.height
+        minDistanceY = topToBottom
+        snappedY = true
       }
     }
 
