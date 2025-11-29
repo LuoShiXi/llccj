@@ -15,13 +15,13 @@ import logo from '~/static/img/LOGO.png'
 // SEO 配置常量
 const SITE_URL = "https://llccj.cn";
 const PAGE_URL = SITE_URL;
-const TITLE_CN = "在线拼图 - 拼接图片 - 合并长图 - 图片在线裁剪 - 免费拼图";
+const TITLE_CN = "免费在线拼图工具 - 图片拼接/裁剪&自由拼图&高清导出|安全-无水印";
 const TITLE_EN = "Combine images Online with HTML5 canvas, Stitch, Merge";
 const TITLE = `${TITLE_CN} - ${TITLE_EN}`;
-const DESCRIPTION_CN = "免费在线图片拼接工具和图片在线裁剪工具，100%安全不上传服务器，纯前端HTML5 Canvas处理。支持上传多张图片进行自由拼接编辑，提供拖拽移动、缩放调整、旋转角度、双击图片在线裁剪等编辑功能，支持图片裁剪、在线图片裁剪、磁性吸附对齐、自定义背景颜色和背景图片、多倍清晰度导出高清作品。完全免费，无需注册，支持手机和电脑使用。";
+const DESCRIPTION_CN = "免费在线拼图工具，图片拼接裁剪一键搞定！支持多图自由拼接、拖拽调整、旋转裁剪、磁性对齐，自定义背景和边框，高清无水印导出。100%安全本地处理，无需注册，手机电脑都能用，完全免费！";
 const DESCRIPTION_EN = "Free online image collage tool, 100% secure with no server upload, pure frontend HTML5 Canvas processing. Upload multiple images for free collage editing with drag, scale, rotate, crop image, online image crop, magnetic snap alignment, custom background colors and images, multi-resolution HD export. Completely free, no registration required, works on mobile and desktop.";
 const DESCRIPTION = `${DESCRIPTION_CN} ${DESCRIPTION_EN}`;
-const KEYWORDS = "在线拼图,拼接图片,合并长图,免费拼图,图片拼接,图片编辑,图片合成,图片拼接,在线拼图工具,图片排版,图片设计,图片处理工具,长图生成器,图片裁剪,在线图片裁剪,图片在线裁剪,图片裁剪工具,在线裁剪,裁剪图片,HTML5 canvas,Stitch images,Merge images,Combine images,Image collage,Online puzzle tool,Crop image";
+const KEYWORDS = "在线拼图,图片拼接,合并长图,长图生成器,图片裁剪,在线裁剪,图片合成,拼图工具,拖拽调整,旋转裁剪,磁性对齐,自定义背景,自定义边框,高清导出,无水印,免费拼图,Image collage,Stitch images,Merge images,Combine images,Crop image";
 const IMAGE_URL = `${SITE_URL}/static/img/LOGO.png`;
 
 // SEO meta标签
