@@ -7,17 +7,31 @@
 >
   <!-- 首页 - 最高优先级 -->
   <url>
-    <loc>https://llccj.cn/</loc>
-    <lastmod>2025-11-24</lastmod>
+    <loc>https://llccj.cn</loc>
+    <lastmod>2025-11-29</lastmod>
     <changefreq>daily</changefreq>
-    <priority>1.0</priority>
+    <priority>2.0</priority>
+  </url>
+
+  <url>
+    <loc>https://llccj.cn/</loc>
+    <lastmod>2025-11-29</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>2.0</priority>
   </url>
 
   <!-- 图片拼接工具页 - 核心功能页 -->
   <url>
     <loc>https://llccj.cn/img_collage</loc>
-    <lastmod>2025-11-24</lastmod>
+    <lastmod>2025-11-29</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.9</priority>
+    <priority>1.0</priority>
+  </url>
+
+  <url>
+    <loc>https://llccj.cn/about</loc>
+    <lastmod>2025-11-29</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>1.0</priority>
   </url>
 </urlset>
