@@ -2,7 +2,7 @@
 
 import { useState, useRef, useCallback, useMemo, useEffect, lazy, Suspense } from "react"
 import { useNavigate } from "react-router"
-import { Crop, Trash2, Home, Info } from "lucide-react"
+import { Crop, Trash2, Info } from "lucide-react"
 import PuzzleCanvas from "./PuzzleCanvas"
 // 懒加载 ImageCropper（仅在需要时加载，减少初始包大小）
 const ImageCropper = lazy(() => import("../components/ImageCropper"))
@@ -12,63 +12,16 @@ import ThemeToggle from "../components/ThemeToggle"
 import { useTheme } from "../contexts/ThemeContext"
 import logo from '~/static/img/LOGO.png'
 
-// SEO 配置常量
-const SITE_URL = "https://llccj.cn";
-const PAGE_URL = SITE_URL;
-const TITLE_CN = "免费在线拼图工具 - 图片拼接/裁剪&自由拼图&高清导出|安全-无水印";
-const TITLE_EN = "Combine images Online with HTML5 canvas, Stitch, Merge";
-const TITLE = `${TITLE_CN} - ${TITLE_EN}`;
-const DESCRIPTION_CN = "免费在线拼图工具，图片拼接裁剪一键搞定！支持多图自由拼接、拖拽调整、旋转裁剪、磁性对齐，自定义背景和边框，高清无水印导出。100%安全本地处理，无需注册，手机电脑都能用，完全免费！";
-const DESCRIPTION_EN = "Free online image collage tool, 100% secure with no server upload, pure frontend HTML5 Canvas processing. Upload multiple images for free collage editing with drag, scale, rotate, crop image, online image crop, magnetic snap alignment, custom background colors and images, multi-resolution HD export. Completely free, no registration required, works on mobile and desktop.";
-const DESCRIPTION = `${DESCRIPTION_CN} ${DESCRIPTION_EN}`;
-const KEYWORDS = "在线拼图,图片拼接,合并长图,长图生成器,图片裁剪,在线裁剪,图片合成,拼图工具,拖拽调整,旋转裁剪,磁性对齐,自定义背景,自定义边框,高清导出,无水印,免费拼图,Image collage,Stitch images,Merge images,Combine images,Crop image";
-const IMAGE_URL = `${SITE_URL}/static/img/LOGO.png`;
+// 导入 SEO 配置
+export { meta, links } from "./ImageCollage.seo"
+import { SEO_CONFIG } from "./ImageCollage.seo"
 
-// SEO meta标签
-export function meta() {
-  return [
-    { 
-      title: TITLE
-    },
-    {
-      name: "description",
-      content: DESCRIPTION
-    },
-    {
-      name: "keywords",
-      content: KEYWORDS
-    },
-    // Open Graph 标签 - 用于社交媒体分享（Facebook, LinkedIn, 微信等）
-    { property: "og:type", content: "website" },
-    { property: "og:url", content: PAGE_URL },
-    { property: "og:title", content: TITLE },
-    { property: "og:description", content: DESCRIPTION_CN },
-    { property: "og:image", content: IMAGE_URL },
-    { property: "og:image:width", content: "1200" },
-    { property: "og:image:height", content: "630" },
-    { property: "og:locale", content: "zh_CN" },
-    { property: "og:site_name", content: "在线拼图工具" },
-    // Twitter Card 标签 - 用于 Twitter 分享
-    { name: "twitter:card", content: "summary_large_image" },
-    { name: "twitter:title", content: TITLE },
-    { name: "twitter:description", content: DESCRIPTION_CN },
-    { name: "twitter:image", content: IMAGE_URL },
-    // 其他 SEO 标签
-    { name: "author", content: "IMeL" },
-    { name: "robots", content: "index, follow" },
-    { name: "language", content: "zh-CN" },
-    // 移动端优化
-    { name: "mobile-web-app-capable", content: "yes" },
-    { name: "apple-mobile-web-app-capable", content: "yes" },
-  ];
-}
+// 导入自定义 hooks
+import { useSnapshot } from "../hooks/useSnapshot"
+import { useImageUpload } from "../hooks/useImageUpload"
+import { useCanvasPosition } from "../hooks/useCanvasPosition"
 
-// Links 配置 - 用于 canonical URL 等链接标签
-export function links() {
-  return [
-    { rel: "canonical", href: PAGE_URL },
-  ];
-}
+const { TITLE_CN, TITLE_EN, DESCRIPTION_CN, DESCRIPTION_EN, PAGE_URL } = SEO_CONFIG
 
 // 图片拼接应用，使用PuzzleCanvas组件处理拼图逻辑
 const ImageCollage = () => {
@@ -87,20 +40,11 @@ const ImageCollage = () => {
   const [columns, setColumns] = useState(3) // 自动排列时的列数
   const [rows, setRows] = useState(null) // 自动排列时的行数（null 表示自动计算）
   const puzzleCanvasRef = useRef(null) // Add ref to access PuzzleCanvas export function
-  const fileInputRef = useRef(null) // 文件输入框引用，用于上传图片
-  const alertRef = useRef({ shouldShow: false, message: '' }) // 用于避免重复弹窗
   const canvasContainerRef = useRef(null) // 画布容器引用，用于计算位置
-  const lastLimitAlertTimeRef = useRef(0) // 记录上一次行列限制弹窗的时间，避免重复弹窗
   // 缓存画布中的图片IDs（添加到画布上的图片）
   const canvasImageIdsRef = useRef(new Set())
   // 缓存图库中的所有图片IDs（所有上传的图片）
   const libraryImageIdsRef = useRef(new Set())
-  const [toolbarLeft, setToolbarLeft] = useState(0) // 操作面板左侧位置（相对于容器）
-  const [imageActionLeft, setImageActionLeft] = useState(0) // 图片操作按钮左侧位置（相对于容器，桌面端）
-  const [imageActionLeftMobile, setImageActionLeftMobile] = useState(0) // 图片操作按钮左侧位置（移动端）
-  const [imageLibraryLeft, setImageLibraryLeft] = useState(0) // 图片库左侧位置（相对于容器，桌面端）
-  const [imageLibraryLeftMobile, setImageLibraryLeftMobile] = useState(0) // 图片库左侧位置（移动端）
-  const [canvasWidth, setCanvasWidth] = useState(0) // 画布宽度，用于限制图片库宽度
   // 背景设置状态
   const [backgroundColor, setBackgroundColor] = useState("transparent") // 背景颜色，默认为透明
   const [backgroundImage, setBackgroundImage] = useState(null) // 背景图片URL（固定比例填充画布）
@@ -120,54 +64,16 @@ const ImageCollage = () => {
   // 不限制比例状态
   const [unrestrictedRatio, setUnrestrictedRatio] = useState(false)
   
-  // localStorage 键名
-  const SNAPSHOT_STORAGE_KEY = 'imageCollage_snapshot'
-  
-  // 保存画布状态到 localStorage
-  const saveCanvasSnapshot = useCallback(() => {
-    try {
-      // 获取画布上图片的位置信息
-      const canvasState = puzzleCanvasRef.current?.getCanvasState?.() || []
-      
-      // 构建快照数据
-      const snapshot = {
-        timestamp: Date.now(),
-        images: images.map(img => ({
-          id: img.id,
-          url: img.url,
-          name: img.name,
-          pixelWidth: img.pixelWidth,
-          pixelHeight: img.pixelHeight,
-        })),
-        selectedImageIds,
-        canvasState, // 画布上图片的位置信息
-        settings: {
-          backgroundColor,
-          backgroundImage,
-          backgroundImageScale,
-          backgroundImageOpacity,
-          borderWidth,
-          borderColor,
-          borderPosition,
-          aspectRatio,
-          unrestrictedRatio,
-          exportResolution,
-          downloadMode,
-          magneticSnapEnabled,
-          magneticSnapDistance,
-          imageSpacing,
-          autoArrange,
-          columns,
-          rows,
-        },
-      }
-      
-      // 保存到 localStorage（只保留最近的快照）
-      localStorage.setItem(SNAPSHOT_STORAGE_KEY, JSON.stringify(snapshot))
-    } catch (error) {
-      console.error('Failed to save canvas snapshot:', error)
-    }
-  }, [
+  // 使用快照管理 hook
+  const {
+    saveCanvasSnapshot,
+    restoreCanvasSnapshot,
+    resetPageState: _resetPageState,
+    isRestoringSnapshotRef,
+    canvasStateRef,
+    hasRestoredRef,
+  } = useSnapshot({
+    puzzleCanvasRef,
     images,
     selectedImageIds,
     backgroundColor,
@@ -187,155 +93,26 @@ const ImageCollage = () => {
     autoArrange,
     columns,
     rows,
-  ])
-  
-  // 从 localStorage 恢复画布状态
-  const restoreCanvasSnapshot = useCallback(() => {
-    try {
-      const snapshotStr = localStorage.getItem(SNAPSHOT_STORAGE_KEY)
-      if (!snapshotStr) return false
-      
-      const snapshot = JSON.parse(snapshotStr)
-      if (!snapshot || !snapshot.images || !Array.isArray(snapshot.images)) return false
-      
-      // 标记正在恢复快照，避免自动选中逻辑干扰
-      isRestoringSnapshotRef.current = true
-      
-      // 先设置位置信息（在图片加载之前），这样图片加载时就能读取到正确位置
-      if (snapshot.canvasState && Array.isArray(snapshot.canvasState)) {
-        const restoredPositions = {}
-        snapshot.canvasState.forEach((imageState) => {
-          if (imageState.imageId) {
-            restoredPositions[imageState.imageId] = {
-              offsetX: imageState.offsetX,
-              offsetY: imageState.offsetY,
-              scaleX: imageState.scaleX !== undefined ? imageState.scaleX : 1,
-              scaleY: imageState.scaleY !== undefined ? imageState.scaleY : 1,
-              angle: imageState.angle || 0,
-              opacity: imageState.opacity !== undefined ? imageState.opacity : 1,
-              flipX: imageState.flipX || false,
-              flipY: imageState.flipY || false,
-              visible: imageState.visible !== undefined ? imageState.visible : true,
-              originalWidth: imageState.originalWidth,
-              originalHeight: imageState.originalHeight,
-            }
-          }
-        })
-        
-        // 立即设置位置信息（如果画布已初始化）
-        if (puzzleCanvasRef.current?.setPositionedPieces) {
-          puzzleCanvasRef.current.setPositionedPieces(restoredPositions)
-        } else {
-          // 如果画布还没初始化，延迟设置
-          const checkAndSet = () => {
-            if (puzzleCanvasRef.current?.setPositionedPieces) {
-              puzzleCanvasRef.current.setPositionedPieces(restoredPositions)
-            } else {
-              setTimeout(checkAndSet, 100)
-            }
-          }
-          setTimeout(checkAndSet, 100)
-        }
-      }
-      
-      // 恢复图片列表
-      setImages(snapshot.images)
-      
-      // 延迟恢复选中的图片，确保 images 已更新
-      setTimeout(() => {
-        // 恢复选中的图片
-        if (snapshot.selectedImageIds && Array.isArray(snapshot.selectedImageIds)) {
-          // 过滤掉不存在的图片ID（确保只恢复有效的选中状态）
-          const validSelectedIds = snapshot.selectedImageIds.filter(id => 
-            snapshot.images.some(img => img.id === id)
-          )
-          setSelectedImageIds(validSelectedIds)
-        }
-        // 恢复完成后，取消标记
-        setTimeout(() => {
-          isRestoringSnapshotRef.current = false
-        }, 100)
-      }, 50)
-      
-      // 恢复画布设置
-      if (snapshot.settings) {
-        const settings = snapshot.settings
-        if (settings.backgroundColor !== undefined) setBackgroundColor(settings.backgroundColor)
-        if (settings.backgroundImage !== undefined) setBackgroundImage(settings.backgroundImage)
-        if (settings.backgroundImageScale !== undefined) setBackgroundImageScale(settings.backgroundImageScale)
-        if (settings.backgroundImageOpacity !== undefined) setBackgroundImageOpacity(settings.backgroundImageOpacity)
-        if (settings.borderWidth !== undefined) setBorderWidth(settings.borderWidth)
-        if (settings.borderColor !== undefined) setBorderColor(settings.borderColor)
-        if (settings.borderPosition !== undefined) setBorderPosition(settings.borderPosition)
-        if (settings.aspectRatio !== undefined) setAspectRatio(settings.aspectRatio)
-        if (settings.unrestrictedRatio !== undefined) setUnrestrictedRatio(settings.unrestrictedRatio)
-        if (settings.exportResolution !== undefined) setExportResolution(settings.exportResolution)
-        if (settings.downloadMode !== undefined) setDownloadMode(settings.downloadMode)
-        if (settings.magneticSnapEnabled !== undefined) setMagneticSnapEnabled(settings.magneticSnapEnabled)
-        if (settings.magneticSnapDistance !== undefined) setMagneticSnapDistance(settings.magneticSnapDistance)
-        if (settings.imageSpacing !== undefined) setImageSpacing(settings.imageSpacing)
-        if (settings.autoArrange !== undefined) setAutoArrange(settings.autoArrange)
-        if (settings.columns !== undefined) setColumns(settings.columns)
-        if (settings.rows !== undefined) setRows(settings.rows)
-      }
-      
-      // 保存画布状态信息到 ref，等待画布初始化后恢复
-      if (snapshot.canvasState && Array.isArray(snapshot.canvasState)) {
-        canvasStateRef.current = snapshot.canvasState
-        
-        // 立即设置 positionedPiecesRef（在图片加载之前），这样图片加载时就能读取到正确位置
-        // 将保存的状态转换为 positionedPiecesRef 格式
-        const restoredPositions = {}
-        snapshot.canvasState.forEach((imageState) => {
-          if (imageState.imageId) {
-            restoredPositions[imageState.imageId] = {
-              offsetX: imageState.offsetX,
-              offsetY: imageState.offsetY,
-              scaleX: imageState.scaleX !== undefined ? imageState.scaleX : 1,
-              scaleY: imageState.scaleY !== undefined ? imageState.scaleY : 1,
-              angle: imageState.angle || 0,
-              opacity: imageState.opacity !== undefined ? imageState.opacity : 1,
-              flipX: imageState.flipX || false,
-              flipY: imageState.flipY || false,
-              visible: imageState.visible !== undefined ? imageState.visible : true,
-              originalWidth: imageState.originalWidth,
-              originalHeight: imageState.originalHeight,
-            }
-          }
-        })
-        
-        // 如果画布已初始化，立即设置位置信息
-        if (puzzleCanvasRef.current?.setPositionedPieces) {
-          puzzleCanvasRef.current.setPositionedPieces(restoredPositions)
-        } else {
-          // 如果画布还没初始化，延迟设置
-          const checkAndSet = () => {
-            if (puzzleCanvasRef.current?.setPositionedPieces) {
-              puzzleCanvasRef.current.setPositionedPieces(restoredPositions)
-            } else {
-              setTimeout(checkAndSet, 100)
-            }
-          }
-          setTimeout(checkAndSet, 100)
-        }
-        
-        // 重置恢复标记，允许恢复
-        hasRestoredRef.current = false
-      }
-      
-      return true
-    } catch (error) {
-      console.error('Failed to restore canvas snapshot:', error)
-      return false
-    }
-  }, [])
-  
-  // 用于存储需要恢复的画布状态
-  const canvasStateRef = useRef(null)
-  // 标记是否已经恢复过状态
-  const hasRestoredRef = useRef(false)
-  // 标记是否正在恢复快照（用于避免自动选中逻辑干扰）
-  const isRestoringSnapshotRef = useRef(false)
+    setImages,
+    setSelectedImageIds,
+    setBackgroundColor,
+    setBackgroundImage,
+    setBackgroundImageScale,
+    setBackgroundImageOpacity,
+    setBorderWidth,
+    setBorderColor,
+    setBorderPosition,
+    setAspectRatio,
+    setUnrestrictedRatio,
+    setExportResolution,
+    setDownloadMode,
+    setMagneticSnapEnabled,
+    setMagneticSnapDistance,
+    setImageSpacing,
+    setAutoArrange,
+    setColumns,
+    setRows,
+  })
   
   // 在画布初始化后恢复图片位置
   useEffect(() => {
@@ -500,189 +277,28 @@ const ImageCollage = () => {
     checkMobile()
     window.addEventListener('resize', checkMobile)
     return () => window.removeEventListener('resize', checkMobile)
-  }, [aspectRatio])
+  }, [aspectRatio, setAspectRatio])
 
   // 当下载方式为图片区域时，自动将边框位置设置为图片区域边界
   useEffect(() => {
     if (downloadMode === 'content' && borderPosition !== 'content') {
       setBorderPosition('content')
     }
-  }, [downloadMode, borderPosition])
+  }, [downloadMode, borderPosition, setBorderPosition])
   
-  // 计算画布容器的位置，用于定位操作区域（桌面端）
-  useEffect(() => {
-    if (isMobile) return // 移动端有单独的计算逻辑
-    
-    const updateCanvasPosition = () => {
-      const canvasContainer = document.querySelector('.puzzle-canvas-container')
-      const container = canvasContainerRef.current
-      if (canvasContainer && container) {
-        const canvasRect = canvasContainer.getBoundingClientRect()
-        const containerRect = container.getBoundingClientRect()
-        
-        // 计算画布右侧相对于容器的位置（从容器左边界到画布右边界）
-        const canvasRightInContainer = canvasRect.right - containerRect.left
-        // 计算画布左侧相对于容器的位置（从容器左边界到画布左边界）
-        const canvasLeftInContainer = canvasRect.left - containerRect.left
-        
-        // 计算画布相对于外层容器（图片库的父容器）的位置
-        const outerContainer = container.closest('.flex.flex-col.overflow-hidden.relative')
-        let canvasLeftInOuterContainer = canvasLeftInContainer
-        if (outerContainer) {
-          const outerRect = outerContainer.getBoundingClientRect()
-          canvasLeftInOuterContainer = canvasRect.left - outerRect.left
-        }
-        
-        // 操作面板与画布的间距
-        const spacing = 16
-        
-        // 操作面板的左侧位置 = 画布右侧位置 + 间距
-        const left = canvasRightInContainer + spacing
-        
-        // 检查是否有足够空间（操作面板宽度约280px）
-        const toolbarWidth = 280
-        const containerWidth = containerRect.width
-        const availableSpace = containerWidth - left
-        
-        if (availableSpace >= toolbarWidth) {
-          // 空间足够，放在画布外侧
-          setToolbarLeft(left)
-        } else if (availableSpace >= 20) {
-          // 空间不足但还有一点，紧贴画布右侧
-          setToolbarLeft(canvasRightInContainer)
-        } else {
-          // 空间很小，覆盖在画布上（稍微向左偏移）
-          setToolbarLeft(Math.max(0, canvasRightInContainer - toolbarWidth + 20))
-        }
-        
-        // 图片操作按钮：按钮右侧对齐到画布左侧边界（类似右侧操作面板左侧对齐到画布右侧）
-        const imageActionButtonWidth = 60 // 按钮宽度约60px
-        // 按钮的左侧位置 = 画布左侧位置 - 间距 - 按钮宽度
-        const imageActionLeft = canvasLeftInContainer - spacing - imageActionButtonWidth
-        
-        if (imageActionLeft >= 0) {
-          // 空间足够，放在画布外侧
-          setImageActionLeft(imageActionLeft)
-        } else if (canvasLeftInContainer >= imageActionButtonWidth) {
-          // 空间不足但还有一点，紧贴画布左侧（按钮右侧对齐画布左侧）
-          setImageActionLeft(canvasLeftInContainer - imageActionButtonWidth)
-        } else {
-          // 空间很小，覆盖在画布上（稍微向右偏移）
-          setImageActionLeft(Math.max(0, canvasLeftInContainer - imageActionButtonWidth + 20))
-        }
-        
-        // 图片库：从画布左边界开始，留一点距离（8px）
-        // 使用相对于外层容器的位置，因为图片库的定位是相对于外层容器的
-        const imageLibrarySpacing = 8
-        let imageLibraryLeft = canvasLeftInOuterContainer + imageLibrarySpacing
-        
-        // 9:16比例下，图片库可以适当放宽并在屏幕居中
-        if (aspectRatio === "9:16" && outerContainer) {
-          const outerContainerWidth = outerContainer.clientWidth
-          const maxLibraryWidth = Math.min(canvasRect.width * 1.5, outerContainerWidth - 64) // 最大不超过画布宽度的1.5倍或容器宽度减去边距
-          const libraryWidth = Math.max(canvasRect.width, maxLibraryWidth)
-          // 居中计算：容器中心 - 图片库宽度的一半
-          imageLibraryLeft = Math.max(0, (outerContainerWidth - libraryWidth) / 2)
-        }
-        
-        setImageLibraryLeft(imageLibraryLeft)
-        
-        // 更新画布宽度，用于限制图片库宽度
-        setCanvasWidth(canvasRect.width)
-      }
-    }
-    
-    // 初始计算（延迟一下确保 DOM 已渲染）
-    const timer = setTimeout(updateCanvasPosition, 100)
-    
-    // 监听窗口大小变化和画布尺寸变化
-    window.addEventListener('resize', updateCanvasPosition)
-    const observer = new MutationObserver(updateCanvasPosition)
-    const canvasContainer = document.querySelector('.puzzle-canvas-container')
-    if (canvasContainer) {
-      observer.observe(canvasContainer, {
-        attributes: true,
-        attributeFilter: ['style', 'class']
-      })
-    }
-    
-    // 使用定时器定期检查（因为画布尺寸可能通过动画变化）
-    const interval = setInterval(updateCanvasPosition, 300)
-    
-    return () => {
-      clearTimeout(timer)
-      window.removeEventListener('resize', updateCanvasPosition)
-      observer.disconnect()
-      clearInterval(interval)
-    }
-  }, [isMobile, aspectRatio])
-  
-  // 计算画布容器的位置，用于定位操作区域（移动端）
-  useEffect(() => {
-    if (!isMobile) return // 桌面端有单独的计算逻辑
-    
-    const updateCanvasPosition = () => {
-      const canvasContainer = document.querySelector('.puzzle-canvas-container')
-      // 移动端的父容器是画布区域的容器
-      const parentContainer = canvasContainer?.closest('.flex.flex-col.overflow-hidden.relative')
-      if (canvasContainer && parentContainer) {
-        const canvasRect = canvasContainer.getBoundingClientRect()
-        const parentRect = parentContainer.getBoundingClientRect()
-        
-        // 计算画布左侧相对于父容器的位置
-        const canvasLeftInContainer = canvasRect.left - parentRect.left
-        
-        // 图片操作按钮：按钮右侧对齐到画布左侧边界
-        const imageActionButtonWidth = 60 // 按钮宽度约60px
-        const spacing = 8 // 移动端间距稍小
-        // 按钮的左侧位置 = 画布左侧位置 - 间距 - 按钮宽度
-        const imageActionLeft = canvasLeftInContainer - spacing - imageActionButtonWidth
-        
-        if (imageActionLeft >= 0) {
-          // 空间足够，放在画布外侧
-          setImageActionLeftMobile(imageActionLeft)
-        } else if (canvasLeftInContainer >= imageActionButtonWidth) {
-          // 空间不足但还有一点，紧贴画布左侧（按钮右侧对齐画布左侧）
-          setImageActionLeftMobile(canvasLeftInContainer - imageActionButtonWidth)
-        } else {
-          // 空间很小，覆盖在画布上（稍微向右偏移）
-          setImageActionLeftMobile(Math.max(0, canvasLeftInContainer - imageActionButtonWidth + 8))
-        }
-        
-        // 图片库：从画布左边界开始，留一点距离（8px）
-        const imageLibrarySpacing = 8
-        const imageLibraryLeft = canvasLeftInContainer + imageLibrarySpacing
-        setImageLibraryLeftMobile(imageLibraryLeft)
-        
-        // 更新画布宽度，用于限制图片库宽度
-        setCanvasWidth(canvasRect.width)
-      }
-    }
-    
-    // 初始计算（延迟一下确保 DOM 已渲染）
-    const timer = setTimeout(updateCanvasPosition, 100)
-    
-    // 监听窗口大小变化和画布尺寸变化
-    window.addEventListener('resize', updateCanvasPosition)
-    const observer = new MutationObserver(updateCanvasPosition)
-    const canvasContainer = document.querySelector('.puzzle-canvas-container')
-    if (canvasContainer) {
-      observer.observe(canvasContainer, {
-        attributes: true,
-        attributeFilter: ['style', 'class']
-      })
-    }
-    
-    // 使用定时器定期检查（因为画布尺寸可能通过动画变化）
-    const interval = setInterval(updateCanvasPosition, 300)
-    
-    return () => {
-      clearTimeout(timer)
-      window.removeEventListener('resize', updateCanvasPosition)
-      observer.disconnect()
-      clearInterval(interval)
-    }
-  }, [isMobile, aspectRatio])
+  // 使用画布位置计算 hook
+  const {
+    toolbarLeft,
+    imageActionLeft,
+    imageActionLeftMobile,
+    imageLibraryLeft,
+    imageLibraryLeftMobile,
+    canvasWidth,
+  } = useCanvasPosition({
+    canvasContainerRef,
+    isMobile,
+    aspectRatio,
+  })
   
   // 移动端和桌面端使用不同的比例选项
   const aspectRatioOptions = isMobile 
@@ -704,266 +320,31 @@ const ImageCollage = () => {
     imageIndex: null,
   })
 
-  // 使用 ref 跟踪上一次的图片数量，用于检测新上传的图片
-  const prevImagesCountRef = useRef(0)
-  const lastUploadedImageIdsRef = useRef(new Set())
-  const isInitializedRef = useRef(false)
+  // 使用图片上传和管理 hook
+  const {
+    handleImageUpload,
+    handleImageSelect,
+    handleDeleteImage: _handleDeleteImage,
+    handleDeleteImageByUrl,
+    handleDeleteImageById: handleDeleteImageByIdFromHook,
+    handleImageReorder,
+    fileInputRef,
+    alertRef: _alertRef,
+    lastLimitAlertTimeRef: _lastLimitAlertTimeRef,
+  } = useImageUpload({
+    maxImages,
+    images,
+    setImages,
+    selectedImageIds,
+    setSelectedImageIds,
+    canvasImageIdsRef,
+    libraryImageIdsRef,
+    isRestoringSnapshotRef,
+    rows,
+    columns,
+    autoArrange,
+  })
 
-  // 监听 images 变化，自动选中新上传的图片
-  useEffect(() => {
-    // 如果正在恢复快照，跳过自动选中逻辑
-    if (isRestoringSnapshotRef.current) {
-      return
-    }
-    
-    const currentCount = images.length
-    const prevCount = prevImagesCountRef.current
-    
-    // 初始化：记录当前所有图片的ID
-    if (!isInitializedRef.current) {
-      images.forEach(img => lastUploadedImageIdsRef.current.add(img.id))
-      prevImagesCountRef.current = currentCount
-      isInitializedRef.current = true
-      return
-    }
-    
-    // 如果图片数量增加了，说明有新图片上传
-    if (currentCount > prevCount) {
-      // 找出新上传的图片ID（不在上一次记录的ID集合中）
-      const newImageIds = images
-        .filter(img => !lastUploadedImageIdsRef.current.has(img.id))
-        .map(img => img.id)
-      
-      if (newImageIds.length > 0) {
-        // 更新记录的ID集合
-        newImageIds.forEach(id => lastUploadedImageIdsRef.current.add(id))
-        
-        // 自动选中新上传的图片
-        setSelectedImageIds((prevIds) => {
-          const existingIdsSet = new Set(prevIds)
-          const uniqueNewIds = newImageIds.filter(id => !existingIdsSet.has(id))
-          if (uniqueNewIds.length > 0) {
-            return [...prevIds, ...uniqueNewIds]
-          }
-          return prevIds
-        })
-      }
-    }
-    
-    // 更新记录的图片数量
-    prevImagesCountRef.current = currentCount
-    
-    // 同步更新记录的ID集合（删除已不存在的图片ID）
-    const currentImageIds = new Set(images.map(img => img.id))
-    lastUploadedImageIdsRef.current = new Set(
-      Array.from(lastUploadedImageIdsRef.current).filter(id => currentImageIds.has(id))
-    )
-  }, [images])
-
-  // 上传图片处理函数
-  const handleImageUpload = useCallback((event) => {
-    const files = event.target?.files
-    if (!files || files.length === 0) return
-    
-    // 重置提示标志
-    alertRef.current = { shouldShow: false, message: '' }
-    
-    // 先获取当前图片数量，用于计算剩余槽位
-    setImages((prevImages) => {
-      // 计算还能添加多少张图片
-      const currentCount = prevImages.length
-      const remainingSlots = maxImages - currentCount
-      
-      if (remainingSlots <= 0) {
-        // 已经达到最大数量
-        alertRef.current = {
-          shouldShow: true,
-          message: `最多只能上传 ${maxImages} 张图片，请先删除一些图片后再上传。`
-        }
-        
-        // 重置文件输入框
-        setTimeout(() => {
-          if (event.target) {
-            event.target.value = ''
-          }
-          if (fileInputRef.current) {
-            fileInputRef.current.value = ''
-          }
-        }, 0)
-        return prevImages
-      }
-      
-      // 只处理能够添加的图片数量
-      const filesToAdd = Array.from(files).slice(0, remainingSlots)
-      
-      // 异步获取图片像素值
-      const imagePromises = filesToAdd.map((file, index) => {
-        return new Promise((resolve) => {
-          const img = new Image()
-          img.onload = () => {
-            // 确保使用原始像素尺寸（naturalWidth/naturalHeight）
-            const pixelWidth = img.naturalWidth || img.width || 0
-            const pixelHeight = img.naturalHeight || img.height || 0
-            resolve({
-              // 使用时间戳+随机数+索引确保ID唯一性
-              id: `img_${Date.now()}_${index}_${Math.random().toString(36).substr(2, 9)}`,
-              url: URL.createObjectURL(file),
-              name: file.name,
-              pixelWidth: pixelWidth,
-              pixelHeight: pixelHeight,
-            })
-          }
-          img.onerror = () => {
-            // 如果加载失败，使用默认值
-            resolve({
-              id: `img_${Date.now()}_${index}_${Math.random().toString(36).substr(2, 9)}`,
-              url: URL.createObjectURL(file),
-              name: file.name,
-              pixelWidth: 0,
-              pixelHeight: 0,
-            })
-          }
-          img.src = URL.createObjectURL(file)
-        })
-      })
-      
-      // 等待所有图片加载完成后再更新状态（避免重复添加）
-      Promise.all(imagePromises).then((newImages) => {
-        // 使用函数式更新，确保获取最新的图片列表
-        setImages((prev) => {
-          // 检查新图片是否已经存在（通过ID去重，防止重复添加）
-          const existingIds = new Set(prev.map(img => img.id))
-          const uniqueNewImages = newImages.filter(img => !existingIds.has(img.id))
-          
-          if (uniqueNewImages.length === 0) {
-            // 如果所有图片都已存在，不更新状态
-            return prev
-          }
-          
-          // 如果选择的文件数量超过剩余槽位，提示用户
-          if (files.length > remainingSlots) {
-            alertRef.current = {
-              shouldShow: true,
-              message: `最多只能上传 ${maxImages} 张图片。已添加 ${uniqueNewImages.length} 张，还有 ${files.length - remainingSlots} 张未添加。`
-            }
-          }
-          
-          return [...prev, ...uniqueNewImages]
-        })
-        
-        // 重置文件输入框（延迟执行，确保状态更新完成）
-        setTimeout(() => {
-          if (event.target) {
-            event.target.value = ''
-          }
-          if (fileInputRef.current) {
-            fileInputRef.current.value = ''
-          }
-        }, 0)
-      })
-      
-      // 立即返回，不等待异步操作
-      return prevImages
-    })
-    
-    // 在状态更新外部显示提示（只显示一次，避免重复弹窗）
-    setTimeout(() => {
-      if (alertRef.current.shouldShow && alertRef.current.message) {
-        alert(alertRef.current.message)
-        // 显示后重置，避免重复
-        alertRef.current = { shouldShow: false, message: '' }
-      }
-    }, 50)
-  }, [maxImages])
-
-  // 选择图片处理函数
-  // 注意：这个函数只在图片库（ImageThumbnailList）中点击图片时被调用
-  // 点击画布上的图片不会调用这个函数，因为画布上的图片点击只触发 setSelectedImageId（画布选中状态），不会触发 handleImageSelect
-  const handleImageSelect = useCallback((id, _event) => {
-    // 使用 ref 获取最新的画布图片IDs，避免闭包问题
-    const canvasImageIds = canvasImageIdsRef.current
-    const libraryImageIds = libraryImageIdsRef.current
-    
-    // ========== 步骤1：检查图片是否在图库中 ==========
-    if (!libraryImageIds.has(id)) {
-      // 图片不在图库中，忽略
-      return
-    }
-    
-    // ========== 步骤2：检查是否是取消选中操作 ==========
-    if (canvasImageIds.has(id)) {
-      // 图片已经在画布中，执行取消选中操作
-      lastLimitAlertTimeRef.current = 0
-      setSelectedImageIds((prevIds) => prevIds.filter((prevId) => prevId !== id))
-      return
-    }
-    
-    // ========== 步骤3：检查是否需要应用行列限制 ==========
-    const shouldCheckLimit = autoArrange && rows !== null && rows > 0 && columns > 0
-    
-    if (!shouldCheckLimit) {
-      // 未启用自动排列或未设置行列，直接允许添加
-      lastLimitAlertTimeRef.current = 0
-      setSelectedImageIds((prevIds) => {
-        // 再次检查避免重复添加
-        if (prevIds.includes(id)) return prevIds
-        return [...prevIds, id]
-      })
-      return
-    }
-    
-    // ========== 步骤4：应用行列限制检查 ==========
-    const maxImagesToDisplay = rows * columns
-    const currentSelectedCount = canvasImageIds.size
-    
-    // 如果画布还有空间，允许添加
-    if (currentSelectedCount < maxImagesToDisplay) {
-      lastLimitAlertTimeRef.current = 0
-      setSelectedImageIds((prevIds) => {
-        // 再次检查避免重复添加
-        if (prevIds.includes(id)) return prevIds
-        return [...prevIds, id]
-      })
-      return
-    }
-    
-    // 画布已满，阻止添加并弹窗提示
-    // 防重复弹窗：如果距离上次弹窗不到2秒，不重复弹窗
-    const now = Date.now()
-    const timeSinceLastAlert = now - lastLimitAlertTimeRef.current
-    
-    if (timeSinceLastAlert >= 2000) {
-      // 更新弹窗时间
-      lastLimitAlertTimeRef.current = now
-      
-      // 延迟弹窗，避免与画布选中事件冲突
-      setTimeout(() => {
-        const message = `当前行列设置（${rows}行 × ${columns}列）最多只能显示 ${maxImagesToDisplay} 张图片。请先取消选中一些图片后再添加新图片。`
-        alert(message)
-      }, 50)
-    }
-  }, [rows, columns, autoArrange])
-
-  // 删除图片处理函数
-  const handleDeleteImage = useCallback((id, event) => {
-    if (event && event.stopPropagation) {
-      event.stopPropagation()
-    }
-    // 同时从选中列表中移除
-    setSelectedImageIds((prevIds) => prevIds.filter((selectedId) => selectedId !== id))
-    setImages((prevImages) => prevImages.filter((img) => img.id !== id))
-  }, [])
-
-  // 根据图片URL删除图片（用于画布选中删除）
-  const handleDeleteImageByUrl = useCallback((imageUrl) => {
-    const image = images.find((img) => img.url === imageUrl)
-    if (image) {
-      // 同时从选中列表中移除
-      setSelectedImageIds((prevIds) => prevIds.filter((id) => id !== image.id))
-      // 删除图片
-      handleDeleteImage(image.id, { stopPropagation: () => {} })
-    }
-  }, [images, handleDeleteImage])
 
   // 使用 ref 跟踪上一次处理的图片URL，避免重复弹窗
   const lastProcessedUrlsRef = useRef(new Set())
@@ -1094,7 +475,7 @@ const ImageCollage = () => {
       // 同时从选中列表中移除
       setSelectedImageIds((prevIds) => prevIds.filter((id) => id !== image.id))
       // 删除图片
-      handleDeleteImage(image.id, { stopPropagation: () => {} })
+      handleDeleteImageByIdFromHook(image.id)
       // 清除画布上的选中状态
       if (puzzleCanvasRef.current?.clearSelection) {
         puzzleCanvasRef.current.clearSelection()
@@ -1102,7 +483,7 @@ const ImageCollage = () => {
     } else {
       console.warn('handleDeleteImageById: image not found for id/url:', imageIdOrUrl)
     }
-  }, [images, handleDeleteImage])
+  }, [images, handleDeleteImageByIdFromHook, setSelectedImageIds])
 
   // 获取当前选中的图片ID（从 PuzzleCanvas ref）
   const [selectedImageIdFromCanvas, setSelectedImageIdFromCanvas] = useState(null)
@@ -1123,15 +504,6 @@ const ImageCollage = () => {
     return () => clearInterval(interval)
   }, [])
 
-  // 图片重新排序处理函数
-  const handleImageReorder = useCallback((fromIndex, toIndex) => {
-    setImages((prevImages) => {
-      const newImages = [...prevImages]
-      const [movedImage] = newImages.splice(fromIndex, 1)
-      newImages.splice(toIndex, 0, movedImage)
-      return newImages
-    })
-  }, [])
 
   // 使用 useRef 保存 selectedImageUrls，只有真正变化时才更新引用
   const selectedImageUrlsRef = useRef([])
