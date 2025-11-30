@@ -10,7 +10,6 @@ import { useCallback, useRef, useEffect } from "react"
  * @param {Function} params.setSelectedImageIds - 设置选中图片ID数组的函数
  * @param {React.RefObject} params.canvasImageIdsRef - 画布中的图片IDs引用
  * @param {React.RefObject} params.libraryImageIdsRef - 图库中的所有图片IDs引用
- * @param {React.RefObject} params.isRestoringSnapshotRef - 是否正在恢复快照的引用
  * @param {number} params.rows - 自动排列时的行数
  * @param {number} params.columns - 自动排列时的列数
  * @param {boolean} params.autoArrange - 自动排列开关
@@ -22,10 +21,9 @@ export function useImageUpload({
   setImages,
   selectedImageIds,
   setSelectedImageIds,
-  canvasImageIdsRef,
-  libraryImageIdsRef,
-  isRestoringSnapshotRef,
-  rows,
+    canvasImageIdsRef,
+    libraryImageIdsRef,
+    rows,
   columns,
   autoArrange,
 }) {
@@ -38,11 +36,6 @@ export function useImageUpload({
 
   // 监听 images 变化，自动选中新上传的图片
   useEffect(() => {
-    // 如果正在恢复快照，跳过自动选中逻辑
-    if (isRestoringSnapshotRef?.current) {
-      return
-    }
-    
     const currentCount = images.length
     const prevCount = prevImagesCountRef.current
     
@@ -85,7 +78,7 @@ export function useImageUpload({
     lastUploadedImageIdsRef.current = new Set(
       Array.from(lastUploadedImageIdsRef.current).filter(id => currentImageIds.has(id))
     )
-  }, [images, setSelectedImageIds, isRestoringSnapshotRef])
+  }, [images, setSelectedImageIds])
 
   // 上传图片处理函数
   const handleImageUpload = useCallback((event) => {

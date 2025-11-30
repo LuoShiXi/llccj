@@ -17,7 +17,6 @@ export { meta, links } from "./ImageCollage.seo"
 import { SEO_CONFIG } from "./ImageCollage.seo"
 
 // 导入自定义 hooks
-import { useSnapshot } from "../hooks/useSnapshot"
 import { useImageUpload } from "../hooks/useImageUpload"
 import { useCanvasPosition } from "../hooks/useCanvasPosition"
 
@@ -64,141 +63,36 @@ const ImageCollage = () => {
   // 不限制比例状态
   const [unrestrictedRatio, setUnrestrictedRatio] = useState(false)
   
-  // 使用快照管理 hook
-  const {
-    saveCanvasSnapshot,
-    restoreCanvasSnapshot,
-    resetPageState: _resetPageState,
-    isRestoringSnapshotRef,
-    canvasStateRef,
-    hasRestoredRef,
-  } = useSnapshot({
-    puzzleCanvasRef,
-    images,
-    selectedImageIds,
-    backgroundColor,
-    backgroundImage,
-    backgroundImageScale,
-    backgroundImageOpacity,
-    borderWidth,
-    borderColor,
-    borderPosition,
-    aspectRatio,
-    unrestrictedRatio,
-    exportResolution,
-    downloadMode,
-    magneticSnapEnabled,
-    magneticSnapDistance,
-    imageSpacing,
-    autoArrange,
-    columns,
-    rows,
-    setImages,
-    setSelectedImageIds,
-    setBackgroundColor,
-    setBackgroundImage,
-    setBackgroundImageScale,
-    setBackgroundImageOpacity,
-    setBorderWidth,
-    setBorderColor,
-    setBorderPosition,
-    setAspectRatio,
-    setUnrestrictedRatio,
-    setExportResolution,
-    setDownloadMode,
-    setMagneticSnapEnabled,
-    setMagneticSnapDistance,
-    setImageSpacing,
-    setAutoArrange,
-    setColumns,
-    setRows,
-  })
-  
-  // 在画布初始化后恢复图片位置
-  useEffect(() => {
-    // 如果已经有图片且画布已初始化，且还没有恢复过状态
-    if (canvasStateRef.current && images.length > 0 && selectedImageIds.length > 0 && !hasRestoredRef.current) {
-      // 使用轮询检查画布是否已准备好
-      let attempts = 0
-      const maxAttempts = 20 // 最多尝试20次（约2秒）
-      
-      const checkAndRestore = () => {
-        attempts++
-        
-        // 检查画布是否已初始化且有图片对象
-        const canvas = puzzleCanvasRef.current?.fabricCanvasRef?.current
-        const canvasObjects = canvas?.getObjects() || []
-        const hasCanvasObjects = canvasObjects.length > 0
-        
-        // 检查是否有图片对象且数量匹配（确保图片已加载）
-        const expectedCount = selectedImageIds.length
-        const hasAllImages = hasCanvasObjects && canvasObjects.length >= expectedCount
-        
-        if (hasAllImages && canvasStateRef.current && puzzleCanvasRef.current?.restoreCanvasState) {
-          // 画布已准备好，恢复状态
-          puzzleCanvasRef.current.restoreCanvasState(canvasStateRef.current)
-          // 标记已恢复
-          hasRestoredRef.current = true
-          // 清除已恢复的状态（避免重复恢复）
-          canvasStateRef.current = null
-        } else if (attempts < maxAttempts) {
-          // 继续等待
-          setTimeout(checkAndRestore, 100)
-        } else {
-          // 超时，清除状态
-          if (canvasStateRef.current) {
-            // 即使超时也尝试恢复一次
-            if (puzzleCanvasRef.current?.restoreCanvasState) {
-              puzzleCanvasRef.current.restoreCanvasState(canvasStateRef.current)
-            }
-            canvasStateRef.current = null
-          }
-          hasRestoredRef.current = true
-        }
-      }
-      
-      // 延迟开始检查，确保画布有时间初始化
-      const timer = setTimeout(checkAndRestore, 300)
-      
-      return () => clearTimeout(timer)
-    }
+  // 检查是否有未保存的状态
+  const hasUnsavedState = useCallback(() => {
+    return images.length > 0 || selectedImageIds.length > 0
   }, [images.length, selectedImageIds.length])
   
-  // 当 selectedImageIds 变化时，重置恢复标记（允许重新恢复）
-  useEffect(() => {
-    if (selectedImageIds.length === 0) {
-      hasRestoredRef.current = false
+  // 处理导航前的确认
+  const handleNavigation = useCallback((targetPath) => {
+    if (hasUnsavedState()) {
+      const confirmed = window.confirm('离开页面将丢失当前的拼图状态和数据，确定要继续吗？')
+      if (!confirmed) {
+        return false
+      }
     }
-  }, [selectedImageIds.length])
+    navigate(targetPath)
+    return true
+  }, [hasUnsavedState, navigate])
   
-  // 组件挂载时检查并恢复状态
-  useEffect(() => {
-    const restored = restoreCanvasSnapshot()
-    if (restored) {
-      // 恢复成功，清除快照（避免重复恢复）
-      // 注意：这里不清除，因为用户可能再次离开页面
-    }
-  }, []) // 只在组件挂载时执行一次
-  
-  // 监听页面刷新事件，提示用户并清空快照
+  // 监听页面离开事件，提示用户（用于刷新或关闭页面）
   useEffect(() => {
     const handleBeforeUnload = (e) => {
       // 检查是否有需要保存的状态（有图片或选中的图片）
-      const hasState = images.length > 0 || selectedImageIds.length > 0
-      if (!hasState) {
-        // 没有状态，直接允许刷新，清空快照
-        try {
-          localStorage.removeItem(SNAPSHOT_STORAGE_KEY)
-        } catch (error) {
-          console.warn('Failed to clear snapshot on refresh:', error)
-        }
+      if (!hasUnsavedState()) {
+        // 没有状态，直接允许离开
         return undefined
       }
       
       // 有状态，显示提示
       // 现代浏览器（Chrome 51+, Firefox 44+, Safari 9.1+）会忽略自定义消息
       // 但为了兼容所有浏览器，我们需要同时设置 preventDefault 和 returnValue
-      const message = '刷新页面将清空当前的拼图状态和数据，确定要继续吗？'
+      const message = '离开页面将丢失当前的拼图状态和数据，确定要继续吗？'
       
       // 标准方式：设置 returnValue（现代浏览器需要）
       if (e) {
@@ -207,60 +101,18 @@ const ImageCollage = () => {
         e.returnValue = message
       }
       
-      // 标记需要清空快照（如果用户确认刷新）
-      try {
-        sessionStorage.setItem('shouldClearSnapshot', 'true')
-      } catch (error) {
-        console.warn('Failed to set snapshot clear flag:', error)
-      }
-      
       // 返回消息字符串（某些旧浏览器可能需要）
       return message
-    }
-    
-    const handleUnload = () => {
-      // 如果用户确认刷新（页面即将卸载），清空快照
-      try {
-        if (sessionStorage.getItem('shouldClearSnapshot') === 'true') {
-          localStorage.removeItem(SNAPSHOT_STORAGE_KEY)
-          sessionStorage.removeItem('shouldClearSnapshot')
-        }
-      } catch (error) {
-        console.warn('Failed to clear snapshot on unload:', error)
-      }
-    }
-    
-    // 使用 pagehide 作为 unload 的备选方案（更好的移动端支持）
-    const handlePageHide = (e) => {
-      // 如果页面被卸载（不是进入后台），清空快照
-      if (e.persisted === false) {
-        try {
-          if (sessionStorage.getItem('shouldClearSnapshot') === 'true') {
-            localStorage.removeItem(SNAPSHOT_STORAGE_KEY)
-            sessionStorage.removeItem('shouldClearSnapshot')
-          }
-        } catch (error) {
-          console.warn('Failed to clear snapshot on pagehide:', error)
-        }
-      }
     }
     
     // 监听页面刷新/关闭事件
     // beforeunload: 所有主流浏览器都支持（Chrome, Firefox, Safari, Edge）
     window.addEventListener('beforeunload', handleBeforeUnload)
     
-    // unload: 大多数浏览器支持，但在某些移动浏览器中可能不可靠
-    window.addEventListener('unload', handleUnload)
-    
-    // pagehide: 更好的移动端支持（iOS Safari, Chrome Mobile）
-    window.addEventListener('pagehide', handlePageHide)
-    
     return () => {
       window.removeEventListener('beforeunload', handleBeforeUnload)
-      window.removeEventListener('unload', handleUnload)
-      window.removeEventListener('pagehide', handlePageHide)
     }
-  }, [images.length, selectedImageIds.length])
+  }, [hasUnsavedState])
   
   // 检测是否为移动端
   const [isMobile, setIsMobile] = useState(false)
@@ -339,7 +191,6 @@ const ImageCollage = () => {
     setSelectedImageIds,
     canvasImageIdsRef,
     libraryImageIdsRef,
-    isRestoringSnapshotRef,
     rows,
     columns,
     autoArrange,
@@ -360,18 +211,6 @@ const ImageCollage = () => {
   // 同步更新图库图片IDs缓存
   useEffect(() => {
     libraryImageIdsRef.current = new Set(images.map(img => img.id))
-    
-    // 如果正在恢复快照，只更新缓存，不清理 selectedImageIds（避免干扰恢复）
-    if (isRestoringSnapshotRef.current) {
-      // 只同步更新缓存，不修改 selectedImageIds
-      // 使用函数式更新获取最新的 selectedImageIds，避免依赖
-      setSelectedImageIds((prevIds) => {
-        const validIds = prevIds.filter(id => libraryImageIdsRef.current.has(id))
-        canvasImageIdsRef.current = new Set(validIds)
-        return prevIds // 不修改，只更新缓存
-      })
-      return
-    }
     
     // 同时清理 selectedImageIds 中不存在的图片 ID
     // 使用函数式更新，避免依赖 selectedImageIds，防止无限循环
@@ -1127,13 +966,11 @@ const ImageCollage = () => {
               : '0 4px 6px -1px rgba(0, 0, 0, 0.1)',
           }}
           onClick={() => {
-            saveCanvasSnapshot()
-            navigate('/img_collage')
+            handleNavigation('/img_collage')
           }}
           onTouchEnd={(e) => {
             e.preventDefault()
-            saveCanvasSnapshot()
-            navigate('/img_collage')
+            handleNavigation('/img_collage')
           }}
           onMouseEnter={(e) => {
             e.currentTarget.style.backgroundColor = themeMode === 'dark'
@@ -1176,13 +1013,11 @@ const ImageCollage = () => {
       `}</style>
       <button
         onClick={() => {
-          saveCanvasSnapshot()
-          navigate('/about')
+          handleNavigation('/about')
         }}
         onTouchEnd={(e) => {
           e.preventDefault()
-          saveCanvasSnapshot()
-          navigate('/about')
+          handleNavigation('/about')
         }}
         className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-40 flex items-center gap-1.5 px-2.5 py-1.5 rounded-full shadow-lg hover:shadow-xl transition-all touch-manipulation animate-bounce-slow"
         style={{
