@@ -11,7 +11,7 @@ import ThemeToggle from "~/components/ThemeToggle";
 const SITE_URL = "https://llccj.cn";
 const PAGE_URL = `${SITE_URL}/about`;
 const TITLE = "关于我 - 在线拼图工具开发者";
-const DESCRIPTION = "了解在线拼图工具的开发者，一个热爱创意设计的开发者，致力于打造简单易用的在线工具。";
+const DESCRIPTION = "了解在线拼图工具的开发者 IMeL，一个热爱创意设计的开发者，致力于打造简单易用、完全免费的在线工具。专注于图片处理、拼图制作等实用工具开发。";
 const KEYWORDS = "关于我,开发者,在线拼图工具,IMeL";
 const IMAGE_URL = `${SITE_URL}/static/img/LOGO.png`;
 
@@ -26,6 +26,8 @@ export function meta() {
     { property: "og:title", content: TITLE },
     { property: "og:description", content: DESCRIPTION },
     { property: "og:image", content: IMAGE_URL },
+    { property: "og:image:width", content: "1200" },
+    { property: "og:image:height", content: "630" },
     { property: "og:locale", content: "zh_CN" },
     { property: "og:site_name", content: "在线拼图工具" },
     { name: "twitter:card", content: "summary_large_image" },
@@ -35,6 +37,12 @@ export function meta() {
     { name: "author", content: "IMeL" },
     { name: "robots", content: "index, follow" },
     { name: "language", content: "zh-CN" },
+    // 移动端优化
+    { name: "mobile-web-app-capable", content: "yes" },
+    { name: "apple-mobile-web-app-capable", content: "yes" },
+    // 结构化数据相关
+    { name: "application-name", content: "在线拼图工具" },
+    { name: "theme-color", content: "#3b82f6" },
   ];
 }
 
@@ -77,14 +85,14 @@ export default function About() {
                 在线拼图工具
               </span>
             </div>
-            
+
             {/* 右侧导航按钮 */}
             <div className="flex items-center gap-2">
               <button
-                onClick={() => navigate('/img_collage')}
+                onClick={() => navigate('/')}
                 onTouchEnd={(e) => {
                   e.preventDefault()
-                  navigate('/img_collage')
+                  navigate('/')
                 }}
                 className="flex items-center gap-1.5 px-3 py-2 rounded-lg transition-all touch-manipulation backdrop-blur-md"
                 style={{
@@ -118,12 +126,12 @@ export default function About() {
                 <Home size={16} className="sm:w-4 sm:h-4" />
                 <span className="text-xs sm:text-sm font-medium whitespace-nowrap">首页</span>
               </button>
-              
+
               <button
-                onClick={() => navigate('/')}
+                onClick={() => navigate('/img_collage')}
                 onTouchEnd={(e) => {
                   e.preventDefault()
-                  navigate('/')
+                  navigate('/img_collage')
                 }}
                 className="flex items-center gap-1.5 px-3 py-2 rounded-lg transition-all touch-manipulation backdrop-blur-md"
                 style={{
@@ -206,7 +214,7 @@ export default function About() {
                   <Mail size={18} className="sm:w-5 sm:h-5" />
                   <span className="text-sm sm:text-base">95xiluo@gmail.com</span>
                 </a>
-                
+
                 {/* GitHub */}
                 <a
                   href="https://github.com/LuoShiXi"

@@ -13,9 +13,7 @@ import {
   Grid3x3,
   Layers,
   Maximize2,
-  Mail,
-  Square,
-  Info
+  Square
 } from "lucide-react";
 import { Button } from "~/components/ui/Button";
 import logo from '~/static/img/LOGO.png';
@@ -28,11 +26,13 @@ import ThemeToggle from "~/components/ThemeToggle";
 
 // SEO 配置常量
 const SITE_URL = "https://llccj.cn";
-const PAGE_URL = `${SITE_URL}/img_collage`;
-const TITLE = "产品介绍 - 在线拼图工具功能说明 - 长图拼接、九宫格拼图、图片在线裁剪";
-const DESCRIPTION = "了解我们的免费在线图片拼接工具和图片在线裁剪工具的所有功能特性。支持上传多张图片进行自由拼接，提供拖拽移动、缩放调整、旋转角度、双击图片在线裁剪等编辑功能，支持画布比例调整（不限制比例自由切换）、磁性吸附对齐、自定义背景颜色和背景图片、自由格子排列、自动排列、高分辨率导出等。完全免费，无需注册，支持手机和电脑使用。支持长图拼接、拼长图、九宫格拼图、图片合成、图片在线裁剪、在线图片裁剪、图片裁剪工具、在线拼接等功能。";
+const PAGE_URL = `${SITE_URL}/`; // 首页 URL 应该是根路径
+const TITLE = "免费在线拼图工具 - 图片拼接裁剪 & 自由拼图 & 高清导出";
+const DESCRIPTION = "免费在线拼图工具，图片拼接裁剪一键搞定！支持多图自由拼接、拖拽调整、旋转裁剪、磁性对齐，自定义背景和边框，高清无水印导出。100%安全本地处理，无需注册，手机电脑都能用，完全免费！";
 // 关键词：确保在页面文本中出现，使用英文逗号分隔，包含2-3个字的关键词
-const KEYWORDS = "拼图工具介绍,图片拼接功能,在线拼图说明,产品介绍,功能特性,拼图教程,长图拼接,拼长图,九宫格,在线拼图,在线拼接,图片裁剪,在线图片裁剪,图片在线裁剪,图片裁剪工具,在线裁剪,裁剪图片,图片编辑裁剪,高分辨率,在线图片编辑,图片合成,图片合成工具,拼图制作,图片排版,图片设计";
+// 注意：现代搜索引擎（Google、百度）已不再使用 keywords meta 标签作为排名因素
+// 但保留它有助于某些站长工具识别，且不会造成负面影响
+const KEYWORDS = "拼图工具,在线拼图,图片拼接,长图拼接,拼长图,九宫格,图片裁剪,在线裁剪,图片合成,拼图制作,图片排版,图片设计,高清导出,免费拼图";
 const IMAGE_URL = `${SITE_URL}/static/img/LOGO.png`; // 建议替换为专门的分享图片（1200x630px）
 
 // Meta 标签配置 - 用于 SEO 和社交媒体分享
@@ -50,7 +50,7 @@ export function meta() {
     { property: "og:image:width", content: "1200" },
     { property: "og:image:height", content: "630" },
     { property: "og:locale", content: "zh_CN" },
-    { property: "og:site_name", content: "拼图" },
+    { property: "og:site_name", content: "在线拼图工具" },
     // Twitter Card 标签 - 用于 Twitter 分享
     { name: "twitter:card", content: "summary_large_image" },
     { name: "twitter:title", content: TITLE },
@@ -204,11 +204,18 @@ export default function Home() {
   }, [themeMode, theme]);
 
   // 性能检测：默认不加载，异步检测后如果支持再启用
+  // 初始值必须与服务器端一致，避免 hydration 错误
   const [enableGalaxy, setEnableGalaxy] = useState(false);
+  const [isClient, setIsClient] = useState(false);
+
+  // 标记客户端已加载，避免 SSR/CSR 不匹配
+  useEffect(() => {
+    setIsClient(true);
+  }, []);
 
   // 异步检测性能，不阻塞页面渲染
   useEffect(() => {
-    if (typeof window === 'undefined') return;
+    if (!isClient || typeof window === 'undefined') return;
 
     // 检查用户是否手动禁用了 Galaxy
     const userPreference = localStorage.getItem('enableGalaxy');
@@ -236,7 +243,7 @@ export default function Home() {
       // 降级方案：延迟 1 秒后检测
       setTimeout(checkPerformance, 1000);
     }
-  }, []);
+  }, [isClient]);
 
   useEffect(() => {
     let ticking = false;
@@ -257,7 +264,8 @@ export default function Home() {
   return (
     <main className="min-h-screen relative" style={{ background: theme.background.gradient }}>
       {/* 光线背景效果 - 仅在设备性能足够时启用 */}
-      {enableGalaxy && (
+      {/* 只在客户端 hydration 完成后才渲染，避免 SSR/CSR 不匹配 */}
+      {isClient && enableGalaxy && (
         <div
           className="fixed inset-0 z-10 pointer-events-none"
           style={{
@@ -301,14 +309,14 @@ export default function Home() {
                 在线拼图工具
               </span>
             </div>
-            
+
             {/* 右侧导航按钮 */}
             <div className="flex items-center gap-2">
               <button
-                onClick={() => navigate('/')}
+                onClick={() => navigate('/img_collage')}
                 onTouchEnd={(e) => {
                   e.preventDefault()
-                  navigate('/')
+                  navigate('/img_collage')
                 }}
                 className="flex items-center gap-1.5 px-3 py-2 rounded-lg transition-all touch-manipulation backdrop-blur-md"
                 style={{
@@ -374,10 +382,9 @@ export default function Home() {
                     ? '0 2px 4px -1px rgba(0, 0, 0, 0.2)'
                     : '0 2px 4px -1px rgba(0, 0, 0, 0.1)'
                 }}
-                aria-label="联系我"
+                aria-label="关于"
               >
-                <Info size={16} className="sm:w-4 sm:h-4" />
-                <span className="text-xs sm:text-sm font-medium whitespace-nowrap">联系我</span>
+                <span className="text-xs sm:text-sm font-medium whitespace-nowrap">关于</span>
               </button>
             </div>
           </div>
@@ -421,10 +428,10 @@ export default function Home() {
             </div>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4 pt-1">
               <Button
-                onClick={() => navigate('/')}
+                onClick={() => navigate('/img_collage')}
                 onTouchEnd={(e) => {
                   e.preventDefault();
-                  navigate('/');
+                  navigate('/img_collage');
                 }}
                 className="w-full sm:w-auto px-8 sm:px-10 py-4 sm:py-5 text-base sm:text-lg rounded-full transition-all font-semibold shadow-lg hover:shadow-xl touch-manipulation"
                 style={{

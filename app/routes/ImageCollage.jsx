@@ -966,11 +966,11 @@ const ImageCollage = () => {
               : '0 4px 6px -1px rgba(0, 0, 0, 0.1)',
           }}
           onClick={() => {
-            handleNavigation('/img_collage')
+            handleNavigation('/')
           }}
           onTouchEnd={(e) => {
             e.preventDefault()
-            handleNavigation('/img_collage')
+            handleNavigation('/')
           }}
           onMouseEnter={(e) => {
             e.currentTarget.style.backgroundColor = themeMode === 'dark'

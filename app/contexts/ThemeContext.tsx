@@ -15,20 +15,22 @@ interface ThemeProviderProps {
 }
 
 export function ThemeProvider({ children }: ThemeProviderProps) {
-  const [themeMode, setThemeMode] = useState<ThemeMode>(() => {
+  // 服务器端和客户端都使用相同的初始值，避免 hydration 不匹配
+  // 默认使用 'dark'，确保 SSR 和 CSR 初始渲染一致
+  const [themeMode, setThemeMode] = useState<ThemeMode>('dark')
+  const [isHydrated, setIsHydrated] = useState(false)
+
+  // 在客户端 hydration 完成后才从 localStorage 读取主题
+  useEffect(() => {
     if (typeof window !== 'undefined') {
+      setIsHydrated(true)
       const savedTheme = localStorage.getItem('themeMode')
       const mode = (savedTheme === 'dark' || savedTheme === 'light') ? savedTheme : 'dark'
-      // 立即设置 HTML 的 dark 类（在渲染前）
-      if (mode === 'dark') {
-        document.documentElement.classList.add('dark')
-      } else {
-        document.documentElement.classList.remove('dark')
+      if (mode !== themeMode) {
+        setThemeMode(mode)
       }
-      return mode
     }
-    return 'dark'
-  })
+  }, [])
 
   // 使用 useLayoutEffect 确保在渲染前设置 dark 类
   useLayoutEffect(() => {
@@ -40,23 +42,6 @@ export function ThemeProvider({ children }: ThemeProviderProps) {
       }
     }
   }, [themeMode])
-  
-  // 组件挂载后再次确认（双重保险）
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const savedTheme = localStorage.getItem('themeMode')
-      const mode = (savedTheme === 'dark' || savedTheme === 'light') ? savedTheme : 'dark'
-      if (mode !== themeMode) {
-        setThemeMode(mode)
-      }
-      // 确保 HTML 元素有正确的 dark 类
-      if (mode === 'dark') {
-        document.documentElement.classList.add('dark')
-      } else {
-        document.documentElement.classList.remove('dark')
-      }
-    }
-  }, [])
 
   // 监听 localStorage 变化（跨标签页）和 themeChange 事件（同页面内切换）
   useEffect(() => {
