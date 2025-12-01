@@ -34,7 +34,7 @@ export function useCanvasSize(maxImages = 20) {
     const currentRatio = ratio || aspectRatio
     
     // 检测设备类型
-    const isMobile = window.innerWidth < 1024
+    const isMobile = window.innerWidth < 768
     
     // 计算真实可用空间
     // 重要：工具栏和图片库都是 fixed/absolute 定位，悬浮在画布上方

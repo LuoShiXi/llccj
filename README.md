@@ -1,87 +1,78 @@
-# Welcome to React Router!
+# 在线拼图工具
 
-A modern, production-ready template for building full-stack React applications using React Router.
+免费在线拼图工具，支持多图自由拼接、拖拽调整、旋转裁剪、磁性对齐，自定义背景和边框，高清无水印导出。
 
-[![Open in StackBlitz](https://developer.stackblitz.com/img/open_in_stackblitz.svg)](https://stackblitz.com/github/remix-run/react-router-templates/tree/main/default)
+## 技术栈
 
-## Features
+- **框架**: Next.js 15 (App Router)
+- **UI**: React 19 + Tailwind CSS 4
+- **Canvas**: Fabric.js
+- **语言**: TypeScript
 
-- 🚀 Server-side rendering
-- ⚡️ Hot Module Replacement (HMR)
-- 📦 Asset bundling and optimization
-- 🔄 Data loading and mutations
-- 🔒 TypeScript by default
-- 🎉 TailwindCSS for styling
-- 📖 [React Router docs](https://reactrouter.com/)
+## 快速开始
 
-## Getting Started
-
-### Installation
-
-Install the dependencies:
+### 安装依赖
 
 ```bash
 npm install
 ```
 
-### Development
-
-Start the development server with HMR:
+### 开发模式
 
 ```bash
 npm run dev
 ```
 
-Your application will be available at `http://localhost:5173`.
+访问 `http://localhost:3000`
 
-## Building for Production
-
-Create a production build:
+### 构建
 
 ```bash
 npm run build
 ```
 
-## Deployment
-
-### Docker Deployment
-
-To build and run using Docker:
+### 生产模式
 
 ```bash
-docker build -t my-app .
-
-# Run the container
-docker run -p 3000:3000 my-app
+npm run start
 ```
 
-The containerized application can be deployed to any platform that supports Docker, including:
-
-- AWS ECS
-- Google Cloud Run
-- Azure Container Apps
-- Digital Ocean App Platform
-- Fly.io
-- Railway
-
-### DIY Deployment
-
-If you're familiar with deploying Node applications, the built-in app server is production-ready.
-
-Make sure to deploy the output of `npm run build`
+## 项目结构
 
 ```
-├── package.json
-├── package-lock.json (or pnpm-lock.yaml, or bun.lockb)
-├── build/
-│   ├── client/    # Static assets
-│   └── server/    # Server-side code
+app/
+├── layout.tsx              # 根布局
+├── page.tsx                 # 首页
+├── about/                   # 关于页
+├── img_collage/            # 拼图功能页
+├── components/              # 组件
+├── contexts/                # 上下文
+├── hooks/                   # Hooks
+└── utils/                   # 工具函数
+
+public/                      # 静态资源
+md/                          # 文档
 ```
 
-## Styling
+## 功能特性
 
-This template comes with [Tailwind CSS](https://tailwindcss.com/) already configured for a simple default starting experience. You can use whatever CSS framework you prefer.
+- ✅ 多图上传和管理
+- ✅ 拖拽移动和缩放
+- ✅ 旋转和裁剪
+- ✅ 磁性吸附对齐
+- ✅ 自定义背景和边框
+- ✅ 高清导出（1x-8x）
+- ✅ 主题切换（亮色/暗色）
+- ✅ 响应式设计
 
----
+## 部署
 
-Built with ❤️ using React Router.
+详见 `md/DEPLOYMENT_LOCAL_BUILD.md`
+
+## 文档
+
+所有文档文件位于 `md/` 目录。
+
+## License
+
+MIT

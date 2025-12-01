@@ -1,0 +1,55 @@
+import type { Metadata } from 'next'
+
+const SITE_URL = "https://llccj.cn";
+const PAGE_URL = `${SITE_URL}/about`;
+const TITLE = "关于我 - 在线拼图工具开发者";
+const DESCRIPTION = "了解在线拼图工具的开发者 IMeL，一个热爱创意设计的开发者，致力于打造简单易用、完全免费的在线工具。专注于图片处理、拼图制作等实用工具开发。";
+const KEYWORDS = "关于我,开发者,在线拼图工具,IMeL";
+const IMAGE_URL = `${SITE_URL}/img/LOGO.png`;
+
+export const metadata: Metadata = {
+  title: TITLE,
+  description: DESCRIPTION,
+  keywords: KEYWORDS,
+  authors: [{ name: "IMeL" }],
+  robots: "index, follow",
+  openGraph: {
+    type: "website",
+    url: PAGE_URL,
+    title: TITLE,
+    description: DESCRIPTION,
+    images: [
+      {
+        url: IMAGE_URL,
+        width: 1200,
+        height: 630,
+      },
+    ],
+    locale: "zh_CN",
+    siteName: "在线拼图工具",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: TITLE,
+    description: DESCRIPTION,
+    images: [IMAGE_URL],
+  },
+  alternates: {
+    canonical: PAGE_URL,
+  },
+  other: {
+    "mobile-web-app-capable": "yes",
+    "apple-mobile-web-app-capable": "yes",
+    "application-name": "在线拼图工具",
+    "theme-color": "#3b82f6",
+  },
+}
+
+export default function AboutLayout({
+  children,
+}: {
+  children: React.ReactNode
+}) {
+  return children
+}
+

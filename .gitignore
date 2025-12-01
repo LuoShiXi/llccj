@@ -1,6 +1,16 @@
 .DS_Store
 /node_modules/
 
+# Next.js
+/.next/
+/out/
+# 忽略 standalone 模式生成的 node_modules
+/.next/standalone/node_modules/
+/.next/cache/
+
+# Build output
+/dist/
+/build/
+
 # React Router
 /.react-router/
-/build/

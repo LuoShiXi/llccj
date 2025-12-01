@@ -1,3 +1,5 @@
+'use client'
+
 /**
  * 百度统计组件（使用官方最新代码，已修复 unload 事件废弃问题）
  * 仅在客户端执行，避免 SSR hydration 错误
@@ -13,8 +15,8 @@ export default function BaiduAnalytics() {
     if (typeof window === "undefined") return
 
     // 本地开发环境不加载统计
+    // Next.js 不使用 import.meta.env，通过 hostname 判断
     const isLocal =
-      import.meta.env.DEV ||
       window.location.hostname === 'localhost' ||
       window.location.hostname === '127.0.0.1' ||
       window.location.hostname === '[::1]' ||

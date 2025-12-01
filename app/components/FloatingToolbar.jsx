@@ -1,19 +1,15 @@
 "use client"
 
-import { useState, useRef, useEffect } from "react"
+import { useState, useRef, useEffect, memo } from "react"
 import { 
   Palette, 
   Magnet, 
   Grid3x3, 
   Download, 
-  ChevronDown, 
-  ChevronUp,
   ImageIcon,
   X,
   Upload,
-  Trash2,
   Maximize2,
-  HelpCircle,
   MoveHorizontal
 } from "lucide-react"
 
@@ -21,7 +17,7 @@ import {
  * 悬浮操作栏组件 - 悬浮在画布上方
  * 将设置面板的功能整合进来，分类显示
  */
-export default function FloatingToolbar({
+function FloatingToolbar({
   // 背景设置
   backgroundColor = "transparent",
   backgroundImage = null,
@@ -67,9 +63,9 @@ export default function FloatingToolbar({
   aspectRatioOptions = [],
   unrestrictedRatio = false,
   onUnrestrictedRatioChange,
-  getCanvasSize, // 获取当前画布尺寸的函数
-  getContentBounds, // 获取图片区域最小尺寸的函数
-  getMaxImagePixels, // 获取所有图片的最大尺寸值的函数
+  getCanvasSize: _getCanvasSize, // 获取当前画布尺寸的函数
+  getContentBounds: _getContentBounds, // 获取图片区域最小尺寸的函数
+  getMaxImagePixels: _getMaxImagePixels, // 获取所有图片的最大尺寸值的函数
   
   // 移动端图片操作
   onImageUpload,
@@ -87,7 +83,7 @@ export default function FloatingToolbar({
   const [isPC, setIsPC] = useState(false)
   useEffect(() => {
     const checkPC = () => {
-      setIsPC(window.innerWidth >= 1024)
+      setIsPC(window.innerWidth >= 768)
     }
     checkPC()
     window.addEventListener('resize', checkPC)
@@ -106,7 +102,7 @@ export default function FloatingToolbar({
   }, [downloadMode, onDownloadModeChange])
 
   // 可复用的按钮组件 - PC端和移动端共用
-  const renderToolbarButtons = (panelPosition = 'left') => {
+  const renderToolbarButtons = (_panelPosition = 'left') => {
     // panelPosition: 'left' 用于PC端和移动端（面板在左侧展开）
     // 使用 bottom-auto top-0 让弹窗从顶部对齐，避免超出上边界
     const panelClass = 'absolute bottom-auto top-0 right-full mr-3 mt-12 w-[calc(100vw-6rem)] max-w-xs overflow-visible'
@@ -906,3 +902,6 @@ export default function FloatingToolbar({
     </>
   )
 }
+
+// 使用 memo 优化，避免不必要的重新渲染
+export default memo(FloatingToolbar)

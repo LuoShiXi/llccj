@@ -21,6 +21,19 @@ export default [
         console: 'readonly',
         document: 'readonly',
         navigator: 'readonly',
+        localStorage: 'readonly',
+        sessionStorage: 'readonly',
+        setTimeout: 'readonly',
+        clearTimeout: 'readonly',
+        setInterval: 'readonly',
+        clearInterval: 'readonly',
+        requestAnimationFrame: 'readonly',
+        cancelAnimationFrame: 'readonly',
+        requestIdleCallback: 'readonly',
+        cancelIdleCallback: 'readonly',
+        ResizeObserver: 'readonly',
+        MutationObserver: 'readonly',
+        React: 'readonly',
       },
       parser: parserTypeScript, // 使用 TypeScript 解析器
       parserOptions: {
@@ -36,8 +49,10 @@ export default [
       ...pluginReactHooks.configs.recommended.rules,
       ...oxlint.configs.recommended.rules,
       ...pluginTypeScript.configs.recommended.rules, // 添加 TypeScript 规则
-      semi: ['error', 'never'],
-      'react/react-in-jsx-scope': 'off', // 禁用此规则
+      semi: 'off', // 允许分号，不强制要求
+      'react/react-in-jsx-scope': 'off', // Next.js 中不需要导入 React
+      'react/prop-types': 'off', // TypeScript 中不需要 prop-types
+      'no-undef': 'off', // TypeScript 会处理未定义的变量
     },
   },
 ];

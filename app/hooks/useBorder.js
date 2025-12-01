@@ -619,8 +619,24 @@ export function useBorder({
       canvas.on('object:added', handleObjectAdded)
       canvas.on('object:removed', handleObjectRemoved)
       
-      // 定期检查画布尺寸变化（用于检测比例切换导致的尺寸变化）
-      const sizeCheckInterval = setInterval(checkCanvasSizeChange, 100)
+      // 使用 ResizeObserver 监听画布尺寸变化，替代定时器
+      let resizeObserver = null
+      let sizeCheckInterval = null
+      if (canvas.lowerCanvasEl && typeof ResizeObserver !== 'undefined') {
+        resizeObserver = new ResizeObserver(() => {
+          // 使用防抖，避免过于频繁的检查
+          if (rafId !== null) {
+            cancelAnimationFrame(rafId)
+          }
+          rafId = requestAnimationFrame(() => {
+            checkCanvasSizeChange()
+          })
+        })
+        resizeObserver.observe(canvas.lowerCanvasEl)
+      } else {
+        // 作为后备，使用较长的间隔定期检查
+        sizeCheckInterval = setInterval(checkCanvasSizeChange, 500)
+      }
       
       return () => {
         if (rafId !== null) {
@@ -636,7 +652,12 @@ export function useBorder({
         canvas.off('selection:cleared', handleSelectionChange)
         canvas.off('object:added', handleObjectAdded)
         canvas.off('object:removed', handleObjectRemoved)
-        clearInterval(sizeCheckInterval)
+        if (resizeObserver) {
+          resizeObserver.disconnect()
+        }
+        if (sizeCheckInterval) {
+          clearInterval(sizeCheckInterval)
+        }
       }
     }
   }, [fabricCanvasRef, borderWidth, borderColor, borderPosition, images.length, isCanvasReady, unrestrictedRatio])

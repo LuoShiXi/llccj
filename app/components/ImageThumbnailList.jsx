@@ -1,7 +1,7 @@
-import { useRef, useState } from "react";
+import { useRef, useState, memo } from "react";
 import { ImageIcon, ChevronLeft, ChevronRight } from "lucide-react";
 
-export default function ImageThumbnailList({
+function ImageThumbnailList({
   images,
   selectedImageIds,
   onImageSelect,
@@ -118,3 +118,7 @@ export default function ImageThumbnailList({
     </div>
   );
 }
+
+// 使用 memo 优化，避免不必要的重新渲染
+const MemoizedImageThumbnailList = memo(ImageThumbnailList)
+export default MemoizedImageThumbnailList

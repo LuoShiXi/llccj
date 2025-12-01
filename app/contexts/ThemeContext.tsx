@@ -1,3 +1,5 @@
+'use client'
+
 import { createContext, useContext, useState, useEffect, useLayoutEffect, type ReactNode } from "react"
 
 type ThemeMode = 'light' | 'dark'
@@ -18,12 +20,10 @@ export function ThemeProvider({ children }: ThemeProviderProps) {
   // 服务器端和客户端都使用相同的初始值，避免 hydration 不匹配
   // 默认使用 'dark'，确保 SSR 和 CSR 初始渲染一致
   const [themeMode, setThemeMode] = useState<ThemeMode>('dark')
-  const [isHydrated, setIsHydrated] = useState(false)
 
   // 在客户端 hydration 完成后才从 localStorage 读取主题
   useEffect(() => {
     if (typeof window !== 'undefined') {
-      setIsHydrated(true)
       const savedTheme = localStorage.getItem('themeMode')
       const mode = (savedTheme === 'dark' || savedTheme === 'light') ? savedTheme : 'dark'
       if (mode !== themeMode) {
@@ -78,11 +78,14 @@ export function ThemeProvider({ children }: ThemeProviderProps) {
   const toggleTheme = () => {
     const newMode = themeMode === 'dark' ? 'light' : 'dark'
     setThemeMode(newMode)
-    localStorage.setItem('themeMode', newMode)
-    // 触发自定义事件，通知其他组件
-    window.dispatchEvent(new CustomEvent('themeChange', {
-      detail: { themeMode: newMode }
-    }))
+    // 只在客户端执行 localStorage 和事件
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('themeMode', newMode)
+      // 触发自定义事件，通知其他组件
+      window.dispatchEvent(new CustomEvent('themeChange', {
+        detail: { themeMode: newMode }
+      }))
+    }
   }
 
   return (

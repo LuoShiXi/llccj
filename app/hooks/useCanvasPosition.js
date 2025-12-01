@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react"
+import { useState, useEffect } from "react"
 
 /**
  * 画布位置计算 Hook
@@ -106,9 +106,28 @@ export function useCanvasPosition({
     // 初始计算（延迟一下确保 DOM 已渲染）
     const timer = setTimeout(updateCanvasPosition, 100)
     
+    // 使用防抖优化更新频率，避免过于频繁的计算
+    let rafId = null
+    let lastUpdateTime = 0
+    const throttledUpdate = () => {
+      const now = Date.now()
+      if (now - lastUpdateTime < 200) { // 限制最小更新间隔为 200ms
+        if (rafId) cancelAnimationFrame(rafId)
+        rafId = requestAnimationFrame(() => {
+          if (Date.now() - lastUpdateTime >= 200) {
+            updateCanvasPosition()
+            lastUpdateTime = Date.now()
+          }
+        })
+        return
+      }
+      updateCanvasPosition()
+      lastUpdateTime = now
+    }
+    
     // 监听窗口大小变化和画布尺寸变化
-    window.addEventListener('resize', updateCanvasPosition)
-    const observer = new MutationObserver(updateCanvasPosition)
+    window.addEventListener('resize', throttledUpdate)
+    const observer = new MutationObserver(throttledUpdate)
     const canvasContainer = document.querySelector('.puzzle-canvas-container')
     if (canvasContainer) {
       observer.observe(canvasContainer, {
@@ -117,14 +136,24 @@ export function useCanvasPosition({
       })
     }
     
-    // 使用定时器定期检查（因为画布尺寸可能通过动画变化）
-    const interval = setInterval(updateCanvasPosition, 300)
+    // 使用 ResizeObserver 监听容器尺寸变化，替代定时器
+    let resizeObserver = null
+    const container = canvasContainerRef.current
+    if (container && typeof ResizeObserver !== 'undefined') {
+      resizeObserver = new ResizeObserver(throttledUpdate)
+      resizeObserver.observe(container)
+    }
+    
+    // 作为后备，使用较长的间隔定期检查（仅在 ResizeObserver 不可用时）
+    const fallbackInterval = setInterval(throttledUpdate, 500)
     
     return () => {
       clearTimeout(timer)
-      window.removeEventListener('resize', updateCanvasPosition)
+      window.removeEventListener('resize', throttledUpdate)
       observer.disconnect()
-      clearInterval(interval)
+      if (rafId) cancelAnimationFrame(rafId)
+      if (resizeObserver) resizeObserver.disconnect()
+      clearInterval(fallbackInterval)
     }
   }, [isMobile, aspectRatio, canvasContainerRef])
 
@@ -184,14 +213,44 @@ export function useCanvasPosition({
       })
     }
     
-    // 使用定时器定期检查（因为画布尺寸可能通过动画变化）
-    const interval = setInterval(updateCanvasPosition, 300)
+    // 使用防抖优化更新频率
+    let rafId = null
+    let lastUpdateTime = 0
+    const throttledUpdate = () => {
+      const now = Date.now()
+      if (now - lastUpdateTime < 200) {
+        if (rafId) cancelAnimationFrame(rafId)
+        rafId = requestAnimationFrame(() => {
+          if (Date.now() - lastUpdateTime >= 200) {
+            updateCanvasPosition()
+            lastUpdateTime = Date.now()
+          }
+        })
+        return
+      }
+      updateCanvasPosition()
+      lastUpdateTime = now
+    }
+    
+    // 使用 ResizeObserver 监听容器尺寸变化
+    let resizeObserver = null
+    // 获取父容器（移动端的父容器是画布区域的容器）
+    const parentContainer = canvasContainer?.closest('.flex.flex-col.overflow-hidden.relative')
+    if (parentContainer && typeof ResizeObserver !== 'undefined') {
+      resizeObserver = new ResizeObserver(throttledUpdate)
+      resizeObserver.observe(parentContainer)
+    }
+    
+    // 作为后备，使用较长的间隔定期检查
+    const fallbackInterval = setInterval(throttledUpdate, 500)
     
     return () => {
       clearTimeout(timer)
-      window.removeEventListener('resize', updateCanvasPosition)
+      window.removeEventListener('resize', throttledUpdate)
       observer.disconnect()
-      clearInterval(interval)
+      if (rafId) cancelAnimationFrame(rafId)
+      if (resizeObserver) resizeObserver.disconnect()
+      clearInterval(fallbackInterval)
     }
   }, [isMobile, canvasContainerRef])
 
