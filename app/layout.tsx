@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { ThemeProvider } from '~/contexts/ThemeContext'
 import BaiduAutoPush from '~/components/BaiduAutoPush'
+import BaiduPageView from '~/components/BaiduPageView'
 import './globals.css'
 const logo = '/img/LOGO.png'
 
@@ -86,6 +87,12 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{
             __html: `
               (function() {
+                // 防止重复执行（React StrictMode 会双重渲染）
+                if (window.__BAIDU_ANALYTICS_LOADED__) {
+                  console.log('[BaiduAnalytics] 脚本已加载，跳过重复加载');
+                  return;
+                }
+                
                 var isLocal = 
                   window.location.hostname === 'localhost' || 
                   window.location.hostname === '127.0.0.1' ||
@@ -99,12 +106,39 @@ export default function RootLayout({
                   return;
                 }
                 
-                var _hmt = _hmt || [];
+                // 检查是否已经加载过 hm.js 脚本
+                var existingScript = document.querySelector('script[src*="hm.baidu.com/hm.js"]');
+                if (existingScript) {
+                  console.log('[BaiduAnalytics] hm.js 脚本已存在，跳过加载');
+                  window.__BAIDU_ANALYTICS_LOADED__ = true;
+                  return;
+                }
+                
+                // 初始化 _hmt 数组（必须在脚本加载前初始化）
+                window._hmt = window._hmt || [];
+                console.log('[BaiduAnalytics] 初始化 _hmt 数组');
+                
                 (function() {
                   var hm = document.createElement("script");
                   hm.src = "https://hm.baidu.com/hm.js?b9d4737f2a36ae19629211465ce7f596";
+                  hm.async = true;
+                  
+                  // 添加加载成功和失败的回调
+                  hm.onload = function() {
+                    window.__BAIDU_ANALYTICS_LOADED__ = true;
+                    console.log('[BaiduAnalytics] ✅ hm.js 加载成功');
+                    if (window._hmt && Array.isArray(window._hmt)) {
+                      console.log('[BaiduAnalytics] _hmt 已就绪，可以发送统计');
+                    }
+                  };
+                  
+                  hm.onerror = function() {
+                    console.error('[BaiduAnalytics] ❌ hm.js 加载失败，请检查网络或 CORS 设置');
+                  };
+                  
                   var s = document.getElementsByTagName("script")[0];
                   s.parentNode.insertBefore(hm, s);
+                  console.log('[BaiduAnalytics] 开始加载 hm.js');
                 })();
               })();
             `,
@@ -115,6 +149,7 @@ export default function RootLayout({
         <ThemeProvider>
           {children}
         </ThemeProvider>
+        <BaiduPageView />
         <BaiduAutoPush />
       </body>
     </html>
