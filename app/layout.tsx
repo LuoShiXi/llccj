@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   },
   // 默认 metadata（首页）
   title: {
-    default: "免费在线拼图工具 - 图片拼接裁剪 & 自由拼图 & 高清导出",
+    default: "免费在线拼图工具 - 自由拼接裁剪 | 背景加边框 | 高清无水印导出",
     template: "%s | 在线拼图工具"
   },
   description: "免费在线拼图工具，图片拼接裁剪一键搞定！支持多图自由拼接、拖拽调整、旋转裁剪、磁性对齐，自定义背景和边框，高清无水印导出。100%安全本地处理，无需注册，手机电脑都能用，完全免费！",
@@ -25,7 +25,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     url: "https://llccj.cn/",
-    title: "免费在线拼图工具 - 图片拼接裁剪 & 自由拼图 & 高清导出",
+    title: "免费在线拼图工具 - 自由拼接裁剪 | 背景加边框 | 高清无水印导出",
     description: "免费在线拼图工具，图片拼接裁剪一键搞定！支持多图自由拼接、拖拽调整、旋转裁剪、磁性对齐，自定义背景和边框，高清无水印导出。100%安全本地处理，无需注册，手机电脑都能用，完全免费！",
     images: [
       {
@@ -39,7 +39,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "免费在线拼图工具 - 图片拼接裁剪 & 自由拼图 & 高清导出",
+    title: "免费在线拼图工具 - 自由拼接裁剪 | 背景加边框 | 高清无水印导出",
     description: "免费在线拼图工具，图片拼接裁剪一键搞定！支持多图自由拼接、拖拽调整、旋转裁剪、磁性对齐，自定义背景和边框，高清无水印导出。100%安全本地处理，无需注册，手机电脑都能用，完全免费！",
     images: ["https://llccj.cn/img/LOGO.png"],
   },
