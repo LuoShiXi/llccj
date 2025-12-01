@@ -5,6 +5,10 @@ import BaiduPageView from '~/components/BaiduPageView'
 import './globals.css'
 const logo = '/img/LOGO.png'
 
+const title = "免费在线拼图工具 - 自由排列 & 拼接裁剪 & 超高清导出"
+const desc = "照片图片拼接，多图自由拖拽、支持网格、旋转缩放裁剪、加背景边框，一键高清无水印导出。在线网页版，手机电脑都能用，100%免费无需注册！"
+const keywords = "免费在线拼图工具，支持多图上传、拖拽自由排列、自由裁剪、背景边框、九宫格、长图拼接，一键高清 PNG 导出无水印。无需下载，手机电脑即用，专业图片拼接教程与技巧。"
+
 export const metadata: Metadata = {
   metadataBase: new URL('https://llccj.cn'),
   icons: {
@@ -15,18 +19,18 @@ export const metadata: Metadata = {
   },
   // 默认 metadata（首页）
   title: {
-    default: "免费在线拼图工具 - 自由拼接裁剪 | 背景加边框 | 高清无水印导出",
+    default: title,
     template: "%s | 在线拼图工具"
   },
-  description: "免费在线拼图工具，图片拼接裁剪一键搞定！支持多图自由拼接、拖拽调整、旋转裁剪、磁性对齐，自定义背景和边框，高清无水印导出。100%安全本地处理，无需注册，手机电脑都能用，完全免费！",
-  keywords: "拼图工具,在线拼图,图片拼接,长图拼接,拼长图,九宫格,图片裁剪,在线裁剪,图片合成,拼图制作,图片排版,图片设计,高清导出,免费拼图",
+  description: desc,
+  keywords: keywords,
   authors: [{ name: "IMeL" }],
   robots: "index, follow",
   openGraph: {
     type: "website",
     url: "https://llccj.cn/",
-    title: "免费在线拼图工具 - 自由拼接裁剪 | 背景加边框 | 高清无水印导出",
-    description: "免费在线拼图工具，图片拼接裁剪一键搞定！支持多图自由拼接、拖拽调整、旋转裁剪、磁性对齐，自定义背景和边框，高清无水印导出。100%安全本地处理，无需注册，手机电脑都能用，完全免费！",
+    title,
+    description: desc,
     images: [
       {
         url: "https://llccj.cn/img/LOGO.png",
@@ -39,8 +43,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "免费在线拼图工具 - 自由拼接裁剪 | 背景加边框 | 高清无水印导出",
-    description: "免费在线拼图工具，图片拼接裁剪一键搞定！支持多图自由拼接、拖拽调整、旋转裁剪、磁性对齐，自定义背景和边框，高清无水印导出。100%安全本地处理，无需注册，手机电脑都能用，完全免费！",
+    title,
+    description: desc,
     images: ["https://llccj.cn/img/LOGO.png"],
   },
   alternates: {
