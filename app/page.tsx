@@ -36,15 +36,45 @@ const features = [
   },
   {
     icon: Maximize2,
-    title: "比例调整",
-    desc: "多种预设比例（1:1、16:9、9:16、4:3），或开启自由模式，画布自适应内容，满足各类创作需求。",
-    alt: "比例调整功能"
+    title: "画布比例",
+    desc: "支持不限制比例、16:9、16:10、3:2、4:3、1:1、9:16 等多种画布比例，满足各类创作场景需求。",
+    alt: "画布比例功能"
+  },
+  {
+    icon: RotateCw,
+    title: "旋转缩放",
+    desc: "在画布上选中任意一个或多个图片，可以实现旋转缩放，满足多角度拼图需要，精确控制每张图片的显示效果。",
+    alt: "旋转缩放功能"
   },
   {
     icon: Palette,
-    title: "背景设置",
-    desc: "自定义背景颜色或上传背景图，自由调节透明度与缩放，打造专属视觉风格。",
-    alt: "背景设置功能"
+    title: "拼图背景",
+    desc: "支持上传背景图片、独立背景色、透明背景。背景图支持缩放和透明度调整，打造专属视觉风格。",
+    alt: "拼图背景功能"
+  },
+  {
+    icon: Square,
+    title: "拼图边框",
+    desc: "单张、多张图片拼接后设置边框，自由设置边框宽度，为作品添加精美边框效果，随作品导出。",
+    alt: "拼图边框功能"
+  },
+  {
+    icon: Grid3x3,
+    title: "自由排列",
+    desc: "多张图片自动排列，支持 n×n 的多种排列组合，比如常见的九宫格。可设置任意图片排列间距，快速生成整齐效果。",
+    alt: "自由排列功能"
+  },
+  {
+    icon: Scissors,
+    title: "图片裁剪",
+    desc: "进入裁剪模式可以对图片按照任意比例裁剪，裁剪后图片保持原清晰度，精准裁剪所需部分。",
+    alt: "图片裁剪功能"
+  },
+  {
+    icon: Download,
+    title: "高清导出",
+    desc: "针对上传的照片，如 RAW 格式等相机拍摄的照片，支持多倍清晰度导出，放大也能保持清晰度。PNG 格式保留透明背景。",
+    alt: "高清导出功能"
   },
   {
     icon: Move,
@@ -59,45 +89,15 @@ const features = [
     alt: "缩放调整功能"
   },
   {
-    icon: RotateCw,
-    title: "旋转角度",
-    desc: "360° 自由旋转，通过控制点或设置面板精确调整，轻松找到最佳拼接角度。",
-    alt: "旋转角度功能"
-  },
-  {
-    icon: Scissors,
-    title: "图片裁剪",
-    desc: "双击进入裁剪模式，自由选择区域，自定义裁剪框大小与位置，精准裁剪所需部分。",
-    alt: "图片裁剪功能"
-  },
-  {
     icon: Magnet,
     title: "磁性吸附",
     desc: "智能对齐系统，自动吸附边缘与中心。可自定义吸附距离，让拼接更整齐美观。",
     alt: "磁性吸附功能"
   },
   {
-    icon: Grid3x3,
-    title: "自由排列",
-    desc: "自由拖拽打造个性化布局，或一键启用网格自动排列，支持 1-6 列自定义，快速生成整齐效果。",
-    alt: "自由排列功能"
-  },
-  {
     icon: Layers,
-    title: "图片间距",
-    desc: "灵活设置图片间距（0-20px），创建留白或紧密拼接效果，与磁性吸附功能互斥使用。",
-    alt: "图片间距功能"
-  },
-  {
-    icon: Square,
-    title: "边框设置",
-    desc: "为作品添加精美边框，可调整大小（0-50px）与颜色，支持画布或内容区域边界，随作品导出。",
-    alt: "边框设置功能"
-  },
-  {
-    icon: Download,
-    title: "高清导出",
-    desc: "支持 1x-8x 多倍清晰度导出，最高超高清画质。PNG 格式保留透明背景，适合打印与分享。",
+    title: "下载选项",
+    desc: "支持按照画布大小下载，也支持按照照片拼接区域下载，灵活满足不同导出需求。",
     alt: "下载选项功能"
   },
 ];
@@ -242,7 +242,7 @@ export default function Home() {
             <div className="flex items-center gap-2">
               <button
                 onClick={() => router.push('/img_collage')}
-                className="flex items-center gap-1.5 px-3 py-2 rounded-lg transition-all touch-manipulation backdrop-blur-md"
+                className="flex items-center gap-1.5 px-3 py-2 rounded-lg transition-all touch-manipulation backdrop-blur-md cursor-pointer"
                 style={{
                   backgroundColor: theme.background.card,
                   borderColor: theme.border.default,
@@ -269,7 +269,7 @@ export default function Home() {
               </button>
               <button
                 onClick={() => router.push('/about')}
-                className="flex items-center gap-1.5 px-3 py-2 rounded-lg transition-all touch-manipulation backdrop-blur-md"
+                className="flex items-center gap-1.5 px-3 py-2 rounded-lg transition-all touch-manipulation backdrop-blur-md cursor-pointer"
                 style={{
                   backgroundColor: theme.background.card,
                   borderColor: theme.border.default,

@@ -111,7 +111,7 @@ export default function ImageCollagePage() {
       setIsMobile(mobile)
 
       // 如果切换到移动端，且当前比例不支持，则切换到1:1
-      if (mobile && (aspectRatio === "16:9" || aspectRatio === "4:3")) {
+      if (mobile && (aspectRatio === "16:9" || aspectRatio === "4:3" || aspectRatio === "16:10" || aspectRatio === "3:2")) {
         setAspectRatio("1:1")
       }
     }
@@ -157,6 +157,8 @@ export default function ImageCollagePage() {
     : [
       { key: "1:1", label: "1:1 (正方形)" },
       { key: "16:9", label: "16:9 (宽屏)" },
+      { key: "16:10", label: "16:10 (宽屏)" },
+      { key: "3:2", label: "3:2 (标准)" },
       { key: "4:3", label: "4:3 (标准)" },
       { key: "9:16", label: "9:16 (竖屏)" },
     ]
@@ -335,34 +337,48 @@ export default function ImageCollagePage() {
 
   // 使用事件监听替代轮询检查 selectedImageId 变化
   useEffect(() => {
-    const canvas = puzzleCanvasRef.current?.fabricCanvasRef?.current
-    if (!canvas) return
-
-    const handleSelectionChange = () => {
-      // 延迟检查，避免频繁更新
-      requestAnimationFrame(() => {
-        const currentId = puzzleCanvasRef.current?.selectedImageId || null
-        setSelectedImageIdFromCanvas((prev: string | null) => {
-          // 只有当值真正变化时才更新，避免不必要的重新渲染
-          return currentId !== prev ? currentId : prev
-        })
+    // 使用轮询方式检查，因为 canvas 可能异步初始化
+    const checkSelection = () => {
+      const currentId = puzzleCanvasRef.current?.selectedImageId || null
+      setSelectedImageIdFromCanvas((prev: string | null) => {
+        // 只有当值真正变化时才更新，避免不必要的重新渲染
+        return currentId !== prev ? currentId : prev
       })
     }
 
-    // 监听画布选择变化事件
-    canvas.on('selection:created', handleSelectionChange)
-    canvas.on('selection:updated', handleSelectionChange)
-    canvas.on('selection:cleared', handleSelectionChange)
+    // 立即检查一次
+    checkSelection()
 
-    // 初始检查
-    handleSelectionChange()
+    // 设置轮询检查（每100ms检查一次）
+    const intervalId = setInterval(checkSelection, 100)
+
+    // 同时尝试设置事件监听（如果 canvas 已初始化）
+    const canvas = puzzleCanvasRef.current?.fabricCanvasRef?.current
+    if (canvas) {
+      const handleSelectionChange = () => {
+        // 延迟检查，避免频繁更新
+        requestAnimationFrame(() => {
+          checkSelection()
+        })
+      }
+
+      // 监听画布选择变化事件
+      canvas.on('selection:created', handleSelectionChange)
+      canvas.on('selection:updated', handleSelectionChange)
+      canvas.on('selection:cleared', handleSelectionChange)
+
+      return () => {
+        clearInterval(intervalId)
+        if (canvas) {
+          canvas.off('selection:created', handleSelectionChange)
+          canvas.off('selection:updated', handleSelectionChange)
+          canvas.off('selection:cleared', handleSelectionChange)
+        }
+      }
+    }
 
     return () => {
-      if (canvas) {
-        canvas.off('selection:created', handleSelectionChange)
-        canvas.off('selection:updated', handleSelectionChange)
-        canvas.off('selection:cleared', handleSelectionChange)
-      }
+      clearInterval(intervalId)
     }
   }, [])
 
@@ -605,9 +621,9 @@ export default function ImageCollagePage() {
             {/* 图片操作按钮容器 - 紧贴画布左侧，仅在选中图片时显示 */}
             {selectedImageIdFromCanvas && (
               <div
-                className="absolute bottom-0 flex flex-col items-start justify-start gap-2 p-4 pointer-events-none"
+                className="absolute flex flex-col items-start justify-start gap-2 p-4 pointer-events-none"
                 style={{
-                  zIndex: 50,
+                  zIndex: 100,
                   left: `${imageActionLeft}px`,
                   top: '60px', // 避免与下载按钮重叠
                   transition: 'left 0.3s ease'
@@ -620,7 +636,7 @@ export default function ImageCollagePage() {
                       e.stopPropagation()
                       handleCropImage(selectedImageIdFromCanvas)
                     }}
-                    className="flex flex-col items-center gap-0 transition-all duration-200 active:scale-95"
+                    className="flex flex-col items-center gap-0 transition-all duration-200 active:scale-95 cursor-pointer"
                     aria-label="裁剪选中的图片"
                   >
                     <div className="w-12 h-12 rounded-full flex items-center justify-center transition-all duration-200">
@@ -640,7 +656,7 @@ export default function ImageCollagePage() {
                         }
                       }
                     }}
-                    className="flex flex-col items-center gap-0 transition-all duration-200 active:scale-95"
+                    className="flex flex-col items-center gap-0 transition-all duration-200 active:scale-95 cursor-pointer"
                     aria-label="删除选中的图片"
                   >
                     <div className="w-12 h-12 rounded-full flex items-center justify-center transition-all duration-200">
@@ -813,7 +829,7 @@ export default function ImageCollagePage() {
               <div
                 className="absolute top-20 flex flex-col items-start justify-start gap-2 p-2 pointer-events-none"
                 style={{
-                  zIndex: 50,
+                  zIndex: 100,
                   left: `${imageActionLeftMobile}px`,
                   transition: 'left 0.3s ease'
                 }}
@@ -825,7 +841,7 @@ export default function ImageCollagePage() {
                       e.stopPropagation()
                       handleCropImage(selectedImageIdFromCanvas)
                     }}
-                    className="flex flex-col items-center gap-0 transition-all duration-200 active:scale-95"
+                    className="flex flex-col items-center gap-0 transition-all duration-200 active:scale-95 cursor-pointer"
                     aria-label="裁剪选中的图片"
                   >
                     <div className="w-12 h-12 rounded-full flex items-center justify-center transition-all duration-200">
@@ -845,7 +861,7 @@ export default function ImageCollagePage() {
                         }
                       }
                     }}
-                    className="flex flex-col items-center gap-0 transition-all duration-200 active:scale-95"
+                    className="flex flex-col items-center gap-0 transition-all duration-200 active:scale-95 cursor-pointer"
                     aria-label="删除选中的图片"
                   >
                     <div className="w-12 h-12 rounded-full flex items-center justify-center transition-all duration-200">
@@ -1043,7 +1059,7 @@ export default function ImageCollagePage() {
             e.preventDefault()
             handleNavigation('/about')
           }}
-          className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-40 flex items-center gap-1.5 px-2.5 py-1.5 rounded-full shadow-lg hover:shadow-xl transition-all touch-manipulation animate-bounce-slow"
+          className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-40 flex items-center gap-1.5 px-2.5 py-1.5 rounded-full shadow-lg hover:shadow-xl transition-all touch-manipulation animate-bounce-slow cursor-pointer"
           style={{
             backgroundColor: themeMode === 'dark'
               ? 'rgba(99, 102, 241, 0.9)'

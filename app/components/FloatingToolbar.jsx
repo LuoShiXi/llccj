@@ -118,7 +118,7 @@ function FloatingToolbar({
                 e.stopPropagation()
                 toggleCategory('ratio')
               }}
-              className={`w-12 h-12 rounded-full flex items-center justify-center transition-all ${
+              className={`w-12 h-12 rounded-full flex items-center justify-center transition-all cursor-pointer ${
                 expandedCategory === 'ratio'
                   ? 'bg-blue-500/90 text-white'
                   : 'text-blue-600 dark:text-blue-400'
@@ -218,7 +218,7 @@ function FloatingToolbar({
               e.stopPropagation()
               toggleCategory('background')
             }}
-            className={`w-12 h-12 rounded-full flex items-center justify-center transition-all ${
+            className={`w-12 h-12 rounded-full flex items-center justify-center transition-all cursor-pointer ${
               expandedCategory === 'background'
                 ? 'bg-amber-500/90 text-white'
                 : 'text-amber-600 dark:text-amber-400'
@@ -271,7 +271,7 @@ function FloatingToolbar({
                     <button
                       onClick={() => onBackgroundColorChange(backgroundColor === "transparent" ? "rgb(248, 250, 252)" : "transparent")}
                       disabled={!!backgroundImage}
-                      className="px-3 py-2 text-xs bg-amber-50 dark:bg-amber-900/30 border border-amber-300 dark:border-amber-500/50 rounded-lg hover:bg-amber-100 dark:hover:bg-amber-900/50 text-orange-800 dark:text-orange-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                      className="px-3 py-2 text-xs bg-amber-50 dark:bg-amber-900/30 border border-amber-300 dark:border-amber-500/50 rounded-lg hover:bg-amber-100 dark:hover:bg-amber-900/50 text-orange-800 dark:text-orange-200 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                       aria-label={backgroundColor === "transparent" ? "恢复背景颜色" : "设置背景为透明"}
                     >
                       {backgroundColor === "transparent" ? "恢复" : "透明"}
@@ -293,7 +293,7 @@ function FloatingToolbar({
                               onBackgroundColorChange("rgb(248, 250, 252)")
                             }
                           }}
-                          className="absolute top-2 right-2 w-6 h-6 bg-red-500 hover:bg-red-600 rounded-full flex items-center justify-center text-white shadow-lg"
+                          className="absolute top-2 right-2 w-6 h-6 bg-red-500 hover:bg-red-600 rounded-full flex items-center justify-center text-white shadow-lg cursor-pointer"
                           aria-label="删除背景图片"
                         >
                           <X size={14} />
@@ -351,7 +351,7 @@ function FloatingToolbar({
                       />
                       <button
                         onClick={() => fileInputRef.current?.click()}
-                        className="w-full py-2 px-3 bg-amber-50 dark:bg-amber-900/30 hover:bg-amber-100 dark:hover:bg-amber-900/50 text-orange-800 dark:text-orange-200 rounded-lg transition-colors flex items-center justify-center gap-2 text-xs font-medium"
+                        className="w-full py-2 px-3 bg-amber-50 dark:bg-amber-900/30 hover:bg-amber-100 dark:hover:bg-amber-900/50 text-orange-800 dark:text-orange-200 rounded-lg transition-colors flex items-center justify-center gap-2 text-xs font-medium cursor-pointer"
                         aria-label="上传背景图片"
                       >
                         <ImageIcon size={16} />
@@ -372,7 +372,7 @@ function FloatingToolbar({
               e.stopPropagation()
               toggleCategory('border')
             }}
-            className={`w-12 h-12 rounded-full flex items-center justify-center transition-all ${
+            className={`w-12 h-12 rounded-full flex items-center justify-center transition-all cursor-pointer ${
               expandedCategory === 'border'
                 ? 'bg-purple-500/90 text-white'
                 : 'text-purple-600 dark:text-purple-400'
@@ -447,7 +447,7 @@ function FloatingToolbar({
                             borderPosition === 'canvas' && downloadMode !== 'content'
                               ? 'bg-purple-500 text-white font-medium'
                               : 'bg-purple-50 dark:bg-purple-900/30 text-purple-800 dark:text-purple-200 hover:bg-purple-100 dark:hover:bg-purple-900/50'
-                          } ${downloadMode === 'content' ? 'opacity-50 cursor-not-allowed' : ''}`}
+                          } ${downloadMode === 'content' ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
                           aria-label="画布边界"
                           aria-pressed={borderPosition === 'canvas'}
                         >
@@ -469,7 +469,7 @@ function FloatingToolbar({
                             borderPosition === 'content'
                               ? 'bg-purple-500 text-white font-medium'
                               : 'bg-purple-50 dark:bg-purple-900/30 text-purple-800 dark:text-purple-200 hover:bg-purple-100 dark:hover:bg-purple-900/50'
-                          } ${downloadMode === 'content' ? 'opacity-50 cursor-not-allowed' : ''}`}
+                          } ${downloadMode === 'content' ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
                           aria-label="图片区域边界"
                           aria-pressed={borderPosition === 'content'}
                         >
@@ -496,7 +496,7 @@ function FloatingToolbar({
               e.stopPropagation()
               toggleCategory('spacing')
             }}
-            className={`w-12 h-12 rounded-full flex items-center justify-center transition-all ${
+            className={`w-12 h-12 rounded-full flex items-center justify-center transition-all cursor-pointer ${
               expandedCategory === 'spacing'
                 ? 'bg-rose-500/90 text-white'
                 : 'text-rose-600 dark:text-rose-400'
@@ -553,7 +553,7 @@ function FloatingToolbar({
               e.stopPropagation()
               toggleCategory('snap')
             }}
-            className={`w-12 h-12 rounded-full flex items-center justify-center transition-all ${
+            className={`w-12 h-12 rounded-full flex items-center justify-center transition-all cursor-pointer ${
               expandedCategory === 'snap'
                 ? 'bg-emerald-500/90 text-white'
                 : 'text-emerald-600 dark:text-emerald-400'
@@ -611,7 +611,7 @@ function FloatingToolbar({
               e.stopPropagation()
               toggleCategory('arrange')
             }}
-            className={`w-12 h-12 rounded-full flex items-center justify-center transition-all ${
+            className={`w-12 h-12 rounded-full flex items-center justify-center transition-all cursor-pointer ${
               expandedCategory === 'arrange'
                 ? 'bg-rose-500/90 text-white'
                 : 'text-rose-600 dark:text-rose-400'
@@ -629,7 +629,7 @@ function FloatingToolbar({
                   <span className="text-xs font-semibold text-rose-900 dark:text-rose-100">自动排列</span>
                   <button
                     onClick={() => onAutoArrangeChange?.(!autoArrange)}
-                    className={`relative w-11 h-6 rounded-full transition-colors ${
+                    className={`relative w-11 h-6 rounded-full transition-colors cursor-pointer ${
                       autoArrange ? 'bg-rose-500' : 'bg-orange-200 dark:bg-orange-800/50'
                     }`}
                     aria-label={autoArrange ? "关闭自动排列" : "开启自动排列"}
@@ -680,7 +680,7 @@ function FloatingToolbar({
                             e.stopPropagation();
                             onRowsChange?.(null)
                           }}
-                          className={`px-2 py-1 text-xs rounded transition-colors ${
+                          className={`px-2 py-1 text-xs rounded transition-colors cursor-pointer ${
                             rows === null
                               ? 'bg-rose-500 dark:bg-rose-600 text-white'
                               : 'bg-rose-100 dark:bg-rose-900 text-rose-700 dark:text-rose-300'
@@ -709,7 +709,7 @@ function FloatingToolbar({
               e.stopPropagation()
               toggleCategory('download')
             }}
-            className="w-12 h-12 rounded-full flex items-center justify-center transition-all"
+            className="w-12 h-12 rounded-full flex items-center justify-center transition-all cursor-pointer"
             aria-label="下载设置和导出图片"
           >
             <Download size={22} strokeWidth={2.5} className="text-orange-500 dark:text-orange-400" />
@@ -734,7 +734,7 @@ function FloatingToolbar({
                           e.stopPropagation()
                           onDownloadModeChange?.('canvas')
                         }}
-                        className={`flex-1 px-3 py-1.5 text-xs rounded-lg transition-all ${
+                        className={`flex-1 px-3 py-1.5 text-xs rounded-lg transition-all cursor-pointer ${
                           downloadMode === 'canvas'
                             ? 'bg-orange-500 text-white font-medium'
                             : 'bg-orange-50 dark:bg-orange-900/30 text-orange-800 dark:text-orange-200 hover:bg-orange-100 dark:hover:bg-orange-900/50'
@@ -749,7 +749,7 @@ function FloatingToolbar({
                           e.stopPropagation()
                           onDownloadModeChange?.('content')
                         }}
-                        className={`flex-1 px-3 py-1.5 text-xs rounded-lg transition-all ${
+                        className={`flex-1 px-3 py-1.5 text-xs rounded-lg transition-all cursor-pointer ${
                           downloadMode === 'content'
                             ? 'bg-orange-500 text-white font-medium'
                             : 'bg-orange-50 dark:bg-orange-900/30 text-orange-800 dark:text-orange-200 hover:bg-orange-100 dark:hover:bg-orange-900/50'

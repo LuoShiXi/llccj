@@ -45,7 +45,7 @@ export default function About() {
                   e.preventDefault()
                   router.push('/')
                 }}
-                className="flex items-center gap-1.5 px-3 py-2 rounded-lg transition-all touch-manipulation backdrop-blur-md"
+                className="flex items-center gap-1.5 px-3 py-2 rounded-lg transition-all touch-manipulation backdrop-blur-md cursor-pointer"
                 style={{
                   backgroundColor: theme.background.card,
                   borderColor: theme.border.default,
@@ -84,7 +84,7 @@ export default function About() {
                   e.preventDefault()
                   router.push('/img_collage')
                 }}
-                className="flex items-center gap-1.5 px-3 py-2 rounded-lg transition-all touch-manipulation backdrop-blur-md"
+                className="flex items-center gap-1.5 px-3 py-2 rounded-lg transition-all touch-manipulation backdrop-blur-md cursor-pointer"
                 style={{
                   backgroundColor: theme.background.card,
                   borderColor: theme.border.default,

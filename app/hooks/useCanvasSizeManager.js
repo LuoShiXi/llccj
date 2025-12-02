@@ -57,13 +57,21 @@ export function useCanvasSizeManager({
           ratioW = 16
           ratioH = 9
           break
-        case "9:16":
-          ratioW = 9
-          ratioH = 16
+        case "16:10":
+          ratioW = 16
+          ratioH = 10
+          break
+        case "3:2":
+          ratioW = 3
+          ratioH = 2
           break
         case "4:3":
           ratioW = 4
           ratioH = 3
+          break
+        case "9:16":
+          ratioW = 9
+          ratioH = 16
           break
         default:
           ratioW = 1

@@ -27,7 +27,7 @@ export const Button: React.FC<ButtonProps> = ({
         }
       }}
       disabled={disabled}
-      className={`px-4 py-2 rounded-md transition-all duration-200 bg-blue-500 hover:bg-blue-600 text-white touch-manipulation ${disabled ? 'opacity-50 cursor-not-allowed' : ''} ${className}`}
+      className={`px-4 py-2 rounded-md transition-all duration-200 bg-blue-500 hover:bg-blue-600 text-white touch-manipulation ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'} ${className}`}
       style={style}
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
