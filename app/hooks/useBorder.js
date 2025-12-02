@@ -45,6 +45,10 @@ export function useBorder({
 
     // 使用 requestAnimationFrame 做节流，让更新更丝滑
     let rafId = null
+    // 拖动时的节流定时器（使用更长的延迟以减少卡顿）
+    let dragThrottleTimer = null
+    // 跟踪是否正在拖动
+    let isDragging = false
 
     const updateBorder = async () => {
       if (!canvas) return
@@ -97,10 +101,13 @@ export function useBorder({
         let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity
         let hasImages = false
 
+        // 强制更新所有对象的坐标，确保在拖动时获取最新位置
         canvas.getObjects().forEach((obj) => {
           const pieceData = obj.get("pieceData")
           if (pieceData) {
             hasImages = true
+            // 强制更新坐标，确保获取最新的位置（特别是在拖动过程中）
+            // 在 object:moving 事件中，对象位置可能还在更新，所以需要强制刷新坐标
             obj.setCoords()
             const bounds = obj.getBoundingRect()
             minX = Math.min(minX, bounds.left)
@@ -544,14 +551,37 @@ export function useBorder({
     }
 
     // 统一调度函数：在下一帧更新边框
+    // 改进：如果已有待处理的更新，取消它并重新调度，确保使用最新的状态
     const scheduleUpdate = () => {
-      if (rafId !== null) return
+      if (rafId !== null) {
+        cancelAnimationFrame(rafId)
+        rafId = null
+      }
       rafId = requestAnimationFrame(() => {
         rafId = null
         updateBorder().catch(err => {
           console.error('Error updating border:', err)
         })
       })
+    }
+    
+    // 拖动时的节流更新函数：使用延迟（约66ms）以减少卡顿
+    // 在性能有限的服务器上，可以进一步增加延迟或完全跳过拖动时的更新
+    const scheduleDragUpdate = () => {
+      // 清除之前的定时器
+      if (dragThrottleTimer !== null) {
+        clearTimeout(dragThrottleTimer)
+        dragThrottleTimer = null
+      }
+      // 使用 setTimeout 而不是 requestAnimationFrame，降低更新频率
+      // 约66ms 延迟（约15次/秒）可以显著减少拖动时的卡顿，同时保持较好的响应性
+      dragThrottleTimer = setTimeout(() => {
+        dragThrottleTimer = null
+        // 只有在仍在拖动时才更新（避免拖动结束后重复更新）
+        if (isDragging) {
+          scheduleUpdate()
+        }
+      }, 66) // 约66ms 延迟（约15次/秒），在拖动时减少更新频率，降低卡顿
     }
     
     // 初始时立即计算一次边框
@@ -561,6 +591,24 @@ export function useBorder({
     
     // 监听画布对象变化，更新边框（用 rAF 节流，拖拽时也比较丝滑）
     const handleObjectModified = () => {
+      scheduleUpdate()
+    }
+    
+    // 专门处理拖动事件：使用节流更新以减少卡顿
+    const handleObjectMoving = () => {
+      isDragging = true
+      scheduleDragUpdate() // 使用节流更新，而不是立即更新
+    }
+    
+    // 拖动结束事件：立即更新边框，确保最终位置正确
+    const handleObjectMoved = () => {
+      isDragging = false
+      // 清除拖动时的节流定时器
+      if (dragThrottleTimer !== null) {
+        clearTimeout(dragThrottleTimer)
+        dragThrottleTimer = null
+      }
+      // 拖动结束后立即更新边框
       scheduleUpdate()
     }
     
@@ -586,7 +634,8 @@ export function useBorder({
     
     if (canvas) {
       canvas.on('object:modified', handleObjectModified)
-      canvas.on('object:moving', handleObjectModified)
+      canvas.on('object:moving', handleObjectMoving) // 使用节流更新，减少拖动时的卡顿
+      canvas.on('object:moved', handleObjectMoved) // 拖动结束后立即更新，确保最终位置正确
       canvas.on('object:scaling', handleObjectModified)
       canvas.on('object:rotating', handleObjectModified)
       
@@ -643,8 +692,13 @@ export function useBorder({
           cancelAnimationFrame(rafId)
           rafId = null
         }
+        if (dragThrottleTimer !== null) {
+          clearTimeout(dragThrottleTimer)
+          dragThrottleTimer = null
+        }
         canvas.off('object:modified', handleObjectModified)
-        canvas.off('object:moving', handleObjectModified)
+        canvas.off('object:moving', handleObjectMoving)
+        canvas.off('object:moved', handleObjectMoved)
         canvas.off('object:scaling', handleObjectModified)
         canvas.off('object:rotating', handleObjectModified)
         canvas.off('selection:created', handleSelectionChange)

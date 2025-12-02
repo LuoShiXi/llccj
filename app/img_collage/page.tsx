@@ -97,56 +97,11 @@ export default function ImageCollagePage() {
   // 不限制比例状态
   const [unrestrictedRatio, setUnrestrictedRatio] = useState(false)
 
-  // 检查是否有未保存的状态
-  const hasUnsavedState = useCallback(() => {
-    return images.length > 0 || selectedImageIds.length > 0
-  }, [images.length, selectedImageIds.length])
-
-  // 处理导航前的确认
+  // 处理导航（已移除确认提示）
   const handleNavigation = useCallback((targetPath: string) => {
-    if (hasUnsavedState()) {
-      const confirmed = window.confirm('离开页面将丢失当前的拼图状态和数据，确定要继续吗？')
-      if (!confirmed) {
-        return false
-      }
-    }
     router.push(targetPath)
     return true
-  }, [hasUnsavedState, router])
-
-  // 监听页面离开事件，提示用户（用于刷新或关闭页面）
-  useEffect(() => {
-    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
-      // 检查是否有需要保存的状态（有图片或选中的图片）
-      if (!hasUnsavedState()) {
-        // 没有状态，直接允许离开
-        return undefined
-      }
-
-      // 有状态，显示提示
-      // 现代浏览器（Chrome 51+, Firefox 44+, Safari 9.1+）会忽略自定义消息
-      // 但为了兼容所有浏览器，我们需要同时设置 preventDefault 和 returnValue
-      const message = '离开页面将丢失当前的拼图状态和数据，确定要继续吗？'
-
-      // 标准方式：设置 returnValue（现代浏览器需要）
-      if (e) {
-        e.preventDefault()
-        // Chrome 和 Edge 需要设置 returnValue
-        e.returnValue = message
-      }
-
-      // 返回消息字符串（某些旧浏览器可能需要）
-      return message
-    }
-
-    // 监听页面刷新/关闭事件
-    // beforeunload: 所有主流浏览器都支持（Chrome, Firefox, Safari, Edge）
-    window.addEventListener('beforeunload', handleBeforeUnload)
-
-    return () => {
-      window.removeEventListener('beforeunload', handleBeforeUnload)
-    }
-  }, [hasUnsavedState])
+  }, [router])
 
   // 检测是否为移动端
   const [isMobile, setIsMobile] = useState(false)
