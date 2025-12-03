@@ -168,7 +168,7 @@ export default function ImageLibrary({
                     onImageSelect(img.id, e)
                   }}
                 >
-                  <img src={img.url || "/placeholder.svg"} alt={img.name} className="w-full h-full object-cover pointer-events-none select-none" draggable="false" />
+                  <img src={img.url || "/placeholder.svg"} alt={img.name || `拼图图片 ${img.id || ''}`} className="w-full h-full object-cover pointer-events-none select-none" draggable="false" />
                   <div className="absolute top-0.5 right-0.5 opacity-0 group-hover:opacity-100 transition-opacity z-10">
                     <button
                       className="w-6 h-6 bg-red-500 hover:bg-red-600 rounded-full flex items-center justify-center text-white shadow-lg transition-all"

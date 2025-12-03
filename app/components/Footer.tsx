@@ -45,27 +45,72 @@ export default function Footer() {
 
   return (
     <footer className="w-full mt-auto transition-colors">
-      <div className="flex flex-col items-center py-2">
-        <div
-          className="flex flex-row flex-nowrap gap-2 text-sm/6"
-          style={{ color: themeMode === 'dark' ? 'rgba(253, 230, 138, 0.80)' : 'rgba(194, 65, 12, 0.75)' }}
-        >
-          <span>Copyright ©&nbsp;{currentYear}&nbsp;</span>
+      <div className="flex flex-col items-center py-4 sm:py-6 gap-4">
+        {/* 内链导航 */}
+        <nav className="flex flex-wrap items-center justify-center gap-4 sm:gap-6 text-sm">
           <a
-            className="hover:underline hover:text-orange-600 dark:hover:text-orange-400 transition-colors"
-            style={{ color: 'inherit' }}
+            href="/"
+            className="hover:underline transition-colors"
+            style={{ color: themeMode === 'dark' ? 'rgba(253, 230, 138, 0.80)' : 'rgba(194, 65, 12, 0.75)' }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.color = themeMode === 'dark' ? 'rgba(253, 230, 138, 1)' : 'rgba(194, 65, 12, 1)'
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.color = themeMode === 'dark' ? 'rgba(253, 230, 138, 0.80)' : 'rgba(194, 65, 12, 0.75)'
+            }}
           >
-            IMeL
+            首页
           </a>
-          <span className="max-sm:hidden">版权所有</span>
+          <a
+            href="/img_collage"
+            className="hover:underline transition-colors"
+            style={{ color: themeMode === 'dark' ? 'rgba(253, 230, 138, 0.80)' : 'rgba(194, 65, 12, 0.75)' }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.color = themeMode === 'dark' ? 'rgba(253, 230, 138, 1)' : 'rgba(194, 65, 12, 1)'
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.color = themeMode === 'dark' ? 'rgba(253, 230, 138, 0.80)' : 'rgba(194, 65, 12, 0.75)'
+            }}
+          >
+            开始拼图
+          </a>
+          <a
+            href="/about"
+            className="hover:underline transition-colors"
+            style={{ color: themeMode === 'dark' ? 'rgba(253, 230, 138, 0.80)' : 'rgba(194, 65, 12, 0.75)' }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.color = themeMode === 'dark' ? 'rgba(253, 230, 138, 1)' : 'rgba(194, 65, 12, 1)'
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.color = themeMode === 'dark' ? 'rgba(253, 230, 138, 0.80)' : 'rgba(194, 65, 12, 0.75)'
+            }}
+          >
+            关于我们
+          </a>
+        </nav>
+        
+        <div className="flex flex-col items-center gap-2">
+          <div
+            className="flex flex-row flex-nowrap gap-2 text-sm/6"
+            style={{ color: themeMode === 'dark' ? 'rgba(253, 230, 138, 0.80)' : 'rgba(194, 65, 12, 0.75)' }}
+          >
+            <span>Copyright ©&nbsp;{currentYear}&nbsp;</span>
+            <a
+              className="hover:underline hover:text-orange-600 dark:hover:text-orange-400 transition-colors"
+              style={{ color: 'inherit' }}
+            >
+              IMeL
+            </a>
+            <span className="max-sm:hidden">版权所有</span>
+          </div>
+          <span
+            className="text-sm"
+            style={{ color: themeMode === 'dark' ? 'rgba(253, 230, 138, 0.80)' : 'rgba(194, 65, 12, 0.75)' }}
+          >
+            {' '}
+            <a target="_blank" rel="noopener noreferrer" href="https://beian.miit.gov.cn/">粤ICP备2025381904号-1</a>
+          </span>
         </div>
-        <span
-          className="text-sm"
-          style={{ color: themeMode === 'dark' ? 'rgba(253, 230, 138, 0.80)' : 'rgba(194, 65, 12, 0.75)' }}
-        >
-          {' '}
-          <a target="_blank" rel="noopener noreferrer" href="https://beian.miit.gov.cn/">粤ICP备2025381904号-1</a>
-        </span>
       </div>
     </footer>
   )

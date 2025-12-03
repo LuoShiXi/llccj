@@ -3,7 +3,7 @@ import type { Metadata } from 'next'
 const SITE_URL = "https://llccj.cn";
 const PAGE_URL = `${SITE_URL}/about`;
 const TITLE = "关于我 - 在线拼图工具开发者";
-const DESCRIPTION = "了解在线拼图工具的开发者 IMeL，一个热爱创意设计的开发者，致力于打造简单易用、完全免费的在线工具。专注于图片处理、拼图制作等实用工具开发。";
+const DESCRIPTION = "了解免费在线拼图工具的开发者 IMeL。一个热爱创意设计的开发者，致力于打造简单易用、完全免费的在线图片拼接工具。专注于图片处理、拼图制作、图片裁剪等实用工具开发，所有工具100%安全本地处理，保护用户隐私。";
 const KEYWORDS = "关于我,开发者,在线拼图工具,IMeL";
 const IMAGE_URL = `${SITE_URL}/img/LOGO.png`;
 

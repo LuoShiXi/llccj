@@ -576,6 +576,23 @@ export default function ImageCollagePage() {
       <main className="w-full h-full bg-white dark:bg-[#0a0a0a] p-0 relative transition-colors flex flex-col overflow-hidden">
         {/* SEO: H1 标题 - 对屏幕阅读器可见，视觉上隐藏 */}
         <h1 className="sr-only">{TITLE_CN}</h1>
+        {/* SEO: H2 子标题 - 描述主要功能区域 */}
+        <h2 className="sr-only">拼图画布编辑区域</h2>
+        {/* SEO: 页面说明文字 - 对搜索引擎可见，视觉上隐藏 */}
+        <div className="sr-only">
+          <p>
+            免费在线拼图工具，专业的图片拼接软件。支持多张图片自由拼接、拖拽调整位置、旋转缩放、智能裁剪等功能。无论您是想制作长图、九宫格拼图，还是创意图片合成，这款在线拼图工具都能满足您的需求。
+          </p>
+          <p>
+            我们的拼图工具采用纯前端 HTML5 Canvas 技术，所有图片处理都在本地完成，100% 安全不上传服务器，保护您的隐私。支持 JPG、PNG 等多种图片格式，无需注册即可使用，手机和电脑都能流畅操作。
+          </p>
+          <p>
+            拼图工具核心功能包括：图片上传、画布比例调整、旋转缩放、拼图背景设置、拼图边框添加、自由排列、图片裁剪、高清导出等。支持拖拽移动、磁性吸附对齐，让图片拼接更加精准。自定义背景颜色和背景图片，为您的拼图作品增添个性化元素。
+          </p>
+          <p>
+            拼图完成后，可导出高清无水印图片，满足各种使用场景。无论是制作社交媒体配图、产品展示图，还是个人创意作品，这款免费拼图工具都能帮您快速完成。
+          </p>
+        </div>
         {/* 主题切换组件 */}
         <ThemeToggle />
         {/* 桌面端布局：flex-col */}
@@ -989,7 +1006,8 @@ export default function ImageCollagePage() {
           className="fixed top-4 left-4 sm:top-6 sm:left-6 z-40 pointer-events-none"
         >
           {/* Logo + 首页 */}
-          <div
+          <a
+            href="/"
             className="pointer-events-auto flex items-center gap-2 px-3 py-2 rounded-lg transition-all backdrop-blur-md cursor-pointer"
             style={{
               backgroundColor: themeMode === 'dark'
@@ -1005,14 +1023,7 @@ export default function ImageCollagePage() {
                 ? '0 4px 6px -1px rgba(0, 0, 0, 0.3)'
                 : '0 4px 6px -1px rgba(0, 0, 0, 0.1)',
             }}
-            onClick={() => {
-              handleNavigation('/')
-            }}
-            onTouchEnd={(e: React.TouchEvent<HTMLDivElement>) => {
-              e.preventDefault()
-              handleNavigation('/')
-            }}
-            onMouseEnter={(e: React.MouseEvent<HTMLDivElement>) => {
+            onMouseEnter={(e: React.MouseEvent<HTMLAnchorElement>) => {
               e.currentTarget.style.backgroundColor = themeMode === 'dark'
                 ? 'rgba(255, 255, 255, 0.15)'
                 : 'rgba(255, 255, 255, 0.95)'
@@ -1032,9 +1043,9 @@ export default function ImageCollagePage() {
             }}
             aria-label="首页"
           >
-            <img src={logo} alt="logo" className="w-5 h-5 sm:w-6 sm:h-6 flex-shrink-0" />
+            <img src={logo} alt="在线拼图工具 Logo" className="w-5 h-5 sm:w-6 sm:h-6 flex-shrink-0" />
             <span className="text-xs sm:text-sm font-medium whitespace-nowrap">首页</span>
-          </div>
+          </a>
         </div>
 
         {/* 关于入口 - 右下角浮动跳动按钮 */}
@@ -1051,14 +1062,8 @@ export default function ImageCollagePage() {
           animation: bounce-slow 2.5s ease-in-out infinite;
         }
       `}</style>
-        <button
-          onClick={() => {
-            handleNavigation('/about')
-          }}
-          onTouchEnd={(e: React.TouchEvent<HTMLButtonElement>) => {
-            e.preventDefault()
-            handleNavigation('/about')
-          }}
+        <a
+          href="/about"
           className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-40 flex items-center gap-1.5 px-2.5 py-1.5 rounded-full shadow-lg hover:shadow-xl transition-all touch-manipulation animate-bounce-slow cursor-pointer"
           style={{
             backgroundColor: themeMode === 'dark'
@@ -1067,12 +1072,12 @@ export default function ImageCollagePage() {
             backdropFilter: 'blur(10px)',
             color: '#ffffff',
           }}
-          onMouseEnter={(e: React.MouseEvent<HTMLButtonElement>) => {
+          onMouseEnter={(e: React.MouseEvent<HTMLAnchorElement>) => {
             e.currentTarget.style.backgroundColor = 'rgba(99, 102, 241, 1)'
             e.currentTarget.style.transform = 'scale(1.05) translateY(0)'
             e.currentTarget.style.animationPlayState = 'paused'
           }}
-          onMouseLeave={(e: React.MouseEvent<HTMLButtonElement>) => {
+          onMouseLeave={(e: React.MouseEvent<HTMLAnchorElement>) => {
             e.currentTarget.style.backgroundColor = themeMode === 'dark'
               ? 'rgba(99, 102, 241, 0.9)'
               : 'rgba(99, 102, 241, 0.85)'
@@ -1083,7 +1088,7 @@ export default function ImageCollagePage() {
         >
           <Info size={14} className="sm:w-4 sm:h-4" />
           <span className="text-xs sm:text-sm font-medium whitespace-nowrap">关于</span>
-        </button>
+        </a>
       </main>
     </>
   )

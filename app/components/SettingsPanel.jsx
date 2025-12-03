@@ -222,7 +222,7 @@ export default function SettingsPanel({
                     <div className="relative w-full h-24 rounded-lg overflow-hidden border border-gray-300 dark:border-gray-600">
                       <img
                         src={backgroundImage}
-                        alt="背景图片"
+                        alt="拼图背景图片预览"
                         className="w-full h-full object-cover"
                       />
                       <button
@@ -828,7 +828,7 @@ export default function SettingsPanel({
                 {backgroundImage && (
                   <div className="space-y-2">
                     <div className="relative">
-                      <img src={backgroundImage} alt="背景" className="w-full h-20 object-cover rounded border border-sky-200 dark:border-sky-700" />
+                      <img src={backgroundImage} alt="拼图背景图片预览" className="w-full h-20 object-cover rounded border border-sky-200 dark:border-sky-700" />
                       <button
                         onClick={(e) => {
                           e.preventDefault();

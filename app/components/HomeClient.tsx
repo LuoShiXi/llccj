@@ -1,7 +1,6 @@
 'use client'
 
 import { useState, useEffect, useMemo } from "react";
-import { useRouter } from "next/navigation";
 import {
   Upload,
   Move,
@@ -103,7 +102,6 @@ const features = [
 ];
 
 export default function HomeClient() {
-  const router = useRouter();
   const [showBackToTop, setShowBackToTop] = useState(false);
   const { themeMode } = useTheme();
   const theme = useMemo(() => getTheme(themeMode), [themeMode]);
@@ -222,7 +220,8 @@ export default function HomeClient() {
         {/* 头部导航 */}
         <header className="fixed top-0 left-0 right-0 z-50 px-4 sm:px-6 py-4">
           <div className="container mx-auto flex items-center justify-between gap-4">
-            <div
+            <a
+              href="/"
               className="flex items-center gap-2 sm:gap-3 px-3 sm:px-4 py-2 backdrop-blur-md rounded-full transition-all"
               style={{ willChange: 'background-color' }}
               onMouseEnter={(e) => {
@@ -232,15 +231,15 @@ export default function HomeClient() {
                 e.currentTarget.style.backgroundColor = 'unset';
               }}
             >
-              <img src={logo} alt="logo" className="w-5 h-5 sm:w-6 sm:h-6 cursor-pointer flex-shrink-0" onClick={() => router.push("/")} />
+              <img src={logo} alt="在线拼图工具 Logo" className="w-5 h-5 sm:w-6 sm:h-6 flex-shrink-0" />
               <span className="text-xs sm:text-sm font-medium whitespace-nowrap" style={{ color: theme.text.primary }}>
                 在线拼图工具
               </span>
-            </div>
+            </a>
 
             <div className="flex items-center gap-2">
-              <button
-                onClick={() => router.push('/img_collage')}
+              <a
+                href="/img_collage"
                 className="flex items-center gap-1.5 px-3 py-2 rounded-lg transition-all touch-manipulation backdrop-blur-md cursor-pointer"
                 style={{
                   backgroundColor: theme.background.card,
@@ -265,9 +264,9 @@ export default function HomeClient() {
                 aria-label="开始拼图"
               >
                 <span className="text-xs sm:text-sm font-medium whitespace-nowrap">开始拼图</span>
-              </button>
-              <button
-                onClick={() => router.push('/about')}
+              </a>
+              <a
+                href="/about"
                 className="flex items-center gap-1.5 px-3 py-2 rounded-lg transition-all touch-manipulation backdrop-blur-md cursor-pointer"
                 style={{
                   backgroundColor: theme.background.card,
@@ -292,7 +291,7 @@ export default function HomeClient() {
                 aria-label="关于"
               >
                 <span className="text-xs sm:text-sm font-medium whitespace-nowrap">关于</span>
-              </button>
+              </a>
             </div>
           </div>
         </header>
@@ -308,12 +307,30 @@ export default function HomeClient() {
                     backgroundImage: `linear-gradient(to right, ${theme.gradient.from}, ${theme.gradient.to})`
                   }}
                 >
-                  免费在线拼图
+                  免费在线拼图工具
                 </span>
               </h1>
               <p className="text-xl sm:text-2xl md:text-3xl max-w-3xl mx-auto leading-relaxed" style={{ color: theme.text.secondary }}>
                 专业图片拼接工具，拖拽拼接，一键导出高清作品
               </p>
+              <div className="max-w-3xl mx-auto mt-8 sm:mt-10">
+                <div className="p-6 sm:p-8 rounded-2xl backdrop-blur-sm space-y-4" style={{
+                  backgroundColor: theme.background.card,
+                  borderColor: theme.border.default,
+                  borderWidth: '1px',
+                  borderStyle: 'solid',
+                  boxShadow: themeMode === 'dark'
+                    ? '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)'
+                    : '0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03)',
+                }}>
+                  <p className="text-base sm:text-lg leading-relaxed" style={{ color: theme.text.secondary }}>
+                    欢迎使用免费在线拼图工具！这是一款专业的图片拼接软件，支持多张图片自由拼接、拖拽调整位置、旋转缩放、智能裁剪等功能。无论您是想制作长图、九宫格拼图，还是创意图片合成，这款在线拼图工具都能满足您的需求。
+                  </p>
+                  <p className="text-base sm:text-lg leading-relaxed" style={{ color: theme.text.secondary }}>
+                    我们的拼图工具采用纯前端 HTML5 Canvas 技术，所有图片处理都在本地完成，100% 安全不上传服务器，保护您的隐私。支持 JPG、PNG 等多种图片格式，无需注册即可使用，手机和电脑都能流畅操作。拼图完成后，可导出高清无水印图片，满足各种使用场景。
+                  </p>
+                </div>
+              </div>
               <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-5 text-sm sm:text-base" style={{ color: theme.text.tertiary }}>
                 <div className="flex items-center gap-2">
                   <span className="w-2 h-2 rounded-full" style={{ backgroundColor: theme.status.green }}></span>
@@ -334,16 +351,34 @@ export default function HomeClient() {
               </div>
             </div>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4 pt-1">
-              <Button
-                onClick={() => router.push('/img_collage')}
-                className="w-full sm:w-auto px-8 sm:px-10 py-4 sm:py-5 text-base sm:text-lg rounded-full transition-all font-semibold shadow-lg hover:shadow-xl touch-manipulation"
+              <a
+                href="/img_collage"
+                className="w-full sm:w-auto px-8 sm:px-10 py-4 sm:py-5 text-base sm:text-lg rounded-full transition-all font-semibold shadow-lg hover:shadow-xl touch-manipulation text-center"
                 style={{
                   backgroundColor: theme.button.primary,
                   color: theme.button.primaryText,
                 }}
               >
                 立即开始拼图
-              </Button>
+              </a>
+            </div>
+            <div className="pt-4 text-center">
+              <p className="text-sm sm:text-base mb-2" style={{ color: theme.text.tertiary }}>
+                或
+                <a
+                  href="/about"
+                  className="ml-1 underline hover:no-underline transition-all"
+                  style={{ color: theme.gradient.to }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.color = theme.gradient.from;
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.color = theme.gradient.to;
+                  }}
+                >
+                  了解更多关于我们
+                </a>
+              </p>
             </div>
           </div>
         </section>
@@ -355,9 +390,40 @@ export default function HomeClient() {
               <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold mb-4" style={{ color: theme.text.primary }}>
                 核心功能
               </h2>
-              <p className="text-base sm:text-lg max-w-2xl mx-auto" style={{ color: theme.text.secondary }}>
-                专业工具，简单易用，让每一张拼图都成为艺术品
-              </p>
+              <div className="max-w-3xl mx-auto">
+                <div className="p-6 sm:p-8 rounded-2xl backdrop-blur-sm space-y-4" style={{
+                  backgroundColor: theme.background.card,
+                  borderColor: theme.border.default,
+                  borderWidth: '1px',
+                  borderStyle: 'solid',
+                  boxShadow: themeMode === 'dark'
+                    ? '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)'
+                    : '0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03)',
+                }}>
+                  <p className="text-base sm:text-lg leading-relaxed" style={{ color: theme.text.secondary }}>
+                    专业工具，简单易用，让每一张拼图都成为艺术品。我们的在线拼图工具提供了丰富的功能，包括图片上传、画布比例调整、旋转缩放、拼图背景设置、拼图边框添加、自由排列、图片裁剪、高清导出等核心功能。
+                  </p>
+                  <p className="text-base sm:text-lg leading-relaxed" style={{ color: theme.text.secondary }}>
+                    无论是制作社交媒体配图、产品展示图，还是个人创意作品，这款免费拼图工具都能帮您快速完成。支持拖拽移动、磁性吸附对齐，让图片拼接更加精准。自定义背景颜色和背景图片，为您的拼图作品增添个性化元素。
+                  </p>
+                  <p className="text-base sm:text-lg leading-relaxed" style={{ color: theme.text.secondary }}>
+                    <a
+                      href="/img_collage"
+                      className="underline hover:no-underline transition-all font-medium"
+                      style={{ color: theme.gradient.to }}
+                      onMouseEnter={(e) => {
+                        e.currentTarget.style.color = theme.gradient.from;
+                      }}
+                      onMouseLeave={(e) => {
+                        e.currentTarget.style.color = theme.gradient.to;
+                      }}
+                    >
+                      立即体验拼图工具
+                    </a>
+                    ，开始您的创意拼图之旅！
+                  </p>
+                </div>
+              </div>
             </div>
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
               {features.map((feature, i) => {
@@ -424,6 +490,53 @@ export default function HomeClient() {
                   </div>
                 );
               })}
+            </div>
+            {/* 内链导航区域 */}
+            <div className="text-center mt-12 sm:mt-16 space-y-4">
+              <p className="text-base sm:text-lg" style={{ color: theme.text.secondary }}>
+                想要体验这些功能？立即开始使用我们的拼图工具
+              </p>
+              <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+                <a
+                  href="/img_collage"
+                  className="px-6 py-3 rounded-full transition-all font-semibold shadow-lg hover:shadow-xl touch-manipulation"
+                  style={{
+                    backgroundColor: theme.button.primary,
+                    color: theme.button.primaryText,
+                  }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.transform = 'scale(1.05)';
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.transform = 'scale(1)';
+                  }}
+                >
+                  立即开始拼图
+                </a>
+                <a
+                  href="/about"
+                  className="px-6 py-3 rounded-full transition-all font-medium backdrop-blur-sm"
+                  style={{
+                    backgroundColor: theme.background.card,
+                    borderColor: theme.border.default,
+                    borderWidth: '1px',
+                    borderStyle: 'solid',
+                    color: theme.text.primary,
+                  }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.backgroundColor = theme.background.cardHover;
+                    e.currentTarget.style.color = theme.gradient.to;
+                    e.currentTarget.style.transform = 'scale(1.05)';
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.backgroundColor = theme.background.card;
+                    e.currentTarget.style.color = theme.text.primary;
+                    e.currentTarget.style.transform = 'scale(1)';
+                  }}
+                >
+                  了解更多关于我们
+                </a>
+              </div>
             </div>
           </div>
         </section>

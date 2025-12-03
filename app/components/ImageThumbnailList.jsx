@@ -103,7 +103,7 @@ function ImageThumbnailList({
               >
                 <img
                   src={img.url || "/placeholder.svg"}
-                  alt={img.name}
+                  alt={img.name || `拼图图片 ${index + 1}`}
                   className="w-full h-full object-cover pointer-events-none select-none"
                   draggable={false}
                 />

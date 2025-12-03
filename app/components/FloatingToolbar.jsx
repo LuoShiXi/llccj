@@ -285,7 +285,7 @@ function FloatingToolbar({
                   {backgroundImage ? (
                     <div className="space-y-2">
                       <div className="relative">
-                        <img src={backgroundImage} alt="背景" className="w-full h-24 object-cover rounded-lg border border-amber-300 dark:border-amber-500/50" />
+                        <img src={backgroundImage} alt="拼图背景图片预览" className="w-full h-24 object-cover rounded-lg border border-amber-300 dark:border-amber-500/50" />
                         <button
                           onClick={() => {
                             onBackgroundImageChange(null)
