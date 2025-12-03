@@ -12,7 +12,9 @@ const KEYWORDS = "在线拼图,图片拼接,合并长图,长图生成器,图片�
 const IMAGE_URL = `${SITE_URL}/img/LOGO.png`;
 
 export const metadata: Metadata = {
-  title: TITLE,
+  title: {
+    absolute: TITLE,
+  },
   description: DESCRIPTION,
   keywords: KEYWORDS,
   authors: [{ name: "IMeL" }],

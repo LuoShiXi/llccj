@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
+    "dev": "next dev --webpack",
     "build": "next build",
     "build:standalone": "npm run build && node scripts/prepare-standalone.js",
     "start": "next start",
@@ -14,7 +14,7 @@
     "@types/fabric": "^5.3.10",
     "fabric": "^6.7.1",
     "lucide-react": "^0.542.0",
-    "next": "^15.1.0",
+    "next": "^16.0.6",
     "ogl": "^1.0.11",
     "react": "^19.1.0",
     "react-dom": "^19.1.0"

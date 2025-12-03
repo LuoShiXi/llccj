@@ -13,12 +13,12 @@ const nextConfig = {
     remotePatterns: [],
   },
   
-  // 实验性功能
-  experimental: {
-    // 如果需要使用 App Router 的新特性
-  },
+  // Turbopack 配置（Next.js 16 默认使用 Turbopack）
+  // 由于项目需要特定的 webpack 配置（canvas fallback、WSL2 watchOptions），
+  // 添加空配置以静默错误，实际构建时使用 --webpack 标志
+  turbopack: {},
   
-  // Webpack 配置
+  // Webpack 配置（用于 canvas 库和 WSL2 环境）
   webpack: (config, { isServer }) => {
     // 处理 canvas 相关库（fabric.js 等）
     if (!isServer) {
