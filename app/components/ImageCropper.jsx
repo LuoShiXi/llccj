@@ -12,6 +12,7 @@ export default function ImageCropper({ imageSrc, isOpen, onClose, onCropComplete
   const [crop, setCrop] = useState({ x: 50, y: 50, width: 200, height: 200 })
   const [dragging, setDragging] = useState(null)
   const [canvasSize, setCanvasSize] = useState({ width: 0, height: 0 })
+  const [baseDisplaySize, setBaseDisplaySize] = useState({ width: 0, height: 0 }) // 保存初始显示尺寸
   const [scale, setScale] = useState(1)
   const [imagePos, setImagePos] = useState({ x: 0, y: 0 })
   const [isDraggingImage, setIsDraggingImage] = useState(false)
@@ -19,6 +20,10 @@ export default function ImageCropper({ imageSrc, isOpen, onClose, onCropComplete
   
   // 使用 ref 存储最新的处理函数，避免依赖项问题
   const handlersRef = useRef(null)
+  // 保存上一次的画布尺寸，用于缩放时计算比例
+  const prevCanvasSizeRef = useRef({ width: 0, height: 0 })
+  // 标记是否正在重置，避免 useEffect 错误调整裁剪框
+  const isResettingRef = useRef(false)
 
   // 加载图片
   useEffect(() => {
@@ -51,9 +56,11 @@ export default function ImageCropper({ imageSrc, isOpen, onClose, onCropComplete
         displayHeight = Math.floor(displayHeight * displayScale)
       }
       
+      setBaseDisplaySize({ width: displayWidth, height: displayHeight })
       setCanvasSize({ width: displayWidth, height: displayHeight })
+      prevCanvasSizeRef.current = { width: displayWidth, height: displayHeight }
       setImagePos({ x: 0, y: 0 })
-      setScale(displayScale) // 保存显示缩放比例
+      setScale(1) // 初始缩放为1，基于displayScale计算的实际显示尺寸
       
       // 设置初始裁剪区域（居中，60%大小）
       const cropSize = Math.min(displayWidth, displayHeight) * 0.6
@@ -67,9 +74,53 @@ export default function ImageCropper({ imageSrc, isOpen, onClose, onCropComplete
     img.src = imageSrc
   }, [isOpen, imageSrc])
 
+  // 根据scale更新画布尺寸和裁剪框
+  useEffect(() => {
+    if (!image || baseDisplaySize.width === 0 || baseDisplaySize.height === 0) return
+    
+    // 根据scale计算实际的显示尺寸
+    const scaledWidth = Math.floor(baseDisplaySize.width * scale)
+    const scaledHeight = Math.floor(baseDisplaySize.height * scale)
+    
+    // 如果正在重置，只更新画布尺寸，不调整裁剪框
+    if (isResettingRef.current) {
+      isResettingRef.current = false
+      setCanvasSize({ width: scaledWidth, height: scaledHeight })
+      prevCanvasSizeRef.current = { width: scaledWidth, height: scaledHeight }
+      return
+    }
+    
+    // 如果之前有裁剪框，需要按比例调整裁剪框的位置和大小
+    const prevCanvasSize = prevCanvasSizeRef.current
+    if (prevCanvasSize.width > 0 && prevCanvasSize.height > 0) {
+      setCrop((prevCrop) => {
+        // 如果裁剪框还没有初始化（初始值），不调整
+        if (prevCrop.width === 200 && prevCrop.height === 200 && prevCrop.x === 50 && prevCrop.y === 50) {
+          return prevCrop
+        }
+        
+        // 计算缩放比例
+        const scaleX = scaledWidth / prevCanvasSize.width
+        const scaleY = scaledHeight / prevCanvasSize.height
+        
+        // 按比例调整裁剪框
+        return {
+          x: prevCrop.x * scaleX,
+          y: prevCrop.y * scaleY,
+          width: prevCrop.width * scaleX,
+          height: prevCrop.height * scaleY,
+        }
+      })
+    }
+    
+    // 更新画布尺寸和ref
+    setCanvasSize({ width: scaledWidth, height: scaledHeight })
+    prevCanvasSizeRef.current = { width: scaledWidth, height: scaledHeight }
+  }, [scale, baseDisplaySize, image])
+
   // 绘制画布
   useEffect(() => {
-    if (!canvasRef.current || !image) return
+    if (!canvasRef.current || !image || canvasSize.width === 0 || canvasSize.height === 0) return
 
     const canvas = canvasRef.current
     const ctx = canvas.getContext("2d")
@@ -82,7 +133,7 @@ export default function ImageCropper({ imageSrc, isOpen, onClose, onCropComplete
     ctx.clearRect(0, 0, canvas.width, canvas.height)
     
     // 绘制图片（带缩放和位移）
-    // scale 现在是显示缩放比例，canvasSize 已经是缩放后的尺寸
+    // 根据scale计算实际的显示尺寸
     const scaledWidth = canvasSize.width
     const scaledHeight = canvasSize.height
     const x = imagePos.x
@@ -385,7 +436,7 @@ export default function ImageCropper({ imageSrc, isOpen, onClose, onCropComplete
     const ctx = canvas.getContext("2d")
     
     // 计算原始图片上的裁剪区域
-    // scale 是显示缩放比例，canvasSize 是显示尺寸
+    // canvasSize 是当前缩放后的显示尺寸
     // 需要转换回原始图片的像素坐标
     const displayToOriginalScale = image.width / canvasSize.width
     
@@ -441,13 +492,21 @@ export default function ImageCropper({ imageSrc, isOpen, onClose, onCropComplete
 
   // 重置
   const handleReset = () => {
-    setScale(1)
-    setImagePos({ x: 0, y: 0 })
-    if (canvasSize.width && canvasSize.height) {
-      const cropSize = Math.min(canvasSize.width, canvasSize.height) * 0.6
+    if (baseDisplaySize.width && baseDisplaySize.height) {
+      // 标记正在重置，避免 useEffect 错误调整裁剪框
+      isResettingRef.current = true
+      
+      // 更新 prevCanvasSizeRef，这样 useEffect 触发时不会调整裁剪框
+      prevCanvasSizeRef.current = { width: baseDisplaySize.width, height: baseDisplaySize.height }
+      
+      // 更新所有状态（scale 改变会触发 useEffect 更新画布尺寸）
+      setScale(1)
+      setImagePos({ x: 0, y: 0 })
+      
+      const cropSize = Math.min(baseDisplaySize.width, baseDisplaySize.height) * 0.6
       setCrop({
-        x: (canvasSize.width - cropSize) / 2,
-        y: (canvasSize.height - cropSize) / 2,
+        x: (baseDisplaySize.width - cropSize) / 2,
+        y: (baseDisplaySize.height - cropSize) / 2,
         width: cropSize,
         height: cropSize,
       })
@@ -462,62 +521,30 @@ export default function ImageCropper({ imageSrc, isOpen, onClose, onCropComplete
       onClick={(e) => e.target === e.currentTarget && handleClose()}
       style={{ touchAction: "none" }} // 防止移动端背景滚动
     >
-      <div className="relative w-[95vw] h-[95vh] max-w-7xl max-h-[90vh] bg-white dark:bg-[#111111] rounded-lg shadow-2xl flex flex-col overflow-hidden md:rounded-lg">
+      <div className="relative w-[95vw] h-[95vh] max-w-7xl max-h-[90vh] bg-white dark:bg-[#1a1a1a] rounded-lg shadow-2xl flex flex-col overflow-hidden md:rounded-lg border border-gray-200 dark:border-gray-700">
         {/* 头部工具栏 */}
-        <div className="flex items-center justify-between px-3 md:px-6 py-3 md:py-4 border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-[#0a0a0a]">
-          <h2 className="text-lg md:text-xl font-semibold text-gray-800 dark:text-gray-200">裁剪图片</h2>
+        <div className="flex items-center justify-between px-4 py-2.5 border-b border-gray-200 dark:border-gray-700 bg-white dark:bg-[#1a1a1a]">
+          <h2 className="text-lg font-semibold text-gray-800 dark:text-gray-100">裁剪图片</h2>
           
-          <div className="flex items-center gap-1 md:gap-2">
-            <button
-              onClick={() => handleZoom(0.1)}
-              className="px-2 md:px-3 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-[#1f1f1f] border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-50 dark:hover:bg-[#2a2a2a] active:bg-gray-100 dark:active:bg-[#333333]"
-              title="放大"
-            >
-              <svg className="w-4 h-4 md:w-5 md:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v6m3-3H7" />
-              </svg>
-            </button>
-            
-            <button
-              onClick={() => handleZoom(-0.1)}
-              className="px-2 md:px-3 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-[#1f1f1f] border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-50 dark:hover:bg-[#2a2a2a] active:bg-gray-100 dark:active:bg-[#333333]"
-              title="缩小"
-            >
-              <svg className="w-4 h-4 md:w-5 md:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM13 10H7" />
-              </svg>
-            </button>
-            
-            <div className="w-px h-6 bg-gray-300 dark:bg-[#2a2a2a] mx-1"></div>
-            
-            <button
-              onClick={handleReset}
-              className="px-2 md:px-3 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-[#1f1f1f] border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-50 dark:hover:bg-[#2a2a2a] active:bg-gray-100 dark:active:bg-[#333333]"
-              title="重置"
-            >
-              <svg className="w-4 h-4 md:w-5 md:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-              </svg>
-            </button>
-          </div>
-
           <button
             onClick={handleClose}
-            className="p-2 text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300 hover:bg-gray-200 dark:hover:bg-[#2a2a2a] active:bg-gray-300 dark:active:bg-[#2a2a2a] rounded-full"
+            className="p-2 text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-[#2a2a2a] active:bg-gray-200 dark:active:bg-[#333333] rounded-md transition-colors"
+            title="关闭"
+            aria-label="关闭裁剪器"
           >
-            <svg className="w-5 h-5 md:w-6 md:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
             </svg>
           </button>
         </div>
 
         {/* 裁剪区域 */}
-        <div className="flex-1 overflow-hidden p-4 bg-gray-100 dark:bg-[#0a0a0a] flex items-center justify-center">
+        <div className="flex-1 overflow-hidden p-3 md:p-4 bg-gray-50 dark:bg-[#1a1a1a] flex items-center justify-center relative">
           <canvas
             ref={canvasRef}
             width={canvasSize.width}
             height={canvasSize.height}
-            className="cursor-move border border-gray-300 dark:border-gray-600 touch-none"
+            className="cursor-move border border-gray-300 dark:border-gray-600 touch-none shadow-lg"
             style={{
               imageRendering: "high-quality",
               WebkitFontSmoothing: "antialiased",
@@ -527,29 +554,69 @@ export default function ImageCropper({ imageSrc, isOpen, onClose, onCropComplete
             onMouseMove={handleMouseMove}
             onMouseUp={handleMouseUp}
             onMouseLeave={handleMouseUp}
+            aria-label="图片裁剪画布"
           />
+          
+          {/* 浮动操作按钮组 - 紧邻图片右侧 */}
+          <div className="absolute right-2 md:right-4 top-1/2 -translate-y-1/2 flex flex-col gap-3 z-10">
+            <button
+              onClick={() => handleZoom(0.1)}
+              className="px-5 py-4 text-base font-medium text-gray-700 dark:text-gray-200 bg-white dark:bg-[#2a2a2a] hover:bg-gray-100 dark:hover:bg-[#333333] active:bg-gray-200 dark:active:bg-[#3a3a3a] rounded-lg shadow-md border border-gray-200 dark:border-gray-600 transition-all hover:shadow-lg min-w-[56px] min-h-[56px] flex items-center justify-center"
+              title="放大"
+              aria-label="放大图片"
+            >
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v6m3-3H7" />
+              </svg>
+            </button>
+            
+            <button
+              onClick={() => handleZoom(-0.1)}
+              className="px-5 py-4 text-base font-medium text-gray-700 dark:text-gray-200 bg-white dark:bg-[#2a2a2a] hover:bg-gray-100 dark:hover:bg-[#333333] active:bg-gray-200 dark:active:bg-[#3a3a3a] rounded-lg shadow-md border border-gray-200 dark:border-gray-600 transition-all hover:shadow-lg min-w-[56px] min-h-[56px] flex items-center justify-center"
+              title="缩小"
+              aria-label="缩小图片"
+            >
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM13 10H7" />
+              </svg>
+            </button>
+            
+            <button
+              onClick={handleReset}
+              className="px-5 py-4 text-base font-medium text-gray-700 dark:text-gray-200 bg-white dark:bg-[#2a2a2a] hover:bg-gray-100 dark:hover:bg-[#333333] active:bg-gray-200 dark:active:bg-[#3a3a3a] rounded-lg shadow-md border border-gray-200 dark:border-gray-600 transition-all hover:shadow-lg min-w-[56px] min-h-[56px] flex items-center justify-center"
+              title="重置"
+              aria-label="重置裁剪区域"
+            >
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+            </button>
+          </div>
         </div>
 
         {/* 底部操作栏 */}
-        <div className="flex items-center justify-end gap-3 px-3 md:px-6 py-3 md:py-4 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-[#0a0a0a]">
+        <div className="flex items-center justify-end gap-3 px-4 py-3 border-t border-gray-200 dark:border-gray-700 bg-white dark:bg-[#1a1a1a]">
           <button
             onClick={handleClose}
-            className="px-4 md:px-6 py-2.5 md:py-2.5 text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-[#1f1f1f] border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-50 dark:hover:bg-[#2a2a2a] active:bg-gray-100 dark:active:bg-[#333333] min-h-[44px] md:min-h-0"
+            className="px-5 py-2 text-sm font-medium text-gray-700 dark:text-gray-200 bg-gray-100 dark:bg-[#2a2a2a] hover:bg-gray-200 dark:hover:bg-[#333333] active:bg-gray-300 dark:active:bg-[#3a3a3a] rounded-md transition-colors min-h-[40px]"
+            aria-label="取消裁剪"
           >
             取消
           </button>
           <button
             onClick={handleCrop}
-            className="px-4 md:px-6 py-2.5 md:py-2.5 text-sm font-medium text-white bg-blue-600 dark:bg-blue-500 rounded-md hover:bg-blue-700 dark:hover:bg-blue-600 active:bg-blue-800 dark:active:bg-blue-700 min-h-[44px] md:min-h-0"
+            className="px-5 py-2 text-sm font-medium text-white bg-blue-600 dark:bg-blue-500 rounded-md hover:bg-blue-700 dark:hover:bg-blue-600 active:bg-blue-800 dark:active:bg-blue-700 transition-colors min-h-[40px]"
+            aria-label="确认裁剪"
           >
             确认裁剪
           </button>
         </div>
       </div>
 
-      {/* 使用提示 */}
-      <div className="absolute bottom-4 md:bottom-8 left-1/2 transform -translate-x-1/2 bg-black/75 text-white px-3 md:px-6 py-2 md:py-3 rounded-lg text-xs md:text-sm backdrop-blur-sm max-w-[90vw] text-center">
-        💡 提示：拖动8个控制点调整裁剪区域 | 拖动裁剪框移动位置 | 拖动空白处移动图片
+      {/* 使用提示 - 改进配色 */}
+      <div className="absolute bottom-4 md:bottom-8 left-1/2 transform -translate-x-1/2 bg-gradient-to-r from-blue-500/90 to-purple-500/90 dark:from-blue-600/90 dark:to-purple-600/90 text-white px-4 md:px-6 py-2.5 md:py-3 rounded-xl text-xs md:text-sm backdrop-blur-md max-w-[90vw] text-center shadow-lg border border-white/20">
+        <span className="inline-block mr-1.5">💡</span>
+        <span className="font-medium">拖动8个控制点调整裁剪区域 | 拖动裁剪框移动位置 | 拖动空白处移动图片</span>
       </div>
     </div>
   )

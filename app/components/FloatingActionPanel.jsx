@@ -54,7 +54,7 @@ export default function FloatingActionPanel({
                 ? 'bg-gray-50/80 dark:bg-gray-800/50'
                 : 'bg-blue-50/80 dark:bg-blue-900/50 hover:bg-blue-100/80 dark:hover:bg-blue-800/50 active:scale-90'
             }`}>
-              <Plus size={20} strokeWidth={2} />
+              <Plus size={20} strokeWidth={2} aria-hidden="true" />
             </div>
           </label>
         )}
@@ -72,7 +72,7 @@ export default function FloatingActionPanel({
             aria-label="删除选中的图片"
           >
             <div className="w-12 h-12 rounded-full bg-red-50/80 dark:bg-red-900/50 flex items-center justify-center transition-all duration-200 hover:bg-red-100/80 dark:hover:bg-red-800/50 active:scale-90 backdrop-blur-sm">
-              <Trash2 size={20} strokeWidth={2} />
+              <Trash2 size={20} strokeWidth={2} aria-hidden="true" />
             </div>
           </button>
         )}

@@ -72,7 +72,7 @@ export default function Footer() {
               e.currentTarget.style.color = themeMode === 'dark' ? 'rgba(253, 230, 138, 0.80)' : 'rgba(194, 65, 12, 0.75)'
             }}
           >
-            开始拼图
+            开始编辑
           </a>
           <a
             href="/about"
@@ -110,6 +110,14 @@ export default function Footer() {
             {' '}
             <a target="_blank" rel="noopener noreferrer" href="https://beian.miit.gov.cn/">粤ICP备2025381904号-1</a>
           </span>
+          <div
+            className="text-xs text-center max-w-2xl px-4 mt-2"
+            style={{ color: themeMode === 'dark' ? 'rgba(253, 230, 138, 0.60)' : 'rgba(194, 65, 12, 0.60)' }}
+          >
+            <p>
+              免责声明：本网站提供的照片滤镜功能使用通用的图像处理算法实现，所有滤镜算法均为独立开发，不涉及任何第三方知识产权。滤镜名称均为通用描述性名称，与任何第三方品牌、商标或服务无关。
+            </p>
+          </div>
         </div>
       </div>
     </footer>

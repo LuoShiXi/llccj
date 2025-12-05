@@ -76,7 +76,7 @@ export default function ImageLibrary({
               images.length >= maxImages
                 ? 'text-gray-400 dark:text-gray-500'
                 : 'text-blue-500 dark:text-blue-400'
-            }`} />
+            }`} aria-hidden="true" />
             <p className={`text-xs lg:text-sm font-medium ${
               images.length >= maxImages
                 ? 'text-gray-400 dark:text-gray-500'
@@ -174,8 +174,9 @@ export default function ImageLibrary({
                       className="w-6 h-6 bg-red-500 hover:bg-red-600 rounded-full flex items-center justify-center text-white shadow-lg transition-all"
                       onClick={(e) => onDeleteImage(img.id, e)}
                       title="删除图片"
+                      aria-label="删除图片"
                     >
-                      <Trash2 size={12} />
+                      <Trash2 size={12} aria-hidden="true" />
                     </button>
                   </div>
                   {selectedImageIds.includes(img.id) && (
@@ -188,7 +189,7 @@ export default function ImageLibrary({
         ) : (
           <div className="flex-1 flex items-center justify-center">
             <div className="text-center py-4 px-2">
-              <ImageIcon size={32} className="text-gray-300 dark:text-gray-600 mx-auto mb-2" />
+              <ImageIcon size={32} className="text-gray-300 dark:text-gray-600 mx-auto mb-2" aria-label="空状态图标" aria-hidden="true" />
               <p className="text-xs text-gray-500 dark:text-gray-400 font-medium">还没有上传图片</p>
             </div>
           </div>

@@ -6,8 +6,13 @@ function ImageThumbnailList({
   selectedImageIds,
   onImageSelect,
   onImageReorder,
+  isCollapsed: externalIsCollapsed,
+  onCollapseChange,
 }) {
-  const [isCollapsed, setIsCollapsed] = useState(false);
+  // 如果外部传入了收起状态，使用外部的；否则使用内部状态
+  const [internalIsCollapsed, setInternalIsCollapsed] = useState(true); // 默认收起
+  const isCollapsed = externalIsCollapsed !== undefined ? externalIsCollapsed : internalIsCollapsed
+  const setIsCollapsed = onCollapseChange || setInternalIsCollapsed
   const dragIndex = useRef(null);
   const dragOverIndex = useRef(null);
 
@@ -45,7 +50,7 @@ function ImageThumbnailList({
     return (
       <div className="flex items-center justify-center py-6">
         <div className="text-center">
-          <ImageIcon size={24} className="text-gray-300 dark:text-gray-600 mx-auto mb-1" />
+          <ImageIcon size={24} className="text-gray-300 dark:text-gray-600 mx-auto mb-1" aria-label="空状态图标" aria-hidden="true" />
           <p className="text-xs text-gray-500 dark:text-gray-400 font-medium">还没有上传图片</p>
         </div>
       </div>
@@ -53,7 +58,7 @@ function ImageThumbnailList({
   }
 
   return (
-    <div className="flex items-center gap-2">
+    <div className={`${isCollapsed ? 'inline-flex' : 'flex'} items-center gap-2`}>
       {/* 折叠/展开按钮 - 放在左侧 */}
       <button
         onClick={() => setIsCollapsed(!isCollapsed)}
@@ -62,11 +67,23 @@ function ImageThumbnailList({
         aria-label={isCollapsed ? "展开图库" : "收起图库"}
       >
         {isCollapsed ? (
-          <ChevronRight size={18} className="text-gray-600 dark:text-gray-300" />
+          <ChevronRight size={18} className="text-gray-600 dark:text-gray-300" aria-hidden="true" />
         ) : (
-          <ChevronLeft size={18} className="text-gray-600 dark:text-gray-300" />
+          <ChevronLeft size={18} className="text-gray-600 dark:text-gray-300" aria-hidden="true" />
         )}
       </button>
+      
+      {/* 收起状态时显示"已上传图片"文字 - 可点击展开 */}
+      {isCollapsed && (
+        <button
+          onClick={() => setIsCollapsed(false)}
+          className="flex items-center px-3 py-2 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 whitespace-nowrap cursor-pointer transition-colors rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800"
+          title="点击展开图库"
+          aria-label="点击展开图库，查看已上传的图片"
+        >
+          已上传图片 ({images.length})
+        </button>
+      )}
       
       {/* 图片列表 */}
       {!isCollapsed && (
@@ -103,7 +120,7 @@ function ImageThumbnailList({
               >
                 <img
                   src={img.url || "/placeholder.svg"}
-                  alt={img.name || `拼图图片 ${index + 1}`}
+                  alt={img.name || `图片 ${index + 1}`}
                   className="w-full h-full object-cover pointer-events-none select-none"
                   draggable={false}
                 />

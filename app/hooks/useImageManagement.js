@@ -413,9 +413,11 @@ export function useImageManagement({
             newScaleX = newDisplayWidth / originalWidth
             newScaleY = newDisplayHeight / originalHeight
           } else {
-            // 没有裁剪信息，使用原来的逻辑（保持旧的显示尺寸）
-            newScaleX = oldDisplayWidth / originalWidth
-            newScaleY = oldDisplayHeight / originalHeight
+            // ⭐ 关键修复：没有裁剪信息时（如应用滤镜），保持原有的缩放比例
+            // 这样可以确保切换滤镜时图片大小和位置不变
+            // 如果新图片的尺寸与旧图片不同，通过保持缩放比例来保持显示尺寸一致
+            newScaleX = targetObj.scaleX || 1
+            newScaleY = targetObj.scaleY || 1
           }
         } else {
           newScaleX = (targetObj.scaleX || 1)

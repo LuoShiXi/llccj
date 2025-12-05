@@ -1,6 +1,6 @@
 /**
  * 图片滤镜工具函数
- * 参考 Instagram 风格的经典滤镜效果
+ * 提供多种经典照片滤镜效果，通过 RGB 色彩调整实现不同的视觉风格
  */
 
 // 滤镜结果缓存（key: `${imageUrl}_${filterName}`, value: dataUrl）
@@ -55,56 +55,56 @@ function cleanCache() {
 export const filters = {
   Original: () => {}, // 原始图片，不做处理
 
-  _1977: (r, g, b) => {
+  VintageWarm: (r, g, b) => {
     return [r * 1.2 + 30, g * 1.1 + 20, b * 1.05 + 40];
   },
 
-  Aden: (r, g, b) => {
+  SoftBlue: (r, g, b) => {
     return [r * 1.1 + 15, g * 1.05 + 20, b * 1.15 + 30];
   },
 
-  Clarendon: (r, g, b) => {
+  HighContrast: (r, g, b) => {
     return [r * 1.4 - 30, g * 1.3 - 20, b * 1.5 - 10];
   },
 
-  Gingham: (r, g, b) => {
+  FreshGreen: (r, g, b) => {
     return [r * 1.1, g * 1.05 + 10, b * 1.15 + 20];
   },
 
-  Inkwell: (r, g, b) => {
+  BlackWhite: (r, g, b) => {
     let gray = r * 0.299 + g * 0.587 + b * 0.114;
     return [gray, gray, gray];
   },
 
-  LoFi: (r, g, b) => {
+  RetroVintage: (r, g, b) => {
     r = clamp(r * 1.6);
     g = clamp(g * 1.5);
     b = clamp(b * 1.4);
     return [r - 20, g - 15, b - 10];
   },
 
-  Moon: (r, g, b) => {
+  SoftGray: (r, g, b) => {
     let gray = r * 0.299 + g * 0.587 + b * 0.114;
     return [gray * 1.2, gray * 1.2, gray * 1.3];
   },
 
-  Nashville: (r, g, b) => {
+  WarmVintage: (r, g, b) => {
     return [r * 1.3 + 30, g * 1.1 + 10, b * 0.9 - 10];
   },
 
-  Valencia: (r, g, b) => {
+  WarmEnhanced: (r, g, b) => {
     return [r * 1.1 + 30, g * 1.08 + 25, b * 1.05 + 15];
   },
 
-  Walden: (r, g, b) => {
+  CoolTeal: (r, g, b) => {
     return [r * 1.1 + 20, g * 1.15 + 30, b * 1.3 + 10];
   },
 
-  XPro2: (r, g, b) => {
+  StrongContrast: (r, g, b) => {
     return [r * 1.4 - 20, g * 1.2 - 10, b * 1.5 + 20];
   },
 
-  Reyes: (r, g, b) => {
+  SoftWarm: (r, g, b) => {
     return [r * 0.9 + 50, g * 0.95 + 40, b * 1.05 + 30];
   },
 };
@@ -113,19 +113,19 @@ export const filters = {
  * 滤镜中文名称映射
  */
 export const filterNamesCN = {
-  Original: '原始',
-  _1977: '1977',
-  Aden: '亚丁',
-  Clarendon: '克拉伦登',
-  Gingham: '格子布',
-  Inkwell: '墨水瓶',
-  LoFi: '低保真',
-  Moon: '月光',
-  Nashville: '纳什维尔',
-  Valencia: '瓦伦西亚',
-  Walden: '瓦尔登',
-  XPro2: 'X-Pro2',
-  Reyes: '雷耶斯',
+  Original: '原图',
+  VintageWarm: '复古暖色',
+  SoftBlue: '柔和蓝调',
+  HighContrast: '高对比',
+  FreshGreen: '清新绿调',
+  BlackWhite: '黑白',
+  RetroVintage: '复古低保真',
+  SoftGray: '柔和灰调',
+  WarmVintage: '暖调复古',
+  WarmEnhanced: '暖色增强',
+  CoolTeal: '冷调青绿',
+  StrongContrast: '强对比',
+  SoftWarm: '柔和暖色',
 };
 
 /**

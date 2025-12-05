@@ -27,16 +27,18 @@ export default function PanelToggleButtons({
         onClick={onLeftPanelToggle}
         className="px-4 py-2.5 bg-white border-2 border-sky-300 text-sky-700 rounded-full shadow-xl hover:bg-sky-50 transition-all flex items-center gap-2 font-medium text-sm backdrop-blur-sm"
         title="打开图片库"
+        aria-label="打开图片库"
       >
-        <ImageIcon size={18} />
+        <ImageIcon size={18} aria-hidden="true" />
         <span>图片库</span>
       </button>
       <button
         onClick={onRightPanelToggle}
         className="px-4 py-2.5 bg-white border-2 border-emerald-300 text-emerald-700 rounded-full shadow-xl hover:bg-emerald-50 transition-all flex items-center gap-2 font-medium text-sm backdrop-blur-sm"
         title="打开设置"
+        aria-label="打开设置"
       >
-        <Settings size={18} />
+        <Settings size={18} aria-hidden="true" />
         <span>设置</span>
       </button>
     </div>

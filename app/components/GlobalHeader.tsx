@@ -12,17 +12,17 @@ export default function GlobalHeader() {
         <a href="/">
           <img
             src={logo}
-            alt="在线拼图工具 Logo"
+            alt="在线图片编辑工具 Logo"
             className="cursor-pointer w-8 h-8 sm:w-10 sm:h-10 flex-shrink-0"
           />
         </a>
         <div className="hidden sm:flex items-center gap-3 border-l border-orange-200 dark:border-orange-500/40 pl-6 min-w-0">
-          <div className="w-9 h-9 bg-gradient-to-br from-orange-500 to-amber-600 rounded-lg flex items-center justify-center shadow-sm flex-shrink-0">
-            <ImageIcon size={20} className="text-white" />
+          <div className="w-9 h-9 bg-gradient-to-br from-orange-500 to-amber-600 rounded-lg flex items-center justify-center shadow-sm flex-shrink-0" aria-label="在线图片编辑工具图标">
+            <ImageIcon size={20} className="text-white" aria-hidden="true" />
           </div>
           <div className="min-w-0">
-            <h1 className="text-base font-bold text-orange-900 dark:text-orange-100 truncate">在线拼图工具</h1>
-            <p className="text-xs text-orange-700 dark:text-orange-300 truncate">上传图片，自由拼接，导出高清作品</p>
+            <h1 className="text-base font-bold text-orange-900 dark:text-orange-100 truncate">在线图片编辑工具</h1>
+            <p className="text-xs text-orange-700 dark:text-orange-300 truncate">裁剪滤镜拼接，导出高清作品</p>
           </div>
         </div>
       </div>
@@ -30,6 +30,7 @@ export default function GlobalHeader() {
         <a
           href="/img_collage"
           className="text-xs sm:text-sm text-orange-800 dark:text-orange-200 hover:text-orange-600 dark:hover:text-orange-400 transition-colors whitespace-nowrap"
+          aria-label="了解更多关于图片编辑工具"
         >
           了解更多
         </a>

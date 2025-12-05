@@ -240,6 +240,7 @@ export default function ThemeToggle() {
                 color: '#f59e0b',
                 fill: 'rgba(245, 158, 11, 0.25)',
               }}
+              aria-hidden="true"
             />
           ) : (
             <LightbulbOff
@@ -248,6 +249,7 @@ export default function ThemeToggle() {
               style={{ 
                 color: '#94a3b8',
               }}
+              aria-hidden="true"
             />
           )}
         </div>

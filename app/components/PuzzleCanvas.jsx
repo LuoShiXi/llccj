@@ -168,6 +168,7 @@ function PuzzleCanvas({
   onAspectRatioChange: _onAspectRatioChange,
   aspectRatioOptions: _aspectRatioOptions = [],
   unrestrictedRatio = false,
+  disableImageSelection = false, // 是否禁用图片选择（当图库展开时）
 }, ref) {
   // canvas DOM 元素的引用
   const canvasRef = useRef(null)
@@ -464,7 +465,7 @@ function PuzzleCanvas({
     fabricCanvasRef,
     getCanvasSize,
     backgroundColor,
-    previewMode,
+    previewMode: previewMode || disableImageSelection, // 当禁用图片选择时，使用预览模式
     calculateScale,
     setScale,
     setSelectedImageId,
@@ -476,6 +477,7 @@ function PuzzleCanvas({
     applySpacingConstraint,
     borderWidth, // 传递边框大小，当 > 0 时限制图片不能超出画布边界减去边框宽度
     unrestrictedRatio, // 传递是否不限制比例
+    disableImageSelection, // 传递是否禁用图片选择
   })
 
   // 使用背景图片管理 Hook（在 canvas 初始化后执行）
@@ -890,8 +892,8 @@ function PuzzleCanvas({
           width: '100%',
           maxWidth: '100%',
           height: '100%',
-          // 不限制比例时，去掉 padding，让画布占满整个容器
-          padding: unrestrictedRatio ? '0' : '6px',
+          // 不限制比例时，增加 padding 以容纳控制点（控制点通常在对象边界外约 20px）
+          padding: unrestrictedRatio ? '0' : '26px',
           margin: '0',
           // 不限制比例时的样式
           ...(unrestrictedRatio ? {
@@ -965,6 +967,7 @@ function PuzzleCanvas({
               pointerEvents: "auto",
               touchAction: "none",
             }}
+            aria-label="图片编辑画布"
           />
           {/* 画布尺寸显示 - 只在限制比例时显示 */}
           {!unrestrictedRatio && (

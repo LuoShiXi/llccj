@@ -125,7 +125,7 @@ function FloatingToolbar({
               }`}
               aria-label="设置画布比例"
             >
-              <Maximize2 size={22} strokeWidth={2.5} className={expandedCategory === 'ratio' ? 'text-white' : 'text-indigo-400 dark:text-indigo-300'} />
+              <Maximize2 size={22} strokeWidth={2.5} className={expandedCategory === 'ratio' ? 'text-white' : 'text-indigo-400 dark:text-indigo-300'} aria-hidden="true" />
             </button>
             <span className={`text-[10px] -mt-1 text-indigo-400 dark:text-indigo-300`}>比例</span>
             
@@ -225,7 +225,7 @@ function FloatingToolbar({
             }`}
             aria-label="设置背景颜色和图片"
           >
-            <Palette size={22} strokeWidth={2.5} className={expandedCategory === 'background' ? 'text-white' : 'text-amber-500 dark:text-amber-400'} />
+            <Palette size={22} strokeWidth={2.5} className={expandedCategory === 'background' ? 'text-white' : 'text-amber-500 dark:text-amber-400'} aria-hidden="true" />
           </button>
           <span className={`text-[10px] -mt-1 text-amber-500 dark:text-amber-400`}>背景</span>
           
@@ -296,7 +296,7 @@ function FloatingToolbar({
                           className="absolute top-2 right-2 w-6 h-6 bg-red-500 hover:bg-red-600 rounded-full flex items-center justify-center text-white shadow-lg cursor-pointer"
                           aria-label="删除背景图片"
                         >
-                          <X size={14} />
+                          <X size={14} aria-hidden="true" />
                         </button>
                       </div>
                       <div className="space-y-1.5">
@@ -354,7 +354,7 @@ function FloatingToolbar({
                         className="w-full py-2 px-3 bg-amber-50 dark:bg-amber-900/30 hover:bg-amber-100 dark:hover:bg-amber-900/50 text-orange-800 dark:text-orange-200 rounded-lg transition-colors flex items-center justify-center gap-2 text-xs font-medium cursor-pointer"
                         aria-label="上传背景图片"
                       >
-                        <ImageIcon size={16} />
+                        <ImageIcon size={16} aria-hidden="true" />
                         上传背景图片
                       </button>
                     </div>
@@ -503,7 +503,7 @@ function FloatingToolbar({
             }`}
             aria-label="设置图片间距"
           >
-            <MoveHorizontal size={22} strokeWidth={2.5} className={expandedCategory === 'spacing' ? 'text-white' : 'text-rose-500 dark:text-rose-400'} />
+            <MoveHorizontal size={22} strokeWidth={2.5} className={expandedCategory === 'spacing' ? 'text-white' : 'text-rose-500 dark:text-rose-400'} aria-hidden="true" />
           </button>
           <span className={`text-[10px] -mt-1 text-rose-500 dark:text-rose-400`}>间距</span>
           
@@ -559,7 +559,7 @@ function FloatingToolbar({
                 : 'text-emerald-600 dark:text-emerald-400'
             }`}
           >
-            <Magnet size={22} strokeWidth={2.5} className={expandedCategory === 'snap' ? 'text-white' : 'text-emerald-500 dark:text-emerald-400'} />
+            <Magnet size={22} strokeWidth={2.5} className={expandedCategory === 'snap' ? 'text-white' : 'text-emerald-500 dark:text-emerald-400'} aria-hidden="true" />
           </button>
           <span className={`text-[10px] -mt-1 text-emerald-500 dark:text-emerald-400`}>吸附</span>
           
@@ -618,7 +618,7 @@ function FloatingToolbar({
             }`}
             aria-label="设置自动排列"
           >
-            <Grid3x3 size={22} strokeWidth={2.5} className={expandedCategory === 'arrange' ? 'text-white' : 'text-rose-500 dark:text-rose-400'} />
+            <Grid3x3 size={22} strokeWidth={2.5} className={expandedCategory === 'arrange' ? 'text-white' : 'text-rose-500 dark:text-rose-400'} aria-hidden="true" />
           </button>
           <span className={`text-[10px] -mt-1 text-rose-500 dark:text-rose-400`}>排列</span>
           
@@ -712,7 +712,7 @@ function FloatingToolbar({
             className="w-12 h-12 rounded-full flex items-center justify-center transition-all cursor-pointer"
             aria-label="下载设置和导出图片"
           >
-            <Download size={22} strokeWidth={2.5} className="text-orange-500 dark:text-orange-400" />
+            <Download size={22} strokeWidth={2.5} className="text-orange-500 dark:text-orange-400" aria-hidden="true" />
           </button>
           <span className="text-[10px] -mt-1 text-orange-500 dark:text-orange-400">下载</span>
           

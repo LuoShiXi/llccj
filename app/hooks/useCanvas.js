@@ -41,6 +41,7 @@ export function useCanvas({
   applySpacingConstraint,
   borderWidth = 0, // 边框大小，当 > 0 时限制图片不能超出画布边界减去边框宽度
   unrestrictedRatio = false, // 是否不限制画布比例
+  disableImageSelection = false, // 是否禁用图片选择（当图库展开时）
 }) {
   // 用于跟踪拖动状态
   const dragStateRef = useRef({
@@ -148,9 +149,31 @@ export function useCanvas({
       // 避免在这里和 useBackgroundImage 中重复处理，导致渲染冲突
       
       // 更新选择模式（如果需要）
-      if (canvas.selection !== !previewMode) {
-        canvas.selection = !previewMode
+      const shouldDisableSelection = previewMode || disableImageSelection
+      if (canvas.selection === shouldDisableSelection) {
+        canvas.selection = !shouldDisableSelection
       }
+      
+      // 更新所有图片对象的 selectable 和 evented 属性
+      const objects = canvas.getObjects()
+      objects.forEach((obj) => {
+        const pieceData = obj.get("pieceData")
+        if (pieceData) {
+          obj.set({
+            selectable: !shouldDisableSelection,
+            evented: !shouldDisableSelection,
+            hasControls: !shouldDisableSelection,
+            hasBorders: !shouldDisableSelection,
+          })
+        }
+      })
+      
+      // 如果有选中的对象，取消选中
+      if (shouldDisableSelection && canvas.getActiveObject()) {
+        canvas.discardActiveObject()
+      }
+      
+      canvas.renderAll()
       
       return
     }
@@ -193,11 +216,12 @@ export function useCanvas({
           bgColor = "#f8fafc"
         }
 
+        const shouldDisableSelection = previewMode || disableImageSelection
         const canvas = new fabric.Canvas(canvasRef.current, {
           width: canvasSize.width,
           height: canvasSize.height,
           backgroundColor: bgColor,
-          selection: !previewMode,
+          selection: !shouldDisableSelection,
           // 优化渲染设置
           renderOnAddRemove: true,
           preserveObjectStacking: true,
@@ -846,7 +870,8 @@ export function useCanvas({
       if (canvasWrapper) {
         canvasWrapper.style.width = `${containerWidth}px`
         canvasWrapper.style.height = `${containerHeight}px`
-        canvasWrapper.style.overflow = 'hidden'
+        // 改为 visible，允许控制点超出画布边界显示（控制点通常在对象边界外）
+        canvasWrapper.style.overflow = 'visible'
         canvasWrapper.style.position = 'relative'
       }
 
@@ -855,8 +880,17 @@ export function useCanvas({
         canvas.lowerCanvasEl.style.height = `${containerHeight}px`
       }
       if (canvas.upperCanvasEl) {
+        // upperCanvasEl 用于显示控制点，保持与 lowerCanvasEl 相同的尺寸
+        // fabric.js 会自动处理控制点的定位，我们只需要确保容器 overflow 为 visible
         canvas.upperCanvasEl.style.width = `${containerWidth}px`
         canvas.upperCanvasEl.style.height = `${containerHeight}px`
+        // 确保 upperCanvasEl 可见且可以接收事件
+        canvas.upperCanvasEl.style.position = 'absolute'
+        canvas.upperCanvasEl.style.left = '0'
+        canvas.upperCanvasEl.style.top = '0'
+        canvas.upperCanvasEl.style.pointerEvents = 'auto'
+        // 确保控制点的 z-index 高于图库区域（图库是 z-40 和 z-50）
+        canvas.upperCanvasEl.style.zIndex = '100'
       }
 
       // 确保 context 存在后再渲染
@@ -888,6 +922,7 @@ export function useCanvas({
     // ⚠️ 重要：移除 backgroundColor 依赖，避免背景颜色变化时重新初始化画布
     // 背景颜色的更新由 useBackgroundImage hook 专门处理
     previewMode,
+    disableImageSelection, // 当禁用图片选择状态变化时，需要更新画布
     // 注意：不将函数作为依赖项，避免频繁重新初始化画布
     // fabricCanvasRef, getCanvasSize, calculateScale, setScale, setSelectedImageId 等
     // positionedPiecesRef, loadedImagesRef, magneticSnapParamsRef, imageSpacingRef 是 ref，引用不会变化

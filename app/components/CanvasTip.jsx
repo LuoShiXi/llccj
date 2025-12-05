@@ -23,7 +23,7 @@ export default function CanvasTip({ show, onClose, previewMode }) {
             aria-label="关闭提示"
             type="button"
           >
-            <X size={14} className="text-blue-600 dark:text-blue-400" />
+            <X size={14} className="text-blue-600 dark:text-blue-400" aria-hidden="true" />
           </button>
         </div>
       </div>

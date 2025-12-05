@@ -86,6 +86,9 @@ export function useCanvasSizeManager({
         if (canvasWrapper) {
           canvasWrapper.style.width = `${baseWidth}px`
           canvasWrapper.style.height = `${baseHeight}px`
+          // 确保 overflow 为 visible，允许控制点超出画布边界显示
+          canvasWrapper.style.overflow = 'visible'
+          canvasWrapper.style.position = 'relative'
         }
 
         if (canvas.lowerCanvasEl) {
@@ -95,6 +98,8 @@ export function useCanvasSizeManager({
         if (canvas.upperCanvasEl) {
           canvas.upperCanvasEl.style.width = `${baseWidth}px`
           canvas.upperCanvasEl.style.height = `${baseHeight}px`
+          // 确保控制点的 z-index 高于图库区域（图库是 z-40 和 z-50）
+          canvas.upperCanvasEl.style.zIndex = '100'
         }
 
         canvas.renderAll()
@@ -271,6 +276,9 @@ export function useCanvasSizeManager({
       if (canvasWrapper) {
         canvasWrapper.style.width = `${requiredWidth}px`
         canvasWrapper.style.height = `${requiredHeight}px`
+        // 确保 overflow 为 visible，允许控制点超出画布边界显示
+        canvasWrapper.style.overflow = 'visible'
+        canvasWrapper.style.position = 'relative'
       }
 
       if (gridBackgroundRef.current) {
@@ -309,6 +317,8 @@ export function useCanvasSizeManager({
       if (canvas.upperCanvasEl) {
         canvas.upperCanvasEl.style.width = `${requiredWidth}px`
         canvas.upperCanvasEl.style.height = `${requiredHeight}px`
+        // 确保控制点的 z-index 高于图库区域（图库是 z-40 和 z-50）
+        canvas.upperCanvasEl.style.zIndex = '100'
       }
 
       canvas.renderAll()
@@ -493,6 +503,8 @@ export function useCanvasSizeManager({
         canvas.upperCanvasEl.style.visibility = 'visible'
         canvas.upperCanvasEl.style.opacity = '1'
         canvas.upperCanvasEl.style.pointerEvents = 'auto'
+        // 确保控制点的 z-index 高于图库区域（图库是 z-40 和 z-50）
+        canvas.upperCanvasEl.style.zIndex = '100'
       }
 
       // 确保所有对象都可见，并检查位置是否在可见区域内

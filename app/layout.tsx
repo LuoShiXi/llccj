@@ -5,9 +5,9 @@ import BaiduPageView from '~/components/BaiduPageView'
 import './globals.css'
 const logo = '/img/LOGO.png'
 
-const title = "免费在线拼图工具 - 自由排列 & 拼接裁剪 & 超高清导出"
-const desc = "专业在线拼图工具，支持多图自由拼接、旋转缩放、任意比例裁剪、自定义背景边框、自动排列（九宫格等）、高清多倍清晰度导出。画布比例丰富（16:9、1:1、9:16等），支持透明背景和按区域下载，完全免费无需注册。"
-const keywords = "在线拼图工具,图片拼接,多图拼接,自由排列,九宫格拼图,图片旋转缩放,图片裁剪,任意比例裁剪,画布比例,16:9拼图,1:1拼图,9:16拼图,拼图背景,透明背景,背景图片,拼图边框,边框宽度,图片间距,高清导出,多倍清晰度,RAW格式导出,按区域下载,按画布下载,免费拼图,在线拼图,图片合成,长图拼接,图片合并"
+const title = "在线图片编辑器 - 拼接裁剪 & 滤镜背景 & 长图高清导出 | IMeL"
+const desc = "专业在线图片编辑工具，支持多图自由拼接、旋转缩放、任意比例裁剪、照片滤镜（12种风格）、自定义背景边框、自动排列（九宫格等）、高清多倍清晰度导出。画布比例丰富（16:9、1:1、9:16等），支持透明背景和按区域下载，完全免费无需注册。"
+const keywords = "在线图片编辑,图片编辑工具,照片编辑,图片裁剪,任意比例裁剪,照片滤镜,图片滤镜,图片拼接,多图拼接,自由排列,九宫格拼图,图片旋转缩放,画布比例,16:9,1:1,9:16,背景设置,透明背景,背景图片,边框设置,图片间距,高清导出,多倍清晰度,RAW格式导出,按区域下载,按画布下载,免费图片编辑,在线图片编辑,图片合成,长图拼接,图片合并"
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://llccj.cn'),
@@ -20,7 +20,7 @@ export const metadata: Metadata = {
   // 默认 metadata（首页）
   title: {
     default: title,
-    template: "%s | 在线拼图工具"
+    template: "%s | 在线图片编辑工具"
   },
   description: desc,
   keywords: keywords,
@@ -39,7 +39,7 @@ export const metadata: Metadata = {
       },
     ],
     locale: "zh_CN",
-    siteName: "在线拼图工具",
+    siteName: "在线图片编辑工具",
   },
   twitter: {
     card: "summary_large_image",
@@ -53,7 +53,7 @@ export const metadata: Metadata = {
   other: {
     "mobile-web-app-capable": "yes",
     "apple-mobile-web-app-capable": "yes",
-    "application-name": "在线拼图工具",
+    "application-name": "在线图片编辑工具",
     "theme-color": "#3b82f6",
   },
 }

@@ -333,7 +333,7 @@ export default function SettingsPanel({
                         zIndex: 10,
                       }}
                     >
-                      <ImageIcon size={16} />
+                      <ImageIcon size={16} aria-hidden="true" />
                       上传背景图片
                     </button>
                   </div>

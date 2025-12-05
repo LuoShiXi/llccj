@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useCallback, useRef } from 'react'
 import { X } from 'lucide-react'
-import { applyFilter, getFilterNames } from '~/utils/imageFilters'
+import { applyFilter, getFilterNames, getFilterNameCN } from '~/utils/imageFilters'
 
 interface ImageItem {
   id: string
@@ -670,24 +670,24 @@ export default function FilterPanel({
       }}
     >
       <div
-        className={`${isMobile ? 'left-0 top-full mt-2' : 'left-full ml-2 top-0'} bg-white/95 dark:bg-[#1a1a1a]/95 backdrop-blur-xl rounded-xl shadow-2xl border border-gray-200/50 dark:border-gray-700/50 p-3 pointer-events-auto ${isMobile ? 'w-[280px]' : 'min-w-[280px] max-w-[320px]'} max-h-[500px] overflow-y-auto custom-scrollbar`}
+        className={`${isMobile ? 'left-0 top-full mt-2' : 'left-full ml-2 top-0'} bg-white/95 dark:bg-[#1a1a1a]/95 backdrop-blur-xl rounded-xl shadow-2xl border border-gray-200/50 dark:border-gray-700/50 p-2.5 pointer-events-auto ${isMobile ? 'w-[280px]' : 'min-w-[280px] max-w-[320px]'} max-h-[500px] overflow-y-auto custom-scrollbar`}
         onClick={(e) => e.stopPropagation()}
         style={{
           scrollbarWidth: 'thin',
           scrollbarColor: 'rgba(156, 163, 175, 0.5) transparent',
         }}
       >
-        <div className="flex items-center justify-between mb-3">
+        <div className="flex items-center justify-between mb-2">
           <h3 className="text-sm font-semibold text-gray-800 dark:text-gray-200">选择滤镜</h3>
           <button
             onClick={onClose}
             className="text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 transition-colors"
             aria-label="关闭滤镜面板"
           >
-            <X size={16} />
+            <X size={16} aria-hidden="true" />
           </button>
         </div>
-        <div className="grid grid-cols-3 gap-3">
+        <div className="grid grid-cols-3 gap-2">
           {getFilterNames().map((filterName) => {
             // 为每个滤镜生成一个颜色占位框
             // 使用滤镜名称的hash来生成一致的颜色
@@ -695,18 +695,18 @@ export default function FilterPanel({
               // 为不同滤镜生成不同的颜色
               const colors: Record<string, string> = {
                 'Original': 'bg-gradient-to-br from-gray-300 to-gray-400 dark:from-gray-600 dark:to-gray-700',
-                '_1977': 'bg-gradient-to-br from-amber-300 to-orange-400 dark:from-amber-600 dark:to-orange-700',
-                'Aden': 'bg-gradient-to-br from-blue-300 to-cyan-400 dark:from-blue-600 dark:to-cyan-700',
-                'Clarendon': 'bg-gradient-to-br from-purple-300 to-pink-400 dark:from-purple-600 dark:to-pink-700',
-                'Gingham': 'bg-gradient-to-br from-green-300 to-emerald-400 dark:from-green-600 dark:to-emerald-700',
-                'Inkwell': 'bg-gradient-to-br from-gray-700 to-gray-900 dark:from-gray-800 dark:to-gray-950',
-                'LoFi': 'bg-gradient-to-br from-yellow-300 to-amber-400 dark:from-yellow-600 dark:to-amber-700',
-                'Moon': 'bg-gradient-to-br from-slate-300 to-slate-400 dark:from-slate-600 dark:to-slate-700',
-                'Nashville': 'bg-gradient-to-br from-rose-300 to-pink-400 dark:from-rose-600 dark:to-pink-700',
-                'Valencia': 'bg-gradient-to-br from-orange-300 to-red-400 dark:from-orange-600 dark:to-red-700',
-                'Walden': 'bg-gradient-to-br from-teal-300 to-cyan-400 dark:from-teal-600 dark:to-cyan-700',
-                'XPro2': 'bg-gradient-to-br from-violet-300 to-purple-400 dark:from-violet-600 dark:to-purple-700',
-                'Reyes': 'bg-gradient-to-br from-amber-200 to-yellow-300 dark:from-amber-700 dark:to-yellow-800',
+                'VintageWarm': 'bg-gradient-to-br from-amber-300 to-orange-400 dark:from-amber-600 dark:to-orange-700',
+                'SoftBlue': 'bg-gradient-to-br from-blue-300 to-cyan-400 dark:from-blue-600 dark:to-cyan-700',
+                'HighContrast': 'bg-gradient-to-br from-purple-300 to-pink-400 dark:from-purple-600 dark:to-pink-700',
+                'FreshGreen': 'bg-gradient-to-br from-green-300 to-emerald-400 dark:from-green-600 dark:to-emerald-700',
+                'BlackWhite': 'bg-gradient-to-br from-gray-700 to-gray-900 dark:from-gray-800 dark:to-gray-950',
+                'RetroVintage': 'bg-gradient-to-br from-yellow-300 to-amber-400 dark:from-yellow-600 dark:to-amber-700',
+                'SoftGray': 'bg-gradient-to-br from-slate-300 to-slate-400 dark:from-slate-600 dark:to-slate-700',
+                'WarmVintage': 'bg-gradient-to-br from-rose-300 to-pink-400 dark:from-rose-600 dark:to-pink-700',
+                'WarmEnhanced': 'bg-gradient-to-br from-orange-300 to-red-400 dark:from-orange-600 dark:to-red-700',
+                'CoolTeal': 'bg-gradient-to-br from-teal-300 to-cyan-400 dark:from-teal-600 dark:to-cyan-700',
+                'StrongContrast': 'bg-gradient-to-br from-violet-300 to-purple-400 dark:from-violet-600 dark:to-purple-700',
+                'SoftWarm': 'bg-gradient-to-br from-amber-200 to-yellow-300 dark:from-amber-700 dark:to-yellow-800',
               }
               return colors[name] || 'bg-gradient-to-br from-gray-300 to-gray-400 dark:from-gray-600 dark:to-gray-700'
             }
@@ -722,20 +722,21 @@ export default function FilterPanel({
                 onMouseDown={(e) => {
                   e.stopPropagation()
                 }}
-                className={`flex flex-col items-center gap-1.5 p-2 rounded-lg transition-all hover:bg-gray-100 dark:hover:bg-gray-800 active:scale-95 ${currentFilter === filterName
+                className={`flex flex-col items-center gap-1 p-1.5 rounded-md transition-all hover:bg-gray-100 dark:hover:bg-gray-800 active:scale-95 ${currentFilter === filterName
                   ? 'bg-purple-50 dark:bg-purple-900/30 ring-2 ring-purple-500 dark:ring-purple-400'
                   : ''
                   }`}
                 disabled={applyingFilter}
                 title={filterName}
+                aria-label={`应用${getFilterNameCN(filterName)}滤镜`}
               >
-                <div className={`w-16 h-16 rounded-md overflow-hidden flex items-center justify-center ${currentFilter === filterName
+                <div className={`w-12 h-12 rounded overflow-hidden flex items-center justify-center ${currentFilter === filterName
                   ? 'border-2 border-purple-500 dark:border-purple-400 shadow-md shadow-purple-500/50 dark:shadow-purple-400/50'
                   : 'border border-gray-200 dark:border-gray-700'
                   } ${getFilterColor(filterName)}`}>
                 </div>
-                <span className="text-[10px] font-medium text-gray-700 dark:text-gray-300 text-center leading-tight">
-                  {filterName}
+                <span className="text-[9px] font-medium text-gray-700 dark:text-gray-300 text-center leading-tight">
+                  {getFilterNameCN(filterName)}
                 </span>
               </button>
             )

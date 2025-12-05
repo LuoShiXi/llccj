@@ -338,8 +338,18 @@ export default function ImageCollagePage() {
   // 获取当前选中的图片ID（从 PuzzleCanvas ref）
   const [selectedImageIdFromCanvas, setSelectedImageIdFromCanvas] = useState<string | null>(null)
   
+  // 图库收起状态
+  const [isImageLibraryCollapsed, setIsImageLibraryCollapsed] = useState(true) // 默认收起
+  
   // 滤镜面板显示状态
   const [showFilterPanel, setShowFilterPanel] = useState(false)
+
+  // 当画布上选中图片时，如果图库是展开的，就收起图库
+  useEffect(() => {
+    if (selectedImageIdFromCanvas && !isImageLibraryCollapsed) {
+      setIsImageLibraryCollapsed(true)
+    }
+  }, [selectedImageIdFromCanvas, isImageLibraryCollapsed])
 
   // 使用事件监听替代轮询检查 selectedImageId 变化
   useEffect(() => {
@@ -443,7 +453,7 @@ export default function ImageCollagePage() {
     // Create download link
     const link = document.createElement("a")
     const modeText = downloadMode === 'content' ? '图片区域' : '画布尺寸'
-    link.download = `拼图作品_${modeText}_${exportResolution}x_${Date.now()}.png`
+    link.download = `图片作品_${modeText}_${exportResolution}x_${Date.now()}.png`
     link.href = dataUrl
     link.click()
   }, [exportResolution, downloadMode])
@@ -513,7 +523,7 @@ export default function ImageCollagePage() {
               // 更新为裁剪后的 URL，但保留原始URL（如果存在）
               const updatedItem: ImageItem = { ...img, url: croppedImageUrl }
               // 如果还没有保存原始URL，则保存当前裁剪前的URL作为原始URL
-              if (!updatedItem.originalUrl) {
+              if (!updatedItem.originalUrl && cropperState.imageSrc) {
                 updatedItem.originalUrl = cropperState.imageSrc
               }
               // 保存裁剪后的原始图片URL（没有滤镜的版本），用于后续滤镜应用
@@ -568,11 +578,13 @@ export default function ImageCollagePage() {
       "priceCurrency": "CNY"
     },
     "featureList": [
-      "免费在线图片拼接",
+      "免费在线图片编辑",
+      "图片拼接",
       "拖拽移动图片",
       "缩放调整大小",
       "旋转角度",
       "双击裁剪",
+      "照片滤镜（12种风格）",
       "磁性吸附对齐",
       "自定义背景颜色",
       "自定义背景图片",
@@ -599,20 +611,20 @@ export default function ImageCollagePage() {
         {/* SEO: H1 标题 - 对屏幕阅读器可见，视觉上隐藏 */}
         <h1 className="sr-only">{TITLE_CN}</h1>
         {/* SEO: H2 子标题 - 描述主要功能区域 */}
-        <h2 className="sr-only">拼图画布编辑区域</h2>
+        <h2 className="sr-only">图片编辑画布区域</h2>
         {/* SEO: 页面说明文字 - 对搜索引擎可见，视觉上隐藏 */}
         <div className="sr-only">
           <p>
-            免费在线拼图工具，专业的图片拼接软件。支持多张图片自由拼接、拖拽调整位置、旋转缩放、智能裁剪等功能。无论您是想制作长图、九宫格拼图，还是创意图片合成，这款在线拼图工具都能满足您的需求。
+            免费在线图片编辑工具，专业的图片编辑软件。支持多张图片自由拼接、拖拽调整位置、旋转缩放、智能裁剪、照片滤镜等功能。无论您是想制作长图、九宫格拼图，还是创意图片合成，这款在线图片编辑工具都能满足您的需求。
           </p>
           <p>
-            我们的拼图工具采用纯前端 HTML5 Canvas 技术，所有图片处理都在本地完成，100% 安全不上传服务器，保护您的隐私。支持 JPG、PNG 等多种图片格式，无需注册即可使用，手机和电脑都能流畅操作。
+            我们的图片编辑工具采用纯前端 HTML5 Canvas 技术，所有图片处理都在本地完成，100% 安全不上传服务器，保护您的隐私。支持 JPG、PNG 等多种图片格式，无需注册即可使用，手机和电脑都能流畅操作。
           </p>
           <p>
-            拼图工具核心功能包括：图片上传、画布比例调整、旋转缩放、拼图背景设置、拼图边框添加、自由排列、图片裁剪、高清导出等。支持拖拽移动、磁性吸附对齐，让图片拼接更加精准。自定义背景颜色和背景图片，为您的拼图作品增添个性化元素。
+            图片编辑工具核心功能包括：图片上传、画布比例调整、旋转缩放、背景设置、边框添加、自由排列、图片裁剪、照片滤镜（12种风格）、高清导出等。支持拖拽移动、磁性吸附对齐，让图片拼接更加精准。提供12种专业照片滤镜效果，包括复古暖色、柔和蓝调、高对比、清新绿调、黑白、复古低保真、柔和灰调、暖调复古、暖色增强、冷调青绿、强对比、柔和暖色等风格，让照片更具艺术感。自定义背景颜色和背景图片，为您的作品增添个性化元素。
           </p>
           <p>
-            拼图完成后，可导出高清无水印图片，满足各种使用场景。无论是制作社交媒体配图、产品展示图，还是个人创意作品，这款免费拼图工具都能帮您快速完成。
+            编辑完成后，可导出高清无水印图片，满足各种使用场景。无论是制作社交媒体配图、产品展示图，还是个人创意作品，这款免费图片编辑工具都能帮您快速完成。
           </p>
         </div>
         {/* 主题切换组件 */}
@@ -629,6 +641,7 @@ export default function ImageCollagePage() {
               maxImages={maxImages}
               totalImageCount={images.length}
               {...({ previewMode: false } as any)}
+              disableImageSelection={!isImageLibraryCollapsed}
               magneticSnapEnabled={magneticSnapEnabled}
               magneticSnapDistance={magneticSnapDistance}
               imageSpacing={imageSpacing}
@@ -662,7 +675,7 @@ export default function ImageCollagePage() {
               <div
                 className="absolute flex flex-col items-start justify-start gap-2 p-4 pointer-events-none"
                 style={{
-                  zIndex: 100,
+                  zIndex: 40,
                   left: `${imageActionLeft}px`,
                   top: '60px', // 避免与下载按钮重叠
                   transition: 'left 0.3s ease'
@@ -679,7 +692,7 @@ export default function ImageCollagePage() {
                     aria-label="裁剪选中的图片"
                   >
                     <div className="w-12 h-12 rounded-full flex items-center justify-center transition-all duration-200">
-                      <Crop size={22} strokeWidth={2.5} className="text-blue-500 dark:text-blue-400" />
+                      <Crop size={22} strokeWidth={2.5} className="text-blue-500 dark:text-blue-400" aria-hidden="true" />
                     </div>
                     <span className="text-[10px] -mt-1 text-blue-500 dark:text-blue-400 font-medium">裁剪</span>
                   </button>
@@ -697,10 +710,11 @@ export default function ImageCollagePage() {
                       <Sparkles 
                         size={22} 
                         strokeWidth={2.5} 
-                        className={`${showFilterPanel ? 'text-purple-600 dark:text-purple-400' : 'text-purple-500 dark:text-purple-400'}`} 
+                        className={`${showFilterPanel ? 'text-orange-600 dark:text-orange-400' : 'text-orange-500 dark:text-orange-400'}`}
+                        aria-hidden="true"
                       />
                     </div>
-                    <span className={`text-[10px] -mt-1 font-medium ${showFilterPanel ? 'text-purple-600 dark:text-purple-400' : 'text-purple-500 dark:text-purple-400'}`}>
+                    <span className={`text-[10px] -mt-1 font-medium ${showFilterPanel ? 'text-orange-600 dark:text-orange-400' : 'text-orange-500 dark:text-orange-400'}`}>
                       滤镜
                     </span>
                   </button>
@@ -720,7 +734,7 @@ export default function ImageCollagePage() {
                     aria-label="删除选中的图片"
                   >
                     <div className="w-12 h-12 rounded-full flex items-center justify-center transition-all duration-200">
-                      <Trash2 size={22} strokeWidth={2.5} className="text-rose-500 dark:text-rose-400" />
+                      <Trash2 size={22} strokeWidth={2.5} className="text-rose-500 dark:text-rose-400" aria-hidden="true" />
                     </div>
                     <span className="text-[10px] -mt-1 text-rose-500 dark:text-rose-400 font-medium">删除</span>
                   </button>
@@ -834,19 +848,15 @@ export default function ImageCollagePage() {
               className="absolute bottom-4 z-40 pointer-events-none"
               style={{
                 left: `${Math.max(0, imageLibraryLeft)}px`,
-                // 限制宽度为画布宽度，9:16比例下可以适当放宽（最大不超过画布宽度的1.5倍）
-                // 如果 canvasWidth 为 0，使用容器宽度作为后备
-                width: canvasWidth > 0
-                  ? (aspectRatio === "9:16"
-                    ? `${Math.min(canvasWidth * 1.5, window.innerWidth - Math.max(0, imageLibraryLeft) * 2)}px`
-                    : `${canvasWidth}px`)
-                  : `calc(100% - ${Math.max(0, imageLibraryLeft) * 2}px)`,
+                // 使用 fit-content 让容器根据内容自适应宽度
+                width: 'fit-content',
+                // 限制最大宽度为画布宽度，9:16比例下可以适当放宽（最大不超过画布宽度的1.5倍）
                 maxWidth: canvasWidth > 0
                   ? (aspectRatio === "9:16"
-                    ? `${Math.min(canvasWidth * 1.5, window.innerWidth - 64)}px`
+                    ? `${Math.min(canvasWidth * 1.5, window.innerWidth - Math.max(0, imageLibraryLeft) - 16)}px`
                     : `${Math.min(canvasWidth, window.innerWidth - Math.max(0, imageLibraryLeft) - 16)}px`)
                   : `calc(100vw - ${Math.max(0, imageLibraryLeft) + 16}px)`,
-                minWidth: '200px', // 确保最小宽度
+                minWidth: 'auto', // 不设置最小宽度，让内容决定
               }}
             >
               <div className="bg-transparent overflow-x-auto overflow-y-hidden pointer-events-auto scrollbar-hide">
@@ -856,6 +866,8 @@ export default function ImageCollagePage() {
                     selectedImageIds={selectedImageIds}
                     onImageSelect={handleImageSelect}
                     onImageReorder={handleImageReorder}
+                    isCollapsed={isImageLibraryCollapsed}
+                    onCollapseChange={setIsImageLibraryCollapsed}
                   />
                 </div>
               </div>
@@ -874,6 +886,7 @@ export default function ImageCollagePage() {
               maxImages={maxImages}
               totalImageCount={images.length}
               {...({ previewMode: false } as any)}
+              disableImageSelection={!isImageLibraryCollapsed}
               magneticSnapEnabled={magneticSnapEnabled}
               magneticSnapDistance={magneticSnapDistance}
               imageSpacing={imageSpacing}
@@ -907,7 +920,7 @@ export default function ImageCollagePage() {
               <div
                 className="absolute top-20 flex flex-col items-start justify-start gap-2 p-2 pointer-events-none"
                 style={{
-                  zIndex: 100,
+                  zIndex: 40,
                   left: `${imageActionLeftMobile}px`,
                   transition: 'left 0.3s ease'
                 }}
@@ -923,7 +936,7 @@ export default function ImageCollagePage() {
                     aria-label="裁剪选中的图片"
                   >
                     <div className="w-12 h-12 rounded-full flex items-center justify-center transition-all duration-200">
-                      <Crop size={22} strokeWidth={2.5} className="text-blue-500 dark:text-blue-400" />
+                      <Crop size={22} strokeWidth={2.5} className="text-blue-500 dark:text-blue-400" aria-hidden="true" />
                     </div>
                     <span className="text-[10px] -mt-1 text-blue-500 dark:text-blue-400 font-medium">裁剪</span>
                   </button>
@@ -941,10 +954,11 @@ export default function ImageCollagePage() {
                       <Sparkles 
                         size={22} 
                         strokeWidth={2.5} 
-                        className={`${showFilterPanel ? 'text-purple-600 dark:text-purple-400' : 'text-purple-500 dark:text-purple-400'}`} 
+                        className={`${showFilterPanel ? 'text-orange-600 dark:text-orange-400' : 'text-orange-500 dark:text-orange-400'}`}
+                        aria-hidden="true"
                       />
                     </div>
-                    <span className={`text-[10px] -mt-1 font-medium ${showFilterPanel ? 'text-purple-600 dark:text-purple-400' : 'text-purple-500 dark:text-purple-400'}`}>
+                    <span className={`text-[10px] -mt-1 font-medium ${showFilterPanel ? 'text-orange-600 dark:text-orange-400' : 'text-orange-500 dark:text-orange-400'}`}>
                       滤镜
                     </span>
                   </button>
@@ -964,7 +978,7 @@ export default function ImageCollagePage() {
                     aria-label="删除选中的图片"
                   >
                     <div className="w-12 h-12 rounded-full flex items-center justify-center transition-all duration-200">
-                      <Trash2 size={22} strokeWidth={2.5} className="text-rose-500 dark:text-rose-400" />
+                      <Trash2 size={22} strokeWidth={2.5} className="text-rose-500 dark:text-rose-400" aria-hidden="true" />
                     </div>
                     <span className="text-[10px] -mt-1 text-rose-500 dark:text-rose-400 font-medium">删除</span>
                   </button>
@@ -1066,13 +1080,11 @@ export default function ImageCollagePage() {
               className="absolute bottom-4 z-40 pointer-events-none"
               style={{
                 left: `${Math.max(0, imageLibraryLeftMobile)}px`,
-                // 限制宽度为画布宽度，超出屏幕时允许滚动
-                // 如果 canvasWidth 为 0，使用容器宽度作为后备
-                width: canvasWidth > 0
-                  ? `${canvasWidth}px`
-                  : `calc(100% - ${Math.max(0, imageLibraryLeftMobile) * 2}px)`,
+                // 使用 fit-content 让容器根据内容自适应宽度
+                width: 'fit-content',
+                // 限制最大宽度，超出屏幕时允许滚动
                 maxWidth: `calc(100vw - ${Math.max(0, imageLibraryLeftMobile) + 16}px)`,
-                minWidth: '200px', // 确保最小宽度，避免在小屏幕上完全不显示
+                minWidth: 'auto', // 不设置最小宽度，让内容决定
               }}
             >
               <div className="bg-transparent overflow-x-auto overflow-y-hidden pointer-events-auto scrollbar-hide">
@@ -1082,6 +1094,8 @@ export default function ImageCollagePage() {
                     selectedImageIds={selectedImageIds}
                     onImageSelect={handleImageSelect}
                     onImageReorder={handleImageReorder}
+                    isCollapsed={isImageLibraryCollapsed}
+                    onCollapseChange={setIsImageLibraryCollapsed}
                   />
                 </div>
               </div>
@@ -1101,14 +1115,12 @@ export default function ImageCollagePage() {
           </Suspense>
         )}
 
-        {/* 导航入口 - 左上角悬浮按钮 */}
+        {/* 导航入口 - 左上角悬浮按钮组 */}
         <div
-          className="fixed top-4 left-4 sm:top-6 sm:left-6 z-40 pointer-events-none"
+          className="fixed top-2 left-4 sm:top-3 sm:left-6 z-40 pointer-events-none"
         >
-          {/* Logo + 首页 */}
-          <a
-            href="/"
-            className="pointer-events-auto flex items-center gap-2 px-3 py-2 rounded-lg transition-all backdrop-blur-md cursor-pointer"
+          <div
+            className="pointer-events-auto flex items-center rounded-lg transition-all backdrop-blur-md overflow-hidden"
             style={{
               backgroundColor: themeMode === 'dark'
                 ? 'rgba(255, 255, 255, 0.1)'
@@ -1116,79 +1128,68 @@ export default function ImageCollagePage() {
               border: `1px solid ${themeMode === 'dark'
                 ? 'rgba(255, 255, 255, 0.15)'
                 : 'rgba(251, 146, 60, 0.2)'}`,
-              color: themeMode === 'dark'
-                ? 'rgba(255, 247, 237, 0.95)'
-                : 'rgba(124, 45, 18, 0.9)',
               boxShadow: themeMode === 'dark'
                 ? '0 4px 6px -1px rgba(0, 0, 0, 0.3)'
                 : '0 4px 6px -1px rgba(0, 0, 0, 0.1)',
             }}
-            onMouseEnter={(e: React.MouseEvent<HTMLAnchorElement>) => {
+            onMouseEnter={(e: React.MouseEvent<HTMLDivElement>) => {
               e.currentTarget.style.backgroundColor = themeMode === 'dark'
                 ? 'rgba(255, 255, 255, 0.15)'
                 : 'rgba(255, 255, 255, 0.95)'
-              e.currentTarget.style.transform = 'scale(1.05)'
               e.currentTarget.style.boxShadow = themeMode === 'dark'
                 ? '0 6px 12px -2px rgba(0, 0, 0, 0.4)'
                 : '0 6px 12px -2px rgba(0, 0, 0, 0.15)'
             }}
-            onMouseLeave={(e) => {
+            onMouseLeave={(e: React.MouseEvent<HTMLDivElement>) => {
               e.currentTarget.style.backgroundColor = themeMode === 'dark'
                 ? 'rgba(255, 255, 255, 0.1)'
                 : 'rgba(255, 255, 255, 0.8)'
-              e.currentTarget.style.transform = 'scale(1)'
               e.currentTarget.style.boxShadow = themeMode === 'dark'
                 ? '0 4px 6px -1px rgba(0, 0, 0, 0.3)'
                 : '0 4px 6px -1px rgba(0, 0, 0, 0.1)'
             }}
-            aria-label="首页"
           >
-            <img src={logo} alt="在线拼图工具 Logo" className="w-5 h-5 sm:w-6 sm:h-6 shrink-0" />
-            <span className="text-xs sm:text-sm font-medium whitespace-nowrap">首页</span>
-          </a>
-        </div>
+            {/* Logo + 首页 */}
+            <a
+              href="/"
+              className="flex items-center gap-2 px-3 py-2 transition-colors cursor-pointer hover:bg-white/10 dark:hover:bg-white/5"
+              style={{
+                color: themeMode === 'dark'
+                  ? 'rgba(255, 247, 237, 0.95)'
+                  : 'rgba(124, 45, 18, 0.9)',
+              }}
+              aria-label="首页"
+            >
+              <img src={logo} alt="在线图片编辑工具 Logo" className="w-5 h-5 sm:w-6 sm:h-6 shrink-0" />
+              <span className="text-xs sm:text-sm font-medium whitespace-nowrap">首页</span>
+            </a>
 
-        {/* 关于入口 - 右下角浮动跳动按钮 */}
-        <style>{`
-        @keyframes bounce-slow {
-          0%, 100% {
-            transform: translateY(0);
-          }
-          50% {
-            transform: translateY(-10px);
-          }
-        }
-        .animate-bounce-slow {
-          animation: bounce-slow 2.5s ease-in-out infinite;
-        }
-      `}</style>
-        <a
-          href="/about"
-          className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-40 flex items-center gap-1.5 px-2.5 py-1.5 rounded-full shadow-lg hover:shadow-xl transition-all touch-manipulation animate-bounce-slow cursor-pointer"
-          style={{
-            backgroundColor: themeMode === 'dark'
-              ? 'rgba(99, 102, 241, 0.9)'
-              : 'rgba(99, 102, 241, 0.85)',
-            backdropFilter: 'blur(10px)',
-            color: '#ffffff',
-          }}
-          onMouseEnter={(e: React.MouseEvent<HTMLAnchorElement>) => {
-            e.currentTarget.style.backgroundColor = 'rgba(99, 102, 241, 1)'
-            e.currentTarget.style.transform = 'scale(1.05) translateY(0)'
-            e.currentTarget.style.animationPlayState = 'paused'
-          }}
-          onMouseLeave={(e: React.MouseEvent<HTMLAnchorElement>) => {
-            e.currentTarget.style.backgroundColor = themeMode === 'dark'
-              ? 'rgba(99, 102, 241, 0.9)'
-              : 'rgba(99, 102, 241, 0.85)'
-            e.currentTarget.style.transform = 'scale(1)'
-            e.currentTarget.style.animationPlayState = 'running'
-          }}
-          aria-label="关于"
-        >
-          <Info size={14} className="sm:w-4 sm:h-4" />
-          <span className="text-xs sm:text-sm font-medium whitespace-nowrap">关于</span>
-        </a>
+            {/* 分隔线 */}
+            <div
+              className="h-6 w-px"
+              style={{
+                backgroundColor: themeMode === 'dark'
+                  ? 'rgba(255, 255, 255, 0.15)'
+                  : 'rgba(251, 146, 60, 0.2)',
+              }}
+            />
+
+            {/* 关于按钮 */}
+            <a
+              href="/about"
+              className="flex items-center gap-2 px-3 py-2 transition-colors cursor-pointer hover:bg-white/10 dark:hover:bg-white/5"
+              style={{
+                color: themeMode === 'dark'
+                  ? 'rgba(255, 247, 237, 0.95)'
+                  : 'rgba(124, 45, 18, 0.9)',
+              }}
+              aria-label="关于"
+            >
+              <Info size={16} className="sm:w-5 sm:h-5 shrink-0" aria-hidden="true" />
+              <span className="text-xs sm:text-sm font-medium whitespace-nowrap">关于</span>
+            </a>
+          </div>
+        </div>
       </main>
     </>
   )
