@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useCallback, useRef } from 'react'
 import { X } from 'lucide-react'
-import { applyFilter, getFilterNames, getFilterNameCN } from '~/utils/imageFilters'
+import { applyFilter, getFilterNames } from '~/utils/imageFilters'
 
 interface ImageItem {
   id: string
@@ -79,7 +79,8 @@ export default function FilterPanel({
             )
 
             if (imageItem) {
-              const isCropped = imageItem.originalUrl && imageItem.originalUrl !== imageItem.url
+              // ⭐ 关键修复：通过 croppedOriginalUrl 是否存在来判断，而不是通过 url 是否等于 originalUrl
+              const isCropped = !!imageItem.croppedOriginalUrl
               // ⭐ 关键修复：确定基准图片URL（用于滤镜应用）
               // 优先使用已保存的原始图片URL，只有在它们不存在且当前URL确实是原始图片时才使用当前URL
               let sourceUrl: string
@@ -124,6 +125,20 @@ export default function FilterPanel({
                   // 如果 originalUrl 不存在，且当前URL等于 imageItem.url
                   // 说明这是第一次应用滤镜，当前显示的就是原始图片
                   sourceUrl = imageItem.url
+                  // ⭐ 关键修复：立即保存当前图片作为原始图片，确保 originalUrl 存在
+                  const imageKey = imageItem.id || selectedImageId || 'unknown'
+                  if (imageKey && imageKey !== 'unknown') {
+                    onImagesUpdate((prevImages: ImageItem[]) =>
+                      prevImages.map((img: ImageItem) => {
+                        if (img.id === imageKey || img.id === selectedImageId) {
+                          if (!img.originalUrl) {
+                            return { ...img, originalUrl: sourceUrl }
+                          }
+                        }
+                        return img
+                      })
+                    )
+                  }
                 } else {
                   // 如果都不存在，且当前URL不等于 imageItem.url
                   // ⭐ 关键修复：检查 currentImageUrl 是否等于 imageItem.url
@@ -133,6 +148,20 @@ export default function FilterPanel({
                   // 此时无法确定真正的原始图片，应该警告用户
                   if (currentImageUrl === imageItem.url) {
                     sourceUrl = imageItem.url
+                    // ⭐ 关键修复：立即保存当前图片作为原始图片，确保 originalUrl 存在
+                    const imageKey = imageItem.id || selectedImageId || 'unknown'
+                    if (imageKey && imageKey !== 'unknown') {
+                      onImagesUpdate((prevImages: ImageItem[]) =>
+                        prevImages.map((img: ImageItem) => {
+                          if (img.id === imageKey || img.id === selectedImageId) {
+                            if (!img.originalUrl) {
+                              return { ...img, originalUrl: sourceUrl }
+                            }
+                          }
+                          return img
+                        })
+                      )
+                    }
                   } else {
                     // currentImageUrl !== imageItem.url，说明可能已经应用了滤镜
                     // 此时无法确定真正的原始图片，使用 currentImageUrl 作为后备（可能是原始图片，也可能是带滤镜的）
@@ -179,7 +208,7 @@ export default function FilterPanel({
 
     // 更新面板状态
     prevShowPanelRef.current = showPanel
-  }, [showPanel, selectedImageId, puzzleCanvasRef])
+  }, [showPanel, selectedImageId, puzzleCanvasRef, onImagesUpdate])
 
   // 点击外部关闭滤镜面板
   useEffect(() => {
@@ -296,8 +325,9 @@ export default function FilterPanel({
       }
 
       // 判断图片是否被裁剪过
-      // 如果 originalUrl 存在且与当前 url 不同，说明图片被裁剪过
-      const isCropped = imageItem.originalUrl && imageItem.originalUrl !== imageItem.url
+      // ⭐ 关键修复：通过 croppedOriginalUrl 是否存在来判断，而不是通过 url 是否等于 originalUrl
+      // 因为当选择"原始"滤镜时，url 会被更新为 originalUrl，导致判断失效
+      const isCropped = !!imageItem.croppedOriginalUrl
 
       // ⭐ 关键：在应用任何滤镜前，先确保原始图片被保存
       // 1. 如果图片被裁剪过，需要保存 croppedOriginalUrl（裁剪后的原始图片，没有滤镜）
@@ -315,14 +345,9 @@ export default function FilterPanel({
       // 2. 如果不存在，说明这是第一次应用滤镜，此时 imageItem.url 应该是原始图片（没有滤镜）
       //    应该使用 imageItem.url 作为基准，并保存它作为 originalUrl/croppedOriginalUrl
       // 3. 重要：一旦保存了 originalUrl/croppedOriginalUrl，就永远不要覆盖它，确保"原始"滤镜始终显示真正的原始图片
+      // 4. ⭐ 关键：不要使用 baseImageUrlRef 缓存，因为它可能保存的是带滤镜的URL，应该始终优先使用 imageItem.originalUrl/croppedOriginalUrl
 
-      // 优先使用面板打开时缓存的基准URL，确保始终回到未加滤镜的版本
-      const imageKey = imageItem.id || effectiveId || 'unknown'
-      const cachedBaseUrl = baseImageUrlRef.current[imageKey]
-
-      if (cachedBaseUrl) {
-        baseImageUrl = cachedBaseUrl
-      } else if (isCropped) {
+      if (isCropped) {
         // 图片被裁剪过
         if (imageItem.croppedOriginalUrl) {
           // 如果有 croppedOriginalUrl，始终使用它（裁剪后的原始图片，没有滤镜）
@@ -645,8 +670,12 @@ export default function FilterPanel({
       }}
     >
       <div
-        className={`${isMobile ? 'left-0 top-full mt-2' : 'left-full ml-2 top-0'} bg-white/95 dark:bg-[#1a1a1a]/95 backdrop-blur-xl rounded-xl shadow-2xl border border-gray-200/50 dark:border-gray-700/50 p-3 pointer-events-auto ${isMobile ? 'w-[280px]' : 'min-w-[280px] max-w-[320px]'} max-h-[500px] overflow-y-auto`}
+        className={`${isMobile ? 'left-0 top-full mt-2' : 'left-full ml-2 top-0'} bg-white/95 dark:bg-[#1a1a1a]/95 backdrop-blur-xl rounded-xl shadow-2xl border border-gray-200/50 dark:border-gray-700/50 p-3 pointer-events-auto ${isMobile ? 'w-[280px]' : 'min-w-[280px] max-w-[320px]'} max-h-[500px] overflow-y-auto custom-scrollbar`}
         onClick={(e) => e.stopPropagation()}
+        style={{
+          scrollbarWidth: 'thin',
+          scrollbarColor: 'rgba(156, 163, 175, 0.5) transparent',
+        }}
       >
         <div className="flex items-center justify-between mb-3">
           <h3 className="text-sm font-semibold text-gray-800 dark:text-gray-200">选择滤镜</h3>
@@ -698,7 +727,7 @@ export default function FilterPanel({
                   : ''
                   }`}
                 disabled={applyingFilter}
-                title={getFilterNameCN(filterName)}
+                title={filterName}
               >
                 <div className={`w-16 h-16 rounded-md overflow-hidden flex items-center justify-center ${currentFilter === filterName
                   ? 'border-2 border-purple-500 dark:border-purple-400 shadow-md shadow-purple-500/50 dark:shadow-purple-400/50'
@@ -706,7 +735,7 @@ export default function FilterPanel({
                   } ${getFilterColor(filterName)}`}>
                 </div>
                 <span className="text-[10px] font-medium text-gray-700 dark:text-gray-300 text-center leading-tight">
-                  {getFilterNameCN(filterName)}
+                  {filterName}
                 </span>
               </button>
             )

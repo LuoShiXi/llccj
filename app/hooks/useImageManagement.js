@@ -386,9 +386,37 @@ export function useImageManagement({
         let newScaleX, newScaleY
         const oldDisplayWidth = savedState.displayWidth
         const oldDisplayHeight = savedState.displayHeight
+        
         if (originalWidth > 0 && originalHeight > 0) {
-          newScaleX = oldDisplayWidth / originalWidth
-          newScaleY = oldDisplayHeight / originalHeight
+          // 如果有裁剪信息，按照裁剪后的实际比例显示，但保持合适的显示大小
+          if (cropInfo && cropInfo.originalWidth && cropInfo.originalHeight) {
+            // 裁剪后的实际宽高比
+            const croppedAspectRatio = cropInfo.originalWidth / cropInfo.originalHeight
+            
+            // 计算裁剪前的显示面积（用于确定合适的显示大小）
+            const oldDisplayArea = oldDisplayWidth * oldDisplayHeight
+            
+            // 根据裁剪后的宽高比和裁剪前的显示面积，计算新的显示尺寸
+            // 保持裁剪后的比例，但显示大小基于裁剪前的面积
+            let newDisplayWidth, newDisplayHeight
+            if (croppedAspectRatio >= 1) {
+              // 横向或正方形：以宽度为准
+              newDisplayWidth = Math.sqrt(oldDisplayArea * croppedAspectRatio)
+              newDisplayHeight = newDisplayWidth / croppedAspectRatio
+            } else {
+              // 纵向：以高度为准
+              newDisplayHeight = Math.sqrt(oldDisplayArea / croppedAspectRatio)
+              newDisplayWidth = newDisplayHeight * croppedAspectRatio
+            }
+            
+            // 根据新的显示尺寸和原始图片尺寸计算缩放比例
+            newScaleX = newDisplayWidth / originalWidth
+            newScaleY = newDisplayHeight / originalHeight
+          } else {
+            // 没有裁剪信息，使用原来的逻辑（保持旧的显示尺寸）
+            newScaleX = oldDisplayWidth / originalWidth
+            newScaleY = oldDisplayHeight / originalHeight
+          }
         } else {
           newScaleX = (targetObj.scaleX || 1)
           newScaleY = (targetObj.scaleY || 1)
