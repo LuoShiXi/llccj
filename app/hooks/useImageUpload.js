@@ -124,10 +124,12 @@ export function useImageUpload({
             // 确保使用原始像素尺寸（naturalWidth/naturalHeight）
             const pixelWidth = img.naturalWidth || img.width || 0
             const pixelHeight = img.naturalHeight || img.height || 0
+            const objectUrl = URL.createObjectURL(file)
             resolve({
               // 使用时间戳+随机数+索引确保ID唯一性
               id: `img_${Date.now()}_${index}_${Math.random().toString(36).substr(2, 9)}`,
-              url: URL.createObjectURL(file),
+              url: objectUrl,
+              originalUrl: objectUrl,
               name: file.name,
               pixelWidth: pixelWidth,
               pixelHeight: pixelHeight,
@@ -135,9 +137,11 @@ export function useImageUpload({
           }
           img.onerror = () => {
             // 如果加载失败，使用默认值
+            const objectUrl = URL.createObjectURL(file)
             resolve({
               id: `img_${Date.now()}_${index}_${Math.random().toString(36).substr(2, 9)}`,
-              url: URL.createObjectURL(file),
+              url: objectUrl,
+              originalUrl: objectUrl,
               name: file.name,
               pixelWidth: 0,
               pixelHeight: 0,

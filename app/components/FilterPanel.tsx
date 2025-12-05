@@ -44,251 +44,20 @@ export default function FilterPanel({
   isMobile = false,
 }: FilterPanelProps) {
   const [applyingFilter, setApplyingFilter] = useState(false)
-  const [filterPreviews, setFilterPreviews] = useState<Record<string, string>>({})
-  const [generatingPreviews, setGeneratingPreviews] = useState(false)
   const [currentFilter, setCurrentFilter] = useState<string | null>(null) // 当前选中的滤镜
-  const previewCacheRef = useRef<Record<string, Record<string, string>>>({}) // 缓存每个图片的预览图
   const savedSelectedImageIdRef = useRef<string | null>(null) // 保存打开面板时的 selectedImageId，防止应用滤镜时面板关闭
   const currentFilterRef = useRef<string | null>(null) // 使用 ref 保存当前滤镜，避免被 useEffect 重置
   const prevShowPanelRef = useRef<boolean>(false) // 跟踪面板的打开状态，用于检测面板是否刚刚打开
-  const baseImageUrlRef = useRef<Record<string, string>>({}) // 保存每个图片的基准图片URL（originalUrl 或 croppedOriginalUrl），用于预览图生成
+  const baseImageUrlRef = useRef<Record<string, string>>({}) // 保存每个图片的基准图片URL（originalUrl 或 croppedOriginalUrl），用于滤镜应用
+  const selectedImageUrlRef = useRef<string | null>(null) // 保存打开面板时的图片URL，用于恢复原始状态
   const imagesRef = useRef<ImageItem[]>(images) // 使用 ref 保存 images，避免依赖 images 导致重新生成预览图
-
-  // 生成滤镜预览图（优化版：先压缩图片，再应用滤镜，异步分批处理）
-  const generateFilterPreviews = useCallback(async (sourceImageUrl: string, cacheKey: string) => {
-    if (!sourceImageUrl) return
-
-    // 检查缓存
-    if (previewCacheRef.current[cacheKey]) {
-      setFilterPreviews(previewCacheRef.current[cacheKey])
-      return
-    }
-
-    setGeneratingPreviews(true)
-    const previews: Record<string, string> = {}
-    const filterNames = getFilterNames()
-
-    try {
-      // 加载图片
-      const loadImage = (url: string): Promise<HTMLImageElement> => {
-        return new Promise((resolve, reject) => {
-          const img = new Image()
-          img.crossOrigin = 'anonymous'
-          img.onload = () => resolve(img)
-          img.onerror = reject
-          img.src = url
-        })
-      }
-
-      // 极致压缩图片到预览尺寸（先压缩再应用滤镜，避免处理大图）
-      const createCompressedCanvas = async (sourceUrl: string): Promise<HTMLCanvasElement> => {
-        const img = await loadImage(sourceUrl)
-        const canvas = document.createElement('canvas')
-        const ctx = canvas.getContext('2d')
-        if (!ctx) throw new Error('无法获取canvas上下文')
-        
-        // 预览图最大尺寸设为 80x80，极致压缩
-        const maxSize = 80
-        const scale = Math.min(maxSize / img.width, maxSize / img.height, 1)
-        canvas.width = Math.round(img.width * scale)
-        canvas.height = Math.round(img.height * scale)
-        
-        // 使用高质量缩放
-        ctx.imageSmoothingEnabled = true
-        ctx.imageSmoothingQuality = 'high'
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
-        
-        return canvas
-      }
-
-      // 先压缩原始图片为小尺寸 canvas（只加载一次，避免重复加载大图）
-      const compressedCanvas = await createCompressedCanvas(sourceImageUrl)
-      
-      // 原始滤镜预览图（直接使用压缩后的 canvas）
-      previews['Original'] = compressedCanvas.toDataURL('image/jpeg', 0.8)
-
-      // 异步分批处理其他滤镜，避免阻塞主线程
-      const processFilterBatch = async (filterBatch: string[]) => {
-        for (const filterName of filterBatch) {
-          if (filterName === 'Original') continue
-          
-          try {
-            // 对压缩后的小图应用滤镜（而不是对大图），直接使用 canvas 更高效
-            const filteredDataUrl = await applyFilter(compressedCanvas, filterName)
-            previews[filterName] = filteredDataUrl
-            
-            // 每处理一个滤镜，更新一次预览（渐进式显示）
-            // 只在预览图真正变化时才更新，避免不必要的重新渲染
-            setFilterPreviews(prev => {
-              const newPreviews = { ...previews }
-              const prevKeys = Object.keys(prev)
-              const newKeys = Object.keys(newPreviews)
-              // 检查是否有新滤镜或滤镜内容有变化
-              if (prevKeys.length !== newKeys.length || 
-                  !prevKeys.every(key => newKeys.includes(key) && prev[key] === newPreviews[key])) {
-                return newPreviews
-              }
-              return prev // 没有变化，返回原状态，避免重新渲染
-            })
-            
-            // 使用 requestIdleCallback 或 setTimeout 让出主线程
-            await new Promise(resolve => {
-              if ('requestIdleCallback' in window) {
-                requestIdleCallback(() => resolve(undefined), { timeout: 100 })
-              } else {
-                setTimeout(resolve, 0)
-              }
-            })
-          } catch (error) {
-            console.warn(`生成滤镜 ${filterName} 预览图失败:`, error)
-          }
-        }
-      }
-
-      // 分批处理滤镜（每批3个，避免一次性处理太多）
-      const batchSize = 3
-      const otherFilters = filterNames.filter(name => name !== 'Original')
-      
-      for (let i = 0; i < otherFilters.length; i += batchSize) {
-        const batch = otherFilters.slice(i, i + batchSize)
-        await processFilterBatch(batch)
-        
-        // 批次之间也添加延迟，让出主线程给画布操作
-        if (i + batchSize < otherFilters.length) {
-          await new Promise(resolve => {
-            if ('requestIdleCallback' in window) {
-              requestIdleCallback(() => resolve(undefined), { timeout: 50 })
-            } else {
-              setTimeout(resolve, 10)
-            }
-          })
-        }
-      }
-
-      // 缓存所有预览图
-      previewCacheRef.current[cacheKey] = previews
-      setFilterPreviews(previews)
-    } catch (error) {
-      console.error('生成滤镜预览图失败:', error)
-    } finally {
-      setGeneratingPreviews(false)
-    }
-  }, [])
-
-  // 当图片被选中时，异步预加载滤镜预览图（后台静默加载，不阻塞画布操作）
-  useEffect(() => {
-    if (selectedImageId && puzzleCanvasRef.current) {
-      // 使用 requestIdleCallback 在浏览器空闲时执行，避免影响画布操作
-      const schedulePreload = () => {
-        if ('requestIdleCallback' in window) {
-          requestIdleCallback(
-            () => {
-              const canvas = puzzleCanvasRef.current?.fabricCanvasRef?.current
-              if (canvas) {
-                const activeObject = canvas.getActiveObject()
-                if (activeObject) {
-                  const pieceData = activeObject.get('pieceData')
-                  if (pieceData && pieceData.imageId) {
-                    const currentImageUrl = pieceData.imageId
-                    // 找到图片数据（使用 ref 访问 images，避免依赖 images）
-                    const imageItem = imagesRef.current.find((img: ImageItem) => 
-                      img.url === currentImageUrl || 
-                      img.originalUrl === currentImageUrl ||
-                      img.id === selectedImageId
-                    )
-                    if (imageItem) {
-                      // 确定用于生成预览图的基准图片（与滤镜应用逻辑一致）
-                      // 始终使用 originalUrl 或 croppedOriginalUrl，不依赖于当前已应用滤镜的 url
-                      const isCropped = imageItem.originalUrl && imageItem.originalUrl !== imageItem.url
-                      const sourceUrl = isCropped 
-                        ? (imageItem.croppedOriginalUrl || imageItem.url)
-                        : (imageItem.originalUrl || imageItem.url)
-                      
-                      // 保存基准图片URL到 ref，这样即使 images 更新，预览图也不会重新生成
-                      const imageKey = imageItem.id || selectedImageId || 'unknown'
-                      const previousBaseUrl = baseImageUrlRef.current[imageKey]
-                      
-                      // 如果基准图片URL没有变化，且已有缓存，直接使用，不重新生成
-                      if (previousBaseUrl === sourceUrl && previewCacheRef.current[imageKey]) {
-                        setFilterPreviews(previewCacheRef.current[imageKey])
-                        return
-                      }
-                      
-                      // 更新基准图片URL
-                      baseImageUrlRef.current[imageKey] = sourceUrl
-                      
-                      // 缓存键使用 imageKey，确保同一图片的预览图使用相同的缓存
-                      const cacheKey = imageKey
-                      
-                      // 如果缓存中没有，才生成预览图（静默加载）
-                      if (!previewCacheRef.current[cacheKey]) {
-                        // 异步执行，不阻塞
-                        generateFilterPreviews(sourceUrl, cacheKey).catch(err => {
-                          console.warn('预加载滤镜预览图失败:', err)
-                        })
-                      } else {
-                        // 如果已有缓存，直接使用
-                        setFilterPreviews(previewCacheRef.current[cacheKey])
-                      }
-                    }
-                  }
-                }
-              }
-            },
-            { timeout: 2000 } // 最多等待2秒，确保即使浏览器忙碌也会执行
-          )
-        } else {
-          // 降级方案：延迟执行
-          setTimeout(() => {
-            const canvas = puzzleCanvasRef.current?.fabricCanvasRef?.current
-            if (canvas) {
-              const activeObject = canvas.getActiveObject()
-              if (activeObject) {
-                const pieceData = activeObject.get('pieceData')
-                if (pieceData && pieceData.imageId) {
-                  const currentImageUrl = pieceData.imageId
-                  const imageItem = images.find((img: ImageItem) => 
-                    img.url === currentImageUrl || 
-                    img.originalUrl === currentImageUrl ||
-                    img.id === selectedImageId
-                  )
-                  if (imageItem) {
-                    // 确定用于生成预览图的基准图片（与滤镜应用逻辑一致）
-                    const isCropped = imageItem.originalUrl && imageItem.originalUrl !== imageItem.url
-                    const sourceUrl = isCropped 
-                      ? (imageItem.croppedOriginalUrl || imageItem.url)
-                      : (imageItem.originalUrl || imageItem.url)
-                    // 缓存键需要包含 sourceUrl，确保裁剪前后的预览图使用不同的缓存
-                    const urlKey = sourceUrl.length > 100 ? sourceUrl.substring(0, 100) : sourceUrl
-                    const cacheKey = `${imageItem.id || 'img'}_${urlKey}`
-                    if (!previewCacheRef.current[cacheKey]) {
-                      generateFilterPreviews(sourceUrl, cacheKey).catch(err => {
-                        console.warn('预加载滤镜预览图失败:', err)
-                      })
-                    } else {
-                      setFilterPreviews(previewCacheRef.current[cacheKey])
-                    }
-                  }
-                }
-              }
-            }
-          }, 300)
-        }
-      }
-
-      // 延迟一下，确保 canvas 已初始化
-      const timer = setTimeout(schedulePreload, 100)
-
-      return () => clearTimeout(timer)
-    }
-  }, [selectedImageId, generateFilterPreviews, puzzleCanvasRef]) // 移除 images 依赖，避免应用滤镜后重新生成预览图
 
   // 更新 imagesRef
   useEffect(() => {
     imagesRef.current = images
   }, [images])
 
-  // 当打开面板时，确保预览图已加载（如果缓存中没有才显示加载状态）
+  // 当打开面板时，保存当前图片的URL和基准URL
   useEffect(() => {
     if (showPanel && selectedImageId && puzzleCanvasRef.current) {
       const canvas = puzzleCanvasRef.current?.fabricCanvasRef?.current
@@ -298,110 +67,100 @@ export default function FilterPanel({
           const pieceData = activeObject.get('pieceData')
           if (pieceData && pieceData.imageId) {
             const currentImageUrl = pieceData.imageId
-            // 使用 ref 访问 images，避免依赖 images 导致重新生成预览图
-            const imageItem = imagesRef.current.find((img: ImageItem) => 
-              img.url === currentImageUrl || 
+
+            // 保存打开面板时的图片URL，用于恢复原始状态
+            selectedImageUrlRef.current = currentImageUrl
+
+            // 找到图片数据
+            const imageItem = imagesRef.current.find((img: ImageItem) =>
+              img.url === currentImageUrl ||
               img.originalUrl === currentImageUrl ||
               img.id === selectedImageId
             )
+
             if (imageItem) {
-              // ⭐ 关键：在打开面板时，如果原始图片还没有保存，立即保存
               const isCropped = imageItem.originalUrl && imageItem.originalUrl !== imageItem.url
-              let needSaveOriginal = false
-              
+              // ⭐ 关键修复：确定基准图片URL（用于滤镜应用）
+              // 优先使用已保存的原始图片URL，只有在它们不存在且当前URL确实是原始图片时才使用当前URL
+              let sourceUrl: string
               if (isCropped) {
-                // 图片被裁剪过，需要保存 croppedOriginalUrl
-                if (!imageItem.croppedOriginalUrl) {
-                  needSaveOriginal = true
+                // 图片被裁剪过
+                if (imageItem.croppedOriginalUrl) {
+                  // 优先使用已保存的裁剪后原始图片
+                  sourceUrl = imageItem.croppedOriginalUrl
+                } else if (imageItem.originalUrl && currentImageUrl === imageItem.originalUrl) {
+                  // 如果 croppedOriginalUrl 不存在，但当前URL等于 originalUrl（裁剪前的原始图片）
+                  // 说明这是第一次应用滤镜，且当前显示的是裁剪前的原始图片
+                  // 但我们需要裁剪后的原始图片，所以使用 imageItem.url（如果它确实是裁剪后的原始图片）
+                  // 更安全的做法：如果 currentImageUrl 等于 imageItem.url，说明当前显示的就是裁剪后的原始图片
+                  sourceUrl = currentImageUrl === imageItem.url ? imageItem.url : imageItem.originalUrl
+                } else {
+                  // 如果都不存在，且当前URL不等于 originalUrl
+                  // ⭐ 关键修复：检查 currentImageUrl 是否等于 imageItem.url
+                  // 如果相等，说明当前显示的就是原始图片（没有滤镜），使用它
+                  // 如果不相等，说明可能已经应用了滤镜，此时应该使用 currentImageUrl（画布上实际显示的URL）
+                  // 但更安全的做法是：如果 currentImageUrl !== imageItem.url，说明 imageItem.url 可能已经更新为带滤镜的URL
+                  // 此时无法确定真正的原始图片，应该警告用户
+                  if (currentImageUrl === imageItem.url) {
+                    sourceUrl = imageItem.url
+                  } else {
+                    // currentImageUrl !== imageItem.url，说明可能已经应用了滤镜
+                    // 此时无法确定真正的原始图片，使用 currentImageUrl 作为后备（可能是原始图片，也可能是带滤镜的）
+                    console.warn('无法确定真正的原始图片，使用 currentImageUrl 作为后备', {
+                      currentImageUrl,
+                      imageItemUrl: imageItem.url,
+                      originalUrl: imageItem.originalUrl,
+                      croppedOriginalUrl: imageItem.croppedOriginalUrl
+                    })
+                    sourceUrl = currentImageUrl
+                  }
                 }
               } else {
-                // 图片没有被裁剪过，需要保存 originalUrl
-                if (!imageItem.originalUrl) {
-                  needSaveOriginal = true
-                }
-              }
-              
-              // 如果需要保存原始图片，立即保存
-              if (needSaveOriginal) {
-                const imageIndex = selectedImageUrls.findIndex((url: string) => url === currentImageUrl)
-                const selectedId = selectedImageIds[imageIndex]
-                if (selectedId) {
-                  // 确定要保存的原始图片URL（当前图片，假设还没有应用滤镜）
-                  const originalUrlToSave = imageItem.url
-                  
-                  // 更新 images 数组，保存原始图片URL
-                  onImagesUpdate((prevImages: ImageItem[]) =>
-                    prevImages.map((img: ImageItem) => {
-                      if (img.id === selectedId) {
-                        const updatedItem: ImageItem = { ...img }
-                        
-                        if (isCropped) {
-                          if (!updatedItem.croppedOriginalUrl) {
-                            updatedItem.croppedOriginalUrl = originalUrlToSave
-                          }
-                        } else {
-                          if (!updatedItem.originalUrl) {
-                            updatedItem.originalUrl = originalUrlToSave
-                          }
-                        }
-                        
-                        return updatedItem
-                      }
-                      return img
-                    })
-                  )
-                  
-                  // 更新 imageItem 的引用
-                  if (isCropped) {
-                    imageItem.croppedOriginalUrl = originalUrlToSave
+                // 图片没有被裁剪过
+                if (imageItem.originalUrl) {
+                  // 优先使用已保存的原始图片
+                  sourceUrl = imageItem.originalUrl
+                } else if (currentImageUrl === imageItem.url) {
+                  // 如果 originalUrl 不存在，且当前URL等于 imageItem.url
+                  // 说明这是第一次应用滤镜，当前显示的就是原始图片
+                  sourceUrl = imageItem.url
+                } else {
+                  // 如果都不存在，且当前URL不等于 imageItem.url
+                  // ⭐ 关键修复：检查 currentImageUrl 是否等于 imageItem.url
+                  // 如果相等，说明当前显示的就是原始图片（没有滤镜），使用它
+                  // 如果不相等，说明可能已经应用了滤镜，此时应该使用 currentImageUrl（画布上实际显示的URL）
+                  // 但更安全的做法是：如果 currentImageUrl !== imageItem.url，说明 imageItem.url 可能已经更新为带滤镜的URL
+                  // 此时无法确定真正的原始图片，应该警告用户
+                  if (currentImageUrl === imageItem.url) {
+                    sourceUrl = imageItem.url
                   } else {
-                    imageItem.originalUrl = originalUrlToSave
+                    // currentImageUrl !== imageItem.url，说明可能已经应用了滤镜
+                    // 此时无法确定真正的原始图片，使用 currentImageUrl 作为后备（可能是原始图片，也可能是带滤镜的）
+                    console.warn('无法确定真正的原始图片，使用 currentImageUrl 作为后备', {
+                      currentImageUrl,
+                      imageItemUrl: imageItem.url,
+                      originalUrl: imageItem.originalUrl
+                    })
+                    sourceUrl = currentImageUrl
                   }
-                  
-                  // 更新 imagesRef
-                  imagesRef.current = imagesRef.current.map((img: ImageItem) => {
-                    if (img.id === selectedId) {
-                      if (isCropped) {
-                        return { ...img, croppedOriginalUrl: originalUrlToSave }
-                      } else {
-                        return { ...img, originalUrl: originalUrlToSave }
-                      }
-                    }
-                    return img
-                  })
                 }
               }
-              
-              // 确定用于生成预览图的基准图片（与滤镜应用逻辑一致）
-              // 始终使用 originalUrl 或 croppedOriginalUrl，不依赖于当前已应用滤镜的 url
-              const sourceUrl = isCropped 
-                ? (imageItem.croppedOriginalUrl || imageItem.url)
-                : (imageItem.originalUrl || imageItem.url)
-              
-              // 使用 imageItem.id 作为缓存键，确保同一图片的预览图使用相同的缓存
+
               const imageKey = imageItem.id || selectedImageId || 'unknown'
-              const cacheKey = imageKey
-              
-              // 保存基准图片URL到 ref，这样即使 images 更新，预览图也不会重新生成
-              const previousBaseUrl = baseImageUrlRef.current[imageKey]
-              
-              // 如果基准图片URL没有变化，且已有缓存，直接返回，不执行任何操作
-              // 这是最重要的检查，避免应用滤镜后重新生成预览图
-              if (previousBaseUrl === sourceUrl && previewCacheRef.current[cacheKey]) {
-                // 完全不执行任何操作，包括不调用 setFilterPreviews，避免重新渲染
-                return
-              }
-              
+
+              // 保存基准图片URL
+              baseImageUrlRef.current[imageKey] = sourceUrl
+
               // 检测面板是否刚刚打开（从 false 变为 true）
               const isPanelJustOpened = !prevShowPanelRef.current && showPanel
-              
-              // 只在面板刚刚打开时检测并更新滤镜，避免覆盖用户刚刚选择的滤镜
-              if (isPanelJustOpened) {
+
+              // 只在面板刚刚打开时检测并更新滤镜状态
+              if (isPanelJustOpened && currentFilterRef.current === null) {
                 // 确定基准图片URL（用于判断当前是否应用了滤镜）
-                const baseUrl = isCropped 
+                const baseUrl = isCropped
                   ? (imageItem.croppedOriginalUrl || imageItem.url)
                   : (imageItem.originalUrl || imageItem.url)
-                
+
                 // 如果当前URL等于基准URL，说明是原始图片（没有滤镜）
                 if (currentImageUrl === baseUrl || (!imageItem.originalUrl && !imageItem.croppedOriginalUrl)) {
                   setCurrentFilter('Original')
@@ -412,36 +171,15 @@ export default function FilterPanel({
                   currentFilterRef.current = null
                 }
               }
-              
-              // 更新基准图片URL
-              baseImageUrlRef.current[imageKey] = sourceUrl
-              
-              // 如果缓存中已有，直接使用，不显示加载状态
-              if (previewCacheRef.current[cacheKey]) {
-                const cachedPreviews = previewCacheRef.current[cacheKey]
-                const currentKeys = Object.keys(filterPreviews)
-                const cachedKeys = Object.keys(cachedPreviews)
-                // 只在预览图状态不同时才更新，避免不必要的重新渲染
-                if (currentKeys.length === 0 || 
-                    currentKeys.length !== cachedKeys.length ||
-                    !currentKeys.every(key => cachedKeys.includes(key) && filterPreviews[key] === cachedPreviews[key])) {
-                  setFilterPreviews(cachedPreviews)
-                }
-                setGeneratingPreviews(false)
-              } else {
-                // 如果缓存中没有，显示加载状态并生成
-                setGeneratingPreviews(true)
-                generateFilterPreviews(sourceUrl, cacheKey)
-              }
             }
           }
         }
       }
     }
-    
+
     // 更新面板状态
     prevShowPanelRef.current = showPanel
-  }, [showPanel, selectedImageId, generateFilterPreviews, puzzleCanvasRef]) // 移除 images 依赖，避免应用滤镜后重新生成预览图
+  }, [showPanel, selectedImageId, puzzleCanvasRef])
 
   // 点击外部关闭滤镜面板
   useEffect(() => {
@@ -475,6 +213,10 @@ export default function FilterPanel({
       return
     }
 
+    // 立即更新 ref 和 state，防止 useEffect 重新执行时重置滤镜状态
+    currentFilterRef.current = filterName
+    setCurrentFilter(filterName)
+
     setApplyingFilter(true)
 
     try {
@@ -493,15 +235,15 @@ export default function FilterPanel({
           const pieceData = obj.get('pieceData')
           if (!pieceData || !pieceData.imageId) return false
           // 检查是否匹配
-          const imageItem = images.find((img: ImageItem) => 
-            img.id === effectiveId || 
-            img.url === effectiveId || 
+          const imageItem = images.find((img: ImageItem) =>
+            img.id === effectiveId ||
+            img.url === effectiveId ||
             img.url === pieceData.imageId ||
             img.originalUrl === pieceData.imageId
           )
           return imageItem !== undefined
         }) as any
-        
+
         // 如果找到了对象，选中它
         if (activeObject) {
           canvas.setActiveObject(activeObject)
@@ -520,7 +262,7 @@ export default function FilterPanel({
       }
 
       const currentImageUrl = pieceData.imageId
-      
+
       // 找到图片数据（使用 effectiveId）
       let imageItem = images.find((img: ImageItem) => {
         if (img.url === effectiveId || img.url === currentImageUrl) {
@@ -536,8 +278,8 @@ export default function FilterPanel({
       })
 
       if (!imageItem) {
-        imageItem = images.find((img: ImageItem) => 
-          img.url === currentImageUrl || 
+        imageItem = images.find((img: ImageItem) =>
+          img.url === currentImageUrl ||
           img.originalUrl === currentImageUrl ||
           img.id === currentImageUrl
         )
@@ -556,86 +298,159 @@ export default function FilterPanel({
       // 判断图片是否被裁剪过
       // 如果 originalUrl 存在且与当前 url 不同，说明图片被裁剪过
       const isCropped = imageItem.originalUrl && imageItem.originalUrl !== imageItem.url
-      
+
       // ⭐ 关键：在应用任何滤镜前，先确保原始图片被保存
       // 1. 如果图片被裁剪过，需要保存 croppedOriginalUrl（裁剪后的原始图片，没有滤镜）
       // 2. 如果图片没有被裁剪过，需要保存 originalUrl（原始图片，没有滤镜）
       // 3. 如果这些都不存在，说明这是第一次应用滤镜，应该先保存当前的图片作为原始图片
-      
+      // 4. ⭐ 重要：需要检查当前图片是否已经应用了滤镜。如果 currentImageUrl 不等于 originalUrl/croppedOriginalUrl，
+      //    且不是裁剪导致的，说明已经应用了滤镜，此时应该使用已保存的 originalUrl/croppedOriginalUrl
+
       let baseImageUrl: string
       let needSaveOriginal = false // 标记是否需要保存原始图片
-      
-      if (isCropped) {
+
+      // ⭐ 关键修复：确保始终使用真正的原始图片（没有滤镜的版本）
+      // 核心原则：
+      // 1. 如果 originalUrl/croppedOriginalUrl 已存在，说明之前已经保存过原始图片，应该始终使用它们
+      // 2. 如果不存在，说明这是第一次应用滤镜，此时 imageItem.url 应该是原始图片（没有滤镜）
+      //    应该使用 imageItem.url 作为基准，并保存它作为 originalUrl/croppedOriginalUrl
+      // 3. 重要：一旦保存了 originalUrl/croppedOriginalUrl，就永远不要覆盖它，确保"原始"滤镜始终显示真正的原始图片
+
+      // 优先使用面板打开时缓存的基准URL，确保始终回到未加滤镜的版本
+      const imageKey = imageItem.id || effectiveId || 'unknown'
+      const cachedBaseUrl = baseImageUrlRef.current[imageKey]
+
+      if (cachedBaseUrl) {
+        baseImageUrl = cachedBaseUrl
+      } else if (isCropped) {
         // 图片被裁剪过
         if (imageItem.croppedOriginalUrl) {
-          // 如果有 croppedOriginalUrl，使用它（裁剪后的原始图片，没有滤镜）
+          // 如果有 croppedOriginalUrl，始终使用它（裁剪后的原始图片，没有滤镜）
           baseImageUrl = imageItem.croppedOriginalUrl
+        } else if (imageItem.originalUrl) {
+          // 如果没有 croppedOriginalUrl 但有 originalUrl
+          // ⭐ 关键修复：检查当前URL，以判断是否已经应用了滤镜
+          if (currentImageUrl === imageItem.originalUrl) {
+            // 当前URL等于 originalUrl（裁剪前的原始图片），说明当前显示的是裁剪前的原始图片
+            // 但我们需要裁剪后的原始图片，检查 imageItem.url 是否确实是裁剪后的原始图片
+            if (currentImageUrl === imageItem.url) {
+              // 当前显示的就是裁剪后的原始图片，使用它
+              baseImageUrl = imageItem.url
+              needSaveOriginal = true
+            } else {
+              // 当前显示的是裁剪前的原始图片，但我们需要裁剪后的
+              // 使用 originalUrl 作为后备（虽然可能不是裁剪后的）
+              baseImageUrl = imageItem.originalUrl
+            }
+          } else if (currentImageUrl === imageItem.url) {
+            // 当前URL等于 imageItem.url，且不等于 originalUrl
+            // 说明当前显示的是裁剪后的图片，且可能是原始图片（没有滤镜）
+            // 使用它作为基准
+            baseImageUrl = imageItem.url
+            needSaveOriginal = true
+          } else {
+            // 当前URL既不等于 originalUrl 也不等于 imageItem.url
+            // 说明可能已经应用了滤镜，使用 originalUrl 作为后备（虽然可能不是裁剪后的）
+            console.warn('检测到 croppedOriginalUrl 不存在，且当前URL可能已应用滤镜，使用 originalUrl 作为后备')
+            baseImageUrl = imageItem.originalUrl
+          }
         } else {
-          // 如果没有 croppedOriginalUrl，说明这是第一次应用滤镜
-          // 当前 imageItem.url 应该是裁剪后的原始图片（没有滤镜），使用它作为基准
-          // 但需要先保存它作为 croppedOriginalUrl
-          baseImageUrl = imageItem.url
-          needSaveOriginal = true
+          // 如果 originalUrl 和 croppedOriginalUrl 都不存在
+          // ⭐ 关键修复：检查当前URL是否等于 imageItem.url，以判断是否已经应用了滤镜
+          if (currentImageUrl === imageItem.url) {
+            // 当前URL等于 imageItem.url，说明这是第一次应用滤镜，当前显示的就是原始图片
+            baseImageUrl = imageItem.url
+            needSaveOriginal = true
+          } else {
+            // 当前URL不等于 imageItem.url，说明可能已经应用了滤镜
+            // ⭐ 关键修复：如果 imageItem.url 可能已经更新为带滤镜的URL，使用 currentImageUrl 作为后备
+            // 但更安全的做法是：如果 originalUrl 不存在，且 currentImageUrl !== imageItem.url，
+            // 说明可能已经应用了滤镜，此时应该使用 currentImageUrl（画布上实际显示的URL）
+            // 但这也可能不准确，所以记录警告
+            console.warn('无法确定真正的原始图片，使用 currentImageUrl 作为后备', {
+              currentImageUrl,
+              imageItemUrl: imageItem.url,
+              originalUrl: imageItem.originalUrl,
+              croppedOriginalUrl: imageItem.croppedOriginalUrl
+            })
+            baseImageUrl = currentImageUrl
+          }
         }
       } else {
         // 图片没有被裁剪过
         if (imageItem.originalUrl) {
-          // 如果有 originalUrl，使用它（原始图片，没有滤镜）
+          // 如果有 originalUrl，始终使用它（原始图片，没有滤镜）
           baseImageUrl = imageItem.originalUrl
         } else {
-          // 如果没有 originalUrl，说明这是第一次应用滤镜
-          // 当前 imageItem.url 应该是原始图片（没有滤镜），使用它作为基准
-          // 但需要先保存它作为 originalUrl
-          baseImageUrl = imageItem.url
-          needSaveOriginal = true
+          // 如果没有 originalUrl
+          // ⭐ 关键修复：检查当前URL是否等于 imageItem.url，以判断是否已经应用了滤镜
+          if (currentImageUrl === imageItem.url) {
+            // 当前URL等于 imageItem.url，说明这是第一次应用滤镜，当前显示的就是原始图片
+            baseImageUrl = imageItem.url
+            needSaveOriginal = true
+          } else {
+            // 当前URL不等于 imageItem.url，说明可能已经应用了滤镜
+            // ⭐ 关键修复：如果 imageItem.url 可能已经更新为带滤镜的URL，使用 currentImageUrl 作为后备
+            // 但这也可能不准确，所以记录警告
+            console.warn('无法确定真正的原始图片，使用 currentImageUrl 作为后备', {
+              currentImageUrl,
+              imageItemUrl: imageItem.url,
+              originalUrl: imageItem.originalUrl
+            })
+            baseImageUrl = currentImageUrl
+          }
         }
       }
-      
+
       // 找到该图片在 selectedImageUrls 中的索引
       const imageIndex = selectedImageUrls.findIndex((url: string) => url === currentImageUrl)
       if (imageIndex === -1) {
         throw new Error('图片不在选中列表中')
       }
-      
-      // ⭐ 关键：如果需要保存原始图片，先更新 images 数组，保存原始图片URL
+
+      // ⭐ 如果需要保存原始图片，先更新 images 数组，保存原始图片URL
+      // 重要：只有在 originalUrl/croppedOriginalUrl 不存在时才保存，确保不会覆盖已存在的原始图片
       if (needSaveOriginal) {
         const selectedId = selectedImageIds[imageIndex]
         if (selectedId) {
-          // 先更新 imageItem 的引用，确保立即使用更新后的值
-          if (isCropped) {
-            // 保存裁剪后的原始图片（没有滤镜的版本）
-            imageItem.croppedOriginalUrl = baseImageUrl
-            // 保留原有的 originalUrl（裁剪前的原始图片），如果不存在则保持不变
-          } else {
-            // 保存原始图片（没有滤镜的版本）
-            imageItem.originalUrl = baseImageUrl
-          }
-          
           // 同步更新 images 数组，保存原始图片URL
+          // ⭐ 关键：使用函数式更新，确保基于最新的 images 状态
           onImagesUpdate((prevImages: ImageItem[]) =>
             prevImages.map((img: ImageItem) => {
               if (img.id === selectedId) {
                 const updatedItem: ImageItem = { ...img }
-                
+
                 if (isCropped) {
+                  // 图片被裁剪过
+                  // 只有在 croppedOriginalUrl 不存在时才保存，确保不会覆盖
                   if (!updatedItem.croppedOriginalUrl) {
                     updatedItem.croppedOriginalUrl = baseImageUrl
                   }
-                  if (!updatedItem.originalUrl) {
+                  // 保留原有的 originalUrl（裁剪前的原始图片），如果不存在则保持不变
+                  if (!updatedItem.originalUrl && imageItem.originalUrl) {
                     updatedItem.originalUrl = imageItem.originalUrl
                   }
                 } else {
+                  // 图片没有被裁剪过
+                  // 只有在 originalUrl 不存在时才保存，确保不会覆盖
                   if (!updatedItem.originalUrl) {
                     updatedItem.originalUrl = baseImageUrl
                   }
                 }
-                
+
+                // 更新 imageItem 的引用，确保立即使用更新后的值
+                if (isCropped) {
+                  imageItem.croppedOriginalUrl = updatedItem.croppedOriginalUrl || baseImageUrl
+                } else {
+                  imageItem.originalUrl = updatedItem.originalUrl || baseImageUrl
+                }
+
                 return updatedItem
               }
               return img
             })
           )
-          
+
           // 更新 baseImageUrl，确保使用保存后的值
           if (isCropped) {
             baseImageUrl = imageItem.croppedOriginalUrl || baseImageUrl
@@ -645,15 +460,76 @@ export default function FilterPanel({
         }
       }
 
-      // 如果选择原始滤镜，恢复为基准图片（裁剪后的原始图片或原始图片）
+      // 如果选择原始滤镜，恢复到真正的原始图片（没有滤镜的版本）
       let newImageUrl: string
       if (filterName === 'Original') {
-        // 直接使用 baseImageUrl，它已经是正确的基准图片（没有滤镜的版本）
-        newImageUrl = baseImageUrl
+        // ⭐ 关键修复：优先使用已保存的 originalUrl 或 croppedOriginalUrl
+        // 如果它们不存在，才使用 baseImageUrl
+        if (isCropped) {
+          // 图片被裁剪过，优先使用裁剪后的原始图片
+          if (imageItem.croppedOriginalUrl) {
+            newImageUrl = imageItem.croppedOriginalUrl
+          } else if (imageItem.originalUrl) {
+            // 如果 croppedOriginalUrl 不存在，使用 originalUrl（裁剪前的原始图片）作为后备
+            // 虽然它不是裁剪后的，但至少是没有滤镜的
+            console.warn('croppedOriginalUrl 不存在，使用 originalUrl 作为后备', {
+              originalUrl: imageItem.originalUrl,
+              croppedOriginalUrl: imageItem.croppedOriginalUrl
+            })
+            newImageUrl = imageItem.originalUrl
+          } else {
+            // 如果都不存在，使用 baseImageUrl
+            console.warn('已保存的原始URL不存在，使用 baseImageUrl', {
+              baseImageUrl,
+              originalUrl: imageItem.originalUrl,
+              croppedOriginalUrl: imageItem.croppedOriginalUrl,
+              isCropped
+            })
+            newImageUrl = baseImageUrl
+          }
+        } else {
+          // 图片没有被裁剪过
+          if (imageItem.originalUrl) {
+            newImageUrl = imageItem.originalUrl
+          } else {
+            // 如果 originalUrl 不存在，使用 baseImageUrl
+            console.warn('已保存的原始URL不存在，使用 baseImageUrl', {
+              baseImageUrl,
+              originalUrl: imageItem.originalUrl,
+              isCropped
+            })
+            newImageUrl = baseImageUrl
+          }
+        }
       } else {
         // 应用滤镜：始终基于基准图片（没有滤镜的版本）应用，避免滤镜堆叠
-        // applyFilter 函数内部已经有缓存机制和分批处理优化，相同图片+相同滤镜会直接返回缓存结果
-        newImageUrl = await applyFilter(baseImageUrl, filterName)
+        // ⭐ 关键修复：先检查原始图片尺寸，如果小于1920px，使用 Infinity 保持原始尺寸
+        // 这样可以避免图片被不必要地压缩，导致图片缩小
+        let maxSize = 1920 // 默认最大尺寸1920px
+        try {
+          // 加载图片检查尺寸
+          const img = new Image()
+          img.crossOrigin = 'anonymous'
+          await new Promise((resolve, reject) => {
+            img.onload = resolve
+            img.onerror = reject
+            img.src = baseImageUrl
+          })
+          // 如果原始图片小于1920px，使用 Infinity 保持原始尺寸
+          if (img.naturalWidth <= 1920 && img.naturalHeight <= 1920) {
+            maxSize = Infinity
+          }
+        } catch (error) {
+          console.warn('无法检查图片尺寸，使用默认 maxSize:', error)
+          // 如果检查失败，使用默认值
+        }
+
+        newImageUrl = await applyFilter(baseImageUrl, filterName, {
+          maxSize: maxSize, // 根据原始图片尺寸动态设置
+          format: 'jpeg', // 使用JPEG格式，文件更小，处理更快
+          quality: 0.85, // 高质量JPEG
+          useCache: true, // 启用缓存，相同图片+相同滤镜会直接返回缓存结果
+        })
       }
 
       // 更新图片
@@ -665,24 +541,24 @@ export default function FilterPanel({
             prevImages.map((img: ImageItem) => {
               if (img.id === selectedId) {
                 const updatedItem: ImageItem = { ...img, url: newImageUrl }
-                
+
                 // 保留原有的 originalUrl 和 croppedOriginalUrl
                 // 如果图片被裁剪过：
                 //   - originalUrl 保存的是裁剪前的原始图片
                 //   - croppedOriginalUrl 保存的是裁剪后的原始图片（没有滤镜的版本）
                 // 如果图片没有被裁剪过：
                 //   - originalUrl 保存的是真正的原始图片
-                
+
                 // 确保 originalUrl 和 croppedOriginalUrl 被正确保存
                 // 关键：这些值应该已经在应用滤镜前被保存了，这里只是确保它们不被覆盖
-                
+
                 // 如果图片被裁剪过
                 if (isCropped) {
                   // 保留原有的 originalUrl（裁剪前的原始图片）
                   if (!updatedItem.originalUrl) {
                     updatedItem.originalUrl = imageItem.originalUrl
                   }
-                  
+
                   // 确保 croppedOriginalUrl 被保存（裁剪后的原始图片，没有滤镜的版本）
                   // 如果还没有 croppedOriginalUrl，使用 baseImageUrl（应该已经在前面保存了）
                   if (!updatedItem.croppedOriginalUrl) {
@@ -696,7 +572,7 @@ export default function FilterPanel({
                     updatedItem.originalUrl = baseImageUrl
                   }
                 }
-                
+
                 return updatedItem
               }
               return img
@@ -706,7 +582,7 @@ export default function FilterPanel({
 
         // 更新画布上的图片
         onImageUpdate(imageIndex, currentImageUrl, newImageUrl)
-        
+
         // 更新图片后，确保对象保持选中状态（防止面板关闭）
         setTimeout(() => {
           const canvas = puzzleCanvasRef.current?.fabricCanvasRef?.current
@@ -717,17 +593,18 @@ export default function FilterPanel({
               const pieceData = obj.get('pieceData')
               return pieceData && pieceData.imageId === newImageUrl
             })
-            
+
             if (updatedObject) {
               canvas.setActiveObject(updatedObject)
               canvas.renderAll()
             }
           }
         }, 100)
-        
+
         // 更新选中的滤镜状态（不关闭面板）
+        // 先更新 ref，确保即使 useEffect 重新执行也不会覆盖用户的选择
+        currentFilterRef.current = filterName
         setCurrentFilter(filterName)
-        currentFilterRef.current = filterName // 同步更新 ref
       }
     } catch (error) {
       console.error('应用滤镜失败:', error)
@@ -747,6 +624,7 @@ export default function FilterPanel({
       currentFilterRef.current = null
       setCurrentFilter(null)
       prevShowPanelRef.current = false // 重置面板状态跟踪
+      selectedImageUrlRef.current = null // 清除保存的图片URL
     }
   }, [showPanel, selectedImageId])
 
@@ -780,58 +658,61 @@ export default function FilterPanel({
             <X size={16} />
           </button>
         </div>
-        {generatingPreviews && Object.keys(filterPreviews).length === 0 ? (
-          <div className="flex items-center justify-center py-8">
-            <div className="text-sm text-gray-500 dark:text-gray-400">正在生成预览...</div>
-          </div>
-        ) : (
-          <div className="grid grid-cols-3 gap-3">
-            {getFilterNames().map((filterName) => {
-              const previewUrl = filterPreviews[filterName]
-              return (
-                <button
-                  key={filterName}
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    e.preventDefault()
-                    handleApplyFilter(filterName)
-                  }}
-                  onMouseDown={(e) => {
-                    e.stopPropagation()
-                  }}
-                  className={`flex flex-col items-center gap-1.5 p-2 rounded-lg transition-all hover:bg-gray-100 dark:hover:bg-gray-800 active:scale-95 ${
-                    currentFilter === filterName 
-                      ? 'bg-purple-50 dark:bg-purple-900/30 ring-2 ring-purple-500 dark:ring-purple-400' 
-                      : ''
+        <div className="grid grid-cols-3 gap-3">
+          {getFilterNames().map((filterName) => {
+            // 为每个滤镜生成一个颜色占位框
+            // 使用滤镜名称的hash来生成一致的颜色
+            const getFilterColor = (name: string) => {
+              // 为不同滤镜生成不同的颜色
+              const colors: Record<string, string> = {
+                'Original': 'bg-gradient-to-br from-gray-300 to-gray-400 dark:from-gray-600 dark:to-gray-700',
+                '_1977': 'bg-gradient-to-br from-amber-300 to-orange-400 dark:from-amber-600 dark:to-orange-700',
+                'Aden': 'bg-gradient-to-br from-blue-300 to-cyan-400 dark:from-blue-600 dark:to-cyan-700',
+                'Clarendon': 'bg-gradient-to-br from-purple-300 to-pink-400 dark:from-purple-600 dark:to-pink-700',
+                'Gingham': 'bg-gradient-to-br from-green-300 to-emerald-400 dark:from-green-600 dark:to-emerald-700',
+                'Inkwell': 'bg-gradient-to-br from-gray-700 to-gray-900 dark:from-gray-800 dark:to-gray-950',
+                'LoFi': 'bg-gradient-to-br from-yellow-300 to-amber-400 dark:from-yellow-600 dark:to-amber-700',
+                'Moon': 'bg-gradient-to-br from-slate-300 to-slate-400 dark:from-slate-600 dark:to-slate-700',
+                'Nashville': 'bg-gradient-to-br from-rose-300 to-pink-400 dark:from-rose-600 dark:to-pink-700',
+                'Valencia': 'bg-gradient-to-br from-orange-300 to-red-400 dark:from-orange-600 dark:to-red-700',
+                'Walden': 'bg-gradient-to-br from-teal-300 to-cyan-400 dark:from-teal-600 dark:to-cyan-700',
+                'XPro2': 'bg-gradient-to-br from-violet-300 to-purple-400 dark:from-violet-600 dark:to-purple-700',
+                'Reyes': 'bg-gradient-to-br from-amber-200 to-yellow-300 dark:from-amber-700 dark:to-yellow-800',
+              }
+              return colors[name] || 'bg-gradient-to-br from-gray-300 to-gray-400 dark:from-gray-600 dark:to-gray-700'
+            }
+
+            return (
+              <button
+                key={filterName}
+                onClick={(e) => {
+                  e.stopPropagation()
+                  e.preventDefault()
+                  handleApplyFilter(filterName)
+                }}
+                onMouseDown={(e) => {
+                  e.stopPropagation()
+                }}
+                className={`flex flex-col items-center gap-1.5 p-2 rounded-lg transition-all hover:bg-gray-100 dark:hover:bg-gray-800 active:scale-95 ${currentFilter === filterName
+                  ? 'bg-purple-50 dark:bg-purple-900/30 ring-2 ring-purple-500 dark:ring-purple-400'
+                  : ''
                   }`}
-                  disabled={applyingFilter}
-                  title={getFilterNameCN(filterName)}
-                >
-                  <div className={`w-16 h-16 rounded-md overflow-hidden flex items-center justify-center ${
-                    currentFilter === filterName
-                      ? 'border-2 border-purple-500 dark:border-purple-400 shadow-md shadow-purple-500/50 dark:shadow-purple-400/50'
-                      : 'border border-gray-200 dark:border-gray-700 bg-gray-100 dark:bg-gray-800'
-                  }`}>
-                    {previewUrl ? (
-                      <img 
-                        src={previewUrl} 
-                        alt={filterName}
-                        className="w-full h-full object-cover"
-                      />
-                    ) : (
-                      <div className="w-full h-full bg-gray-200 dark:bg-gray-700 animate-pulse" />
-                    )}
-                  </div>
-                  <span className="text-[10px] font-medium text-gray-700 dark:text-gray-300 text-center leading-tight">
-                    {getFilterNameCN(filterName)}
-                  </span>
-                </button>
-              )
-            })}
-          </div>
-        )}
+                disabled={applyingFilter}
+                title={getFilterNameCN(filterName)}
+              >
+                <div className={`w-16 h-16 rounded-md overflow-hidden flex items-center justify-center ${currentFilter === filterName
+                  ? 'border-2 border-purple-500 dark:border-purple-400 shadow-md shadow-purple-500/50 dark:shadow-purple-400/50'
+                  : 'border border-gray-200 dark:border-gray-700'
+                  } ${getFilterColor(filterName)}`}>
+                </div>
+                <span className="text-[10px] font-medium text-gray-700 dark:text-gray-300 text-center leading-tight">
+                  {getFilterNameCN(filterName)}
+                </span>
+              </button>
+            )
+          })}
+        </div>
       </div>
     </div>
   )
 }
-

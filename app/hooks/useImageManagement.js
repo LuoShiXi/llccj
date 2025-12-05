@@ -352,15 +352,14 @@ export function useImageManagement({
       return
     }
 
-    // 保存当前对象的变换信息和其他属性
     const savedState = {
       left: targetObj.left,
       top: targetObj.top,
-      scaleX: targetObj.scaleX,
-      scaleY: targetObj.scaleY,
       angle: targetObj.angle || 0,
       originalWidth: targetObj.get("originalWidth"),
       originalHeight: targetObj.get("originalHeight"),
+      displayWidth: typeof targetObj.getScaledWidth === 'function' ? targetObj.getScaledWidth() : (targetObj.width * (targetObj.scaleX || 1)),
+      displayHeight: typeof targetObj.getScaledHeight === 'function' ? targetObj.getScaledHeight() : (targetObj.height * (targetObj.scaleY || 1)),
     }
 
     const pieceData = targetObj.get("pieceData")
@@ -384,13 +383,16 @@ export function useImageManagement({
           originalHeight: originalHeight,
         })
 
-        // 计算新的缩放比例：裁剪后保持原缩放比例显示
         let newScaleX, newScaleY
-
-        // 直接使用原缩放比例，不根据裁剪区域重新计算
-        // 这样裁剪后的图片会按照原缩放比例显示
-        newScaleX = savedState.scaleX
-        newScaleY = savedState.scaleY
+        const oldDisplayWidth = savedState.displayWidth
+        const oldDisplayHeight = savedState.displayHeight
+        if (originalWidth > 0 && originalHeight > 0) {
+          newScaleX = oldDisplayWidth / originalWidth
+          newScaleY = oldDisplayHeight / originalHeight
+        } else {
+          newScaleX = (targetObj.scaleX || 1)
+          newScaleY = (targetObj.scaleY || 1)
+        }
 
         // 设置与原对象相同的属性
         newImg.set({

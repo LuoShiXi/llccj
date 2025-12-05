@@ -88,7 +88,7 @@ export default function Footer() {
             关于我们
           </a>
         </nav>
-        
+
         <div className="flex flex-col items-center gap-2">
           <div
             className="flex flex-row flex-nowrap gap-2 text-sm/6"

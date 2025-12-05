@@ -160,30 +160,80 @@ function applyFilterToPixels(data, filterFn) {
 }
 
 /**
+ * 压缩图片到指定最大尺寸
+ * @param {HTMLImageElement|HTMLCanvasElement} source - 图片源
+ * @param {number} maxSize - 最大尺寸（宽度或高度）
+ * @returns {HTMLCanvasElement} 压缩后的 canvas
+ */
+function compressImage(source, maxSize) {
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('无法获取canvas上下文');
+
+  let width, height;
+  if (source instanceof HTMLImageElement) {
+    width = source.naturalWidth || source.width;
+    height = source.naturalHeight || source.height;
+  } else if (source instanceof HTMLCanvasElement) {
+    width = source.width;
+    height = source.height;
+  } else {
+    throw new Error('不支持的图片源类型');
+  }
+
+  // 如果图片已经小于最大尺寸，不需要压缩
+  if (width <= maxSize && height <= maxSize) {
+    canvas.width = width;
+    canvas.height = height;
+    ctx.drawImage(source, 0, 0);
+    return canvas;
+  }
+
+  // 计算压缩后的尺寸
+  const scale = Math.min(maxSize / width, maxSize / height, 1);
+  canvas.width = Math.round(width * scale);
+  canvas.height = Math.round(height * scale);
+
+  // 使用高质量缩放
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
+
+  return canvas;
+}
+
+/**
  * 对图片应用滤镜
  * @param {HTMLImageElement|HTMLCanvasElement|string} imageSource - 图片源（可以是图片元素、canvas元素或图片URL）
  * @param {string} filterName - 滤镜名称
+ * @param {Object} options - 选项
+ * @param {number} options.maxSize - 最大尺寸（用于压缩，默认1920，预览图建议80）
+ * @param {string} options.format - 输出格式 'jpeg' 或 'png'（默认 'jpeg'）
+ * @param {number} options.quality - JPEG质量 0-1（默认 0.85）
+ * @param {boolean} options.useCache - 是否使用缓存（默认 true）
  * @returns {Promise<string>} 返回处理后的图片 data URL
  */
-export async function applyFilter(imageSource, filterName) {
-  // 如果选择原始滤镜，直接返回原图
+export async function applyFilter(imageSource, filterName, options = {}) {
+  const {
+    maxSize = 1920, // 默认最大尺寸1920px，适合大多数显示场景
+    format = 'jpeg', // 默认使用JPEG格式，文件更小
+    quality = 0.85, // JPEG质量
+    useCache = true, // 启用缓存
+  } = options;
+
+  // 原始：直接返回，不做任何渲染或压缩
   if (filterName === 'Original') {
     if (typeof imageSource === 'string') {
       return imageSource;
     }
-    // 如果是元素，转换为 data URL
-    const canvas = document.createElement('canvas');
-    const ctx = canvas.getContext('2d');
     if (imageSource instanceof HTMLImageElement) {
-      canvas.width = imageSource.naturalWidth || imageSource.width;
-      canvas.height = imageSource.naturalHeight || imageSource.height;
-      ctx.drawImage(imageSource, 0, 0);
-    } else if (imageSource instanceof HTMLCanvasElement) {
-      canvas.width = imageSource.width;
-      canvas.height = imageSource.height;
-      ctx.drawImage(imageSource, 0, 0);
+      return imageSource.src || '';
     }
-    return canvas.toDataURL('image/png');
+    if (imageSource instanceof HTMLCanvasElement) {
+      // 返回当前画布内容的 data URL，不进行任何像素处理
+      return imageSource.toDataURL('image/png');
+    }
+    throw new Error('不支持的图片源类型');
   }
 
   const filterFn = filters[filterName];
@@ -191,16 +241,18 @@ export async function applyFilter(imageSource, filterName) {
     throw new Error(`未知的滤镜名称: ${filterName}`);
   }
 
-  // 检查缓存（暂时禁用，确保功能正常）
-  // const cacheKey = getCacheKey(imageSource, filterName);
-  // if (cacheKey && filterCache.has(cacheKey)) {
-  //   return filterCache.get(cacheKey);
-  // }
-  const cacheKey = null; // 暂时禁用缓存
+  // 生成缓存键
+  const cacheKey = useCache ? getCacheKey(imageSource, `${filterName}_${maxSize}_${format}_${quality}`) : null;
+  
+  // 检查缓存
+  if (cacheKey && filterCache.has(cacheKey)) {
+    return filterCache.get(cacheKey);
+  }
 
   // 创建临时 canvas 用于处理
-  const canvas = document.createElement('canvas');
-  const ctx = canvas.getContext('2d');
+  let canvas = document.createElement('canvas');
+  let ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('无法获取canvas上下文');
 
   // 加载图片
   let img;
@@ -215,10 +267,11 @@ export async function applyFilter(imageSource, filterName) {
   } else if (imageSource instanceof HTMLImageElement) {
     img = imageSource;
   } else if (imageSource instanceof HTMLCanvasElement) {
-    // 如果是 canvas，直接使用
-    canvas.width = imageSource.width;
-    canvas.height = imageSource.height;
-    ctx.drawImage(imageSource, 0, 0);
+    // 如果是 canvas，先压缩（如果需要）
+    canvas = compressImage(imageSource, maxSize);
+    ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('无法获取canvas上下文');
+    
     const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
     const data = imageData.data;
 
@@ -226,25 +279,23 @@ export async function applyFilter(imageSource, filterName) {
     applyFilterToPixels(data, filterFn);
 
     ctx.putImageData(imageData, 0, 0);
-    const result = canvas.toDataURL('image/png');
+    const result = canvas.toDataURL(`image/${format}`, format === 'jpeg' ? quality : undefined);
     
-    // 缓存结果（暂时禁用）
-    // if (cacheKey) {
-    //   cleanCache();
-    //   filterCache.set(cacheKey, result);
-    // }
+    // 缓存结果
+    if (cacheKey) {
+      cleanCache();
+      filterCache.set(cacheKey, result);
+    }
     
     return result;
   } else {
     throw new Error('不支持的图片源类型');
   }
 
-  // 设置 canvas 尺寸
-  canvas.width = img.naturalWidth || img.width;
-  canvas.height = img.naturalHeight || img.height;
-
-  // 绘制图片到 canvas
-  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  // 先压缩图片（如果需要），避免处理大图
+  canvas = compressImage(img, maxSize);
+  ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('无法获取canvas上下文');
 
   // 获取像素数据
   const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
@@ -256,14 +307,14 @@ export async function applyFilter(imageSource, filterName) {
   // 将处理后的像素数据写回 canvas
   ctx.putImageData(imageData, 0, 0);
 
-  // 返回 data URL
-  const result = canvas.toDataURL('image/png');
+  // 返回 data URL（使用指定格式）
+  const result = canvas.toDataURL(`image/${format}`, format === 'jpeg' ? quality : undefined);
   
-  // 缓存结果（暂时禁用）
-  // if (cacheKey) {
-  //   cleanCache();
-  //   filterCache.set(cacheKey, result);
-  // }
+  // 缓存结果
+  if (cacheKey) {
+    cleanCache();
+    filterCache.set(cacheKey, result);
+  }
   
   return result;
 }
@@ -274,4 +325,3 @@ export async function applyFilter(imageSource, filterName) {
 export function clearFilterCache() {
   filterCache.clear();
 }
-
