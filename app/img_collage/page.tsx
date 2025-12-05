@@ -2,13 +2,14 @@
 
 import React, { useState, useRef, useCallback, useMemo, useEffect, lazy, Suspense } from "react"
 import { useRouter } from "next/navigation"
-import { Crop, Trash2, Info } from "lucide-react"
+import { Crop, Trash2, Info, Sparkles } from "lucide-react"
 import PuzzleCanvas from "~/components/PuzzleCanvas"
 // 懒加载 ImageCropper（仅在需要时加载，减少初始包大小）
 const ImageCropper = lazy(() => import("~/components/ImageCropper"))
 import ImageThumbnailList from "~/components/ImageThumbnailList"
 import FloatingToolbar from "~/components/FloatingToolbar"
 import ThemeToggle from "~/components/ThemeToggle"
+import FilterPanel from "~/components/FilterPanel"
 import { useTheme } from "~/contexts/ThemeContext"
 
 // 导入 SEO 配置（Next.js 中不需要导出 meta 和 links）
@@ -24,6 +25,8 @@ const { TITLE_CN, TITLE_EN, DESCRIPTION_CN, DESCRIPTION_EN, PAGE_URL } = SEO_CON
 interface ImageItem {
   id: string
   url: string
+  originalUrl?: string // 原始图片URL（裁剪前的原始图片），用于滤镜时恢复
+  croppedOriginalUrl?: string // 裁剪后的原始图片URL（没有滤镜的版本），用于滤镜应用
   pixelWidth?: number
   pixelHeight?: number
 }
@@ -334,6 +337,9 @@ export default function ImageCollagePage() {
 
   // 获取当前选中的图片ID（从 PuzzleCanvas ref）
   const [selectedImageIdFromCanvas, setSelectedImageIdFromCanvas] = useState<string | null>(null)
+  
+  // 滤镜面板显示状态
+  const [showFilterPanel, setShowFilterPanel] = useState(false)
 
   // 使用事件监听替代轮询检查 selectedImageId 变化
   useEffect(() => {
@@ -502,11 +508,20 @@ export default function ImageCollagePage() {
       const selectedId = selectedImageIds[cropperState.imageIndex]
       if (selectedId) {
         setImages((prevImages: ImageItem[]) =>
-          prevImages.map((img: ImageItem) =>
-            img.id === selectedId
-              ? { ...img, url: croppedImageUrl }  // 更新为裁剪后的 URL
-              : img
-          )
+          prevImages.map((img: ImageItem) => {
+            if (img.id === selectedId) {
+              // 更新为裁剪后的 URL，但保留原始URL（如果存在）
+              const updatedItem: ImageItem = { ...img, url: croppedImageUrl }
+              // 如果还没有保存原始URL，则保存当前裁剪前的URL作为原始URL
+              if (!updatedItem.originalUrl) {
+                updatedItem.originalUrl = cropperState.imageSrc
+              }
+              // 保存裁剪后的原始图片URL（没有滤镜的版本），用于后续滤镜应用
+              updatedItem.croppedOriginalUrl = croppedImageUrl
+              return updatedItem
+            }
+            return img
+          })
         )
       }
 
@@ -527,6 +542,13 @@ export default function ImageCollagePage() {
       imageSrc: null,
       imageIndex: null,
     })
+  }, [])
+
+  // 处理图片更新（用于滤镜组件）
+  const handleImageUpdate = useCallback((imageIndex: number, oldUrl: string, newUrl: string) => {
+    if (puzzleCanvasRef.current?.updateImage) {
+      puzzleCanvasRef.current.updateImage(imageIndex, oldUrl, newUrl)
+    }
   }, [])
 
   // 结构化数据 (JSON-LD Schema)
@@ -646,7 +668,7 @@ export default function ImageCollagePage() {
                   transition: 'left 0.3s ease'
                 }}
               >
-                <div className="pointer-events-auto flex flex-col gap-2">
+                <div className="pointer-events-auto flex flex-col gap-2 relative">
                   {/* 裁剪按钮 */}
                   <button
                     onClick={(e: React.MouseEvent<HTMLButtonElement>) => {
@@ -660,6 +682,27 @@ export default function ImageCollagePage() {
                       <Crop size={22} strokeWidth={2.5} className="text-blue-500 dark:text-blue-400" />
                     </div>
                     <span className="text-[10px] -mt-1 text-blue-500 dark:text-blue-400 font-medium">裁剪</span>
+                  </button>
+
+                  {/* 滤镜按钮 */}
+                  <button
+                    onClick={(e: React.MouseEvent<HTMLButtonElement>) => {
+                      e.stopPropagation()
+                      setShowFilterPanel(!showFilterPanel)
+                    }}
+                    className="flex flex-col items-center gap-0 transition-all duration-200 active:scale-95 cursor-pointer"
+                    aria-label="应用滤镜"
+                  >
+                    <div className="w-12 h-12 rounded-full flex items-center justify-center transition-all duration-200">
+                      <Sparkles 
+                        size={22} 
+                        strokeWidth={2.5} 
+                        className={`${showFilterPanel ? 'text-purple-600 dark:text-purple-400' : 'text-purple-500 dark:text-purple-400'}`} 
+                      />
+                    </div>
+                    <span className={`text-[10px] -mt-1 font-medium ${showFilterPanel ? 'text-purple-600 dark:text-purple-400' : 'text-purple-500 dark:text-purple-400'}`}>
+                      滤镜
+                    </span>
                   </button>
 
                   {/* 删除按钮 */}
@@ -684,6 +727,24 @@ export default function ImageCollagePage() {
                 </div>
               </div>
             )}
+
+            {/* 桌面端滤镜面板 */}
+            <FilterPanel
+              selectedImageId={selectedImageIdFromCanvas}
+              images={images}
+              puzzleCanvasRef={puzzleCanvasRef}
+              selectedImageUrls={selectedImageUrls}
+              selectedImageIds={selectedImageIds}
+              onImageUpdate={handleImageUpdate}
+              onImagesUpdate={setImages}
+              showPanel={showFilterPanel}
+              onClose={() => setShowFilterPanel(false)}
+              position={{
+                left: imageActionLeft,
+                top: '60px'
+              }}
+              isMobile={false}
+            />
 
             {/* 操作区域容器 - 紧贴画布右侧，尽量在画布外侧 */}
             <div
@@ -851,7 +912,7 @@ export default function ImageCollagePage() {
                   transition: 'left 0.3s ease'
                 }}
               >
-                <div className="pointer-events-auto flex flex-col gap-2">
+                <div className="pointer-events-auto flex flex-col gap-2 relative">
                   {/* 裁剪按钮 */}
                   <button
                     onClick={(e: React.MouseEvent<HTMLButtonElement>) => {
@@ -865,6 +926,27 @@ export default function ImageCollagePage() {
                       <Crop size={22} strokeWidth={2.5} className="text-blue-500 dark:text-blue-400" />
                     </div>
                     <span className="text-[10px] -mt-1 text-blue-500 dark:text-blue-400 font-medium">裁剪</span>
+                  </button>
+
+                  {/* 滤镜按钮 */}
+                  <button
+                    onClick={(e: React.MouseEvent<HTMLButtonElement>) => {
+                      e.stopPropagation()
+                      setShowFilterPanel(!showFilterPanel)
+                    }}
+                    className="flex flex-col items-center gap-0 transition-all duration-200 active:scale-95 cursor-pointer"
+                    aria-label="应用滤镜"
+                  >
+                    <div className="w-12 h-12 rounded-full flex items-center justify-center transition-all duration-200">
+                      <Sparkles 
+                        size={22} 
+                        strokeWidth={2.5} 
+                        className={`${showFilterPanel ? 'text-purple-600 dark:text-purple-400' : 'text-purple-500 dark:text-purple-400'}`} 
+                      />
+                    </div>
+                    <span className={`text-[10px] -mt-1 font-medium ${showFilterPanel ? 'text-purple-600 dark:text-purple-400' : 'text-purple-500 dark:text-purple-400'}`}>
+                      滤镜
+                    </span>
                   </button>
 
                   {/* 删除按钮 */}
@@ -889,6 +971,24 @@ export default function ImageCollagePage() {
                 </div>
               </div>
             )}
+
+            {/* 移动端滤镜面板 */}
+            <FilterPanel
+              selectedImageId={selectedImageIdFromCanvas}
+              images={images}
+              puzzleCanvasRef={puzzleCanvasRef}
+              selectedImageUrls={selectedImageUrls}
+              selectedImageIds={selectedImageIds}
+              onImageUpdate={handleImageUpdate}
+              onImagesUpdate={setImages}
+              showPanel={showFilterPanel}
+              onClose={() => setShowFilterPanel(false)}
+              position={{
+                left: imageActionLeftMobile,
+                top: '80px'
+              }}
+              isMobile={true}
+            />
 
             {/* 移动端操作区域容器 - 从顶部开始，右侧排列 */}
             <div className="absolute right-0 top-20 bottom-0 flex flex-col items-end justify-start gap-4 p-2 pointer-events-none" style={{ zIndex: 50 }}>
@@ -1043,7 +1143,7 @@ export default function ImageCollagePage() {
             }}
             aria-label="首页"
           >
-            <img src={logo} alt="在线拼图工具 Logo" className="w-5 h-5 sm:w-6 sm:h-6 flex-shrink-0" />
+            <img src={logo} alt="在线拼图工具 Logo" className="w-5 h-5 sm:w-6 sm:h-6 shrink-0" />
             <span className="text-xs sm:text-sm font-medium whitespace-nowrap">首页</span>
           </a>
         </div>
