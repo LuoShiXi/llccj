@@ -528,21 +528,40 @@ export default function FilterPanel({
         }
       } else {
         // 应用滤镜：始终基于基准图片（没有滤镜的版本）应用，避免滤镜堆叠
-        // ⭐ 关键修复：先检查原始图片尺寸，如果小于1920px，使用 Infinity 保持原始尺寸
-        // 这样可以避免图片被不必要地压缩，导致图片缩小
+        // ⭐ 关键修复：使用原始图片尺寸作为基准，限制最大值为1920px
+        // 这样可以保证图片质量，同时避免处理过大的图片导致性能问题
+        // 画布上的缩放只是显示层面的，滤镜处理应该基于原始图片尺寸
         let maxSize = 1920 // 默认最大尺寸1920px
         try {
-          // 加载图片检查尺寸
-          const img = new Image()
-          img.crossOrigin = 'anonymous'
-          await new Promise((resolve, reject) => {
-            img.onload = resolve
-            img.onerror = reject
-            img.src = baseImageUrl
-          })
-          // 如果原始图片小于1920px，使用 Infinity 保持原始尺寸
-          if (img.naturalWidth <= 1920 && img.naturalHeight <= 1920) {
-            maxSize = Infinity
+          // 获取原始图片尺寸
+          const originalWidth = activeObject.get('originalWidth')
+          const originalHeight = activeObject.get('originalHeight')
+          
+          if (originalWidth && originalHeight) {
+            // 使用原始图片的最大尺寸，但限制为1920px
+            const originalMaxSize = Math.max(originalWidth, originalHeight)
+            // 如果原始图片小于1920px，使用原始尺寸；否则使用1920px作为上限
+            if (originalMaxSize > 0 && originalMaxSize < 1920) {
+              maxSize = Math.ceil(originalMaxSize)
+            } else {
+              maxSize = 1920
+            }
+          } else {
+            // 如果无法从 activeObject 获取原始尺寸，加载图片获取
+            const img = new Image()
+            img.crossOrigin = 'anonymous'
+            await new Promise((resolve, reject) => {
+              img.onload = resolve
+              img.onerror = reject
+              img.src = baseImageUrl
+            })
+            // 使用图片的实际尺寸
+            const imgMaxSize = Math.max(img.naturalWidth || img.width || 0, img.naturalHeight || img.height || 0)
+            if (imgMaxSize > 0 && imgMaxSize < 1920) {
+              maxSize = Math.ceil(imgMaxSize)
+            } else {
+              maxSize = 1920
+            }
           }
         } catch (error) {
           console.warn('无法检查图片尺寸，使用默认 maxSize:', error)
@@ -550,7 +569,7 @@ export default function FilterPanel({
         }
 
         newImageUrl = await applyFilter(baseImageUrl, filterName, {
-          maxSize: maxSize, // 根据原始图片尺寸动态设置
+          maxSize: maxSize, // 基于原始图片尺寸，限制最大值为1920px，保证图片质量
           format: 'jpeg', // 使用JPEG格式，文件更小，处理更快
           quality: 0.85, // 高质量JPEG
           useCache: true, // 启用缓存，相同图片+相同滤镜会直接返回缓存结果

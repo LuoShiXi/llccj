@@ -198,9 +198,10 @@ function PuzzleCanvas({
   const [isMounted, setIsMounted] = useState(false)
   
   // 客户端状态：用于存储容器的实际尺寸（SSR 时使用默认值）
-  const [containerSize, setContainerSize] = useState(() => {
-    // SSR 和客户端初始渲染时都使用相同的默认值，避免 hydration mismatch
-    return { width: 1920, height: 1080 }
+  // 重要：SSR 和客户端初始渲染必须使用相同的默认值，避免 hydration mismatch
+  const [containerSize, setContainerSize] = useState({
+    width: 1000,
+    height: 800
   })
   
   // 标记组件已在客户端挂载（用于避免 hydration mismatch）
@@ -234,25 +235,20 @@ function PuzzleCanvas({
     // 立即更新一次（使用窗口尺寸作为初始值）
     updateContainerSize()
     
-    // 延迟一下，确保容器已经挂载后再设置 ResizeObserver
+    // 立即设置 ResizeObserver，无需延迟
     let resizeObserver = null
-    const timer = setTimeout(() => {
-      updateContainerSize()
-      
-      // 使用 ResizeObserver 监听容器尺寸变化
-      if (containerRef.current && typeof ResizeObserver !== 'undefined') {
-        resizeObserver = new ResizeObserver(() => {
-          updateContainerSize()
-        })
-        resizeObserver.observe(containerRef.current)
-      }
-    }, 100)
+    // 使用 ResizeObserver 监听容器尺寸变化
+    if (containerRef.current && typeof ResizeObserver !== 'undefined') {
+      resizeObserver = new ResizeObserver(() => {
+        updateContainerSize()
+      })
+      resizeObserver.observe(containerRef.current)
+    }
     
     // 同时监听窗口大小变化（作为后备）
     window.addEventListener('resize', updateContainerSize)
     
     return () => {
-      clearTimeout(timer)
       if (resizeObserver) {
         resizeObserver.disconnect()
       }
@@ -923,7 +919,8 @@ function PuzzleCanvas({
                 maxHeight: unrestrictedRatio ? 'none' : 'none',
                 position: "relative",
                 transformOrigin: "center",
-                transition: unrestrictedRatio ? "none" : "width 0.3s ease, height 0.3s ease, background-color 0.3s ease, box-shadow 0.3s ease",
+                // 只在组件挂载后才添加过渡动画，避免初始加载时的闪动
+                transition: unrestrictedRatio ? "none" : (isMounted ? "width 0.3s ease, height 0.3s ease, background-color 0.3s ease, box-shadow 0.3s ease" : "none"),
                 boxSizing: "border-box",
                 margin: unrestrictedRatio ? "0" : "auto",
                 // 不限制比例时，确保没有 margin

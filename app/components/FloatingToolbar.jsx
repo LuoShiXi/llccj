@@ -489,7 +489,8 @@ function FloatingToolbar({
           )}
         </div>
 
-        {/* 间距控制 - 单独作为一项 */}
+        {/* 间距控制 - 单独作为一项 - 仅当图片数量 >= 2 时显示 */}
+        {currentImageCount >= 2 && (
         <div className="relative flex flex-col items-center gap-1">
           <button
             onClick={(e) => {
@@ -545,6 +546,7 @@ function FloatingToolbar({
             </div>
           )}
         </div>
+        )}
 
         {/* 磁性吸附 - 隐藏显示但保留功能 */}
         <div className="hidden">
@@ -604,7 +606,8 @@ function FloatingToolbar({
           )}
         </div>
 
-        {/* 自动排列 */}
+        {/* 自动排列 - 仅当图片数量 >= 2 时显示 */}
+        {currentImageCount >= 2 && (
         <div className="relative flex flex-col items-center gap-1">
           <button
             onClick={(e) => {
@@ -701,6 +704,7 @@ function FloatingToolbar({
             </div>
           )}
         </div>
+        )}
 
         {/* 下载设置 */}
         <div className="relative flex flex-col items-center gap-1">

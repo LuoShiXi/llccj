@@ -37,6 +37,7 @@ import MobileBottomSheet from "./MobileBottomSheet"
  * @param {string} props.mobileActiveTab - 移动端当前激活的标签 ('images' | 'settings')
  * @param {boolean} props.isSheetOpen - 移动端底部面板是否打开
  * @param {Function} props.onSheetOpenChange - 移动端底部面板打开状态改变的回调
+ * @param {number} props.imageCount - 当前图片数量，用于判断是否显示间距和排列选项
  */
 export default function SettingsPanel({
   isOpen = true,
@@ -68,6 +69,7 @@ export default function SettingsPanel({
   mobileActiveTab,
   isSheetOpen = false,
   onSheetOpenChange,
+  imageCount = 0,
 }) {
   const fileInputRef = useRef(null)
   const colorPickerRef = useRef(null)
@@ -422,7 +424,8 @@ export default function SettingsPanel({
             )}
           </div>
 
-          {/* 图片间距控制面板 */}
+          {/* 图片间距控制面板 - 仅当图片数量 >= 2 时显示 */}
+          {imageCount >= 2 && (
           <div className="bg-gradient-to-br from-purple-50 to-pink-50 dark:from-purple-900/30 dark:to-pink-900/30 border border-purple-200 dark:border-purple-700 rounded-lg p-2.5 flex-shrink-0">
             <div className="flex items-center gap-2 mb-2">
               <div className="w-7 h-7 bg-purple-500 dark:bg-purple-600 rounded-lg flex items-center justify-center flex-shrink-0 shadow-sm">
@@ -589,6 +592,7 @@ export default function SettingsPanel({
               </div>
             )}
           </div>
+          )}
 
           {/* 下载控制面板 */}
           <div className="bg-gradient-to-br from-orange-50 to-amber-50 dark:from-orange-900/30 dark:to-amber-900/30 border border-orange-200 dark:border-orange-700 rounded-lg p-2.5 flex-shrink-0">
@@ -978,7 +982,8 @@ export default function SettingsPanel({
             )}
           </div>
 
-          {/* 图片间距控制面板 */}
+          {/* 图片间距控制面板 - 仅当图片数量 >= 2 时显示 */}
+          {imageCount >= 2 && (
           <div className="bg-gradient-to-br from-purple-50 to-pink-50 dark:from-purple-900/30 dark:to-pink-900/30 border border-purple-200 dark:border-purple-700 rounded-lg p-2.5 flex-shrink-0">
             <div className="flex items-center gap-2 mb-2">
               <div className="w-7 h-7 bg-purple-500 dark:bg-purple-600 rounded-lg flex items-center justify-center flex-shrink-0 shadow-sm">
@@ -1134,6 +1139,7 @@ export default function SettingsPanel({
               </div>
             )}
           </div>
+          )}
 
           {/* 下载控制面板 */}
           <div className="bg-gradient-to-br from-orange-50 to-amber-50 dark:from-orange-900/30 dark:to-amber-900/30 border border-orange-200 dark:border-orange-700 rounded-lg p-2.5 flex-shrink-0">

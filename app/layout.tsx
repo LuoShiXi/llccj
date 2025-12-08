@@ -1,5 +1,4 @@
 import type { Metadata } from 'next'
-import { ThemeProvider } from '~/contexts/ThemeContext'
 import BaiduAutoPush from '~/components/BaiduAutoPush'
 import BaiduPageView from '~/components/BaiduPageView'
 import './globals.css'
@@ -64,29 +63,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="zh-CN" suppressHydrationWarning>
+    <html lang="zh-CN">
       <head>
         {/* 百度验证码 */}
         <meta name="baidu-site-verification" content="codeva-KvTPGPM6Gy" />
         <meta name="baidu-site-verification" content="codeva-vWO9f5OdHi" />
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `
-              (function() {
-                try {
-                  if (typeof window !== 'undefined' && typeof document !== 'undefined') {
-                    const theme = localStorage.getItem('themeMode');
-                    if (theme === 'dark') {
-                      document.documentElement.classList.add('dark');
-                    } else {
-                      document.documentElement.classList.remove('dark');
-                    }
-                  }
-                } catch (e) {}
-              })();
-            `,
-          }}
-        />
         <script
           dangerouslySetInnerHTML={{
             __html: `
@@ -150,9 +131,7 @@ export default function RootLayout({
         />
       </head>
       <body>
-        <ThemeProvider>
-          {children}
-        </ThemeProvider>
+        {children}
         <BaiduPageView />
         <BaiduAutoPush />
       </body>

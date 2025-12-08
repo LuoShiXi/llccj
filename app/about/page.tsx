@@ -1,21 +1,16 @@
 'use client'
 
-import { useMemo } from "react";
 import { Mail, Github, Home, ImageIcon, Shield, Zap, Globe, Lock, Code, Palette, Camera, Sparkles } from "lucide-react";
 const logo = '/img/LOGO.png';
-import { getTheme } from "~/theme/homeTheme";
+import { lightTheme } from "~/theme/homeTheme";
 import Footer from "~/components/Footer";
-import { useTheme } from "~/contexts/ThemeContext";
-import ThemeToggle from "~/components/ThemeToggle";
 
 export default function About() {
-  const { themeMode } = useTheme();
-  const theme = useMemo(() => getTheme(themeMode), [themeMode]);
+  const theme = lightTheme;
 
   return (
     <main className="min-h-screen relative" style={{ background: theme.background.gradient }}>
       <div className="relative z-10 min-h-screen">
-        <ThemeToggle />
 
         <header className="fixed top-0 left-0 right-0 z-50 px-4 sm:px-6 py-4">
           <div className="container mx-auto flex items-center justify-between gap-4">
@@ -30,7 +25,7 @@ export default function About() {
                 e.currentTarget.style.backgroundColor = 'unset';
               }}
             >
-              <img src={logo} alt="在线图片编辑工具 Logo" className="w-5 h-5 sm:w-6 sm:h-6 flex-shrink-0" />
+              <img src={logo} alt="在线图片编辑工具 Logo" className="w-5 h-5 sm:w-6 sm:h-6 shrink-0" />
               <span className="text-xs sm:text-sm font-medium whitespace-nowrap" style={{ color: theme.text.primary }}>
                 在线图片编辑工具
               </span>
@@ -46,25 +41,19 @@ export default function About() {
                   borderWidth: '1px',
                   borderStyle: 'solid',
                   color: theme.text.primary,
-                  boxShadow: themeMode === 'dark'
-                    ? '0 2px 4px -1px rgba(0, 0, 0, 0.2)'
-                    : '0 2px 4px -1px rgba(0, 0, 0, 0.1)',
+                  boxShadow: '0 2px 4px -1px rgba(0, 0, 0, 0.1)',
                 }}
                 onMouseEnter={(e) => {
                   e.currentTarget.style.backgroundColor = theme.background.cardHover;
                   e.currentTarget.style.color = theme.gradient.to;
                   e.currentTarget.style.transform = 'scale(1.05)'
-                  e.currentTarget.style.boxShadow = themeMode === 'dark'
-                    ? '0 4px 8px -2px rgba(0, 0, 0, 0.3)'
-                    : '0 4px 8px -2px rgba(0, 0, 0, 0.15)'
+                  e.currentTarget.style.boxShadow = '0 4px 8px -2px rgba(0, 0, 0, 0.15)'
                 }}
                 onMouseLeave={(e) => {
                   e.currentTarget.style.backgroundColor = theme.background.card;
                   e.currentTarget.style.color = theme.text.primary;
                   e.currentTarget.style.transform = 'scale(1)'
-                  e.currentTarget.style.boxShadow = themeMode === 'dark'
-                    ? '0 2px 4px -1px rgba(0, 0, 0, 0.2)'
-                    : '0 2px 4px -1px rgba(0, 0, 0, 0.1)'
+                  e.currentTarget.style.boxShadow = '0 2px 4px -1px rgba(0, 0, 0, 0.1)'
                 }}
                 aria-label="首页"
               >
@@ -81,25 +70,19 @@ export default function About() {
                   borderWidth: '1px',
                   borderStyle: 'solid',
                   color: theme.text.primary,
-                  boxShadow: themeMode === 'dark'
-                    ? '0 2px 4px -1px rgba(0, 0, 0, 0.2)'
-                    : '0 2px 4px -1px rgba(0, 0, 0, 0.1)',
+                  boxShadow: '0 2px 4px -1px rgba(0, 0, 0, 0.1)',
                 }}
                 onMouseEnter={(e) => {
                   e.currentTarget.style.backgroundColor = theme.background.cardHover;
                   e.currentTarget.style.color = theme.gradient.to;
                   e.currentTarget.style.transform = 'scale(1.05)'
-                  e.currentTarget.style.boxShadow = themeMode === 'dark'
-                    ? '0 4px 8px -2px rgba(0, 0, 0, 0.3)'
-                    : '0 4px 8px -2px rgba(0, 0, 0, 0.15)'
+                  e.currentTarget.style.boxShadow = '0 4px 8px -2px rgba(0, 0, 0, 0.15)'
                 }}
                 onMouseLeave={(e) => {
                   e.currentTarget.style.backgroundColor = theme.background.card;
                   e.currentTarget.style.color = theme.text.primary;
                   e.currentTarget.style.transform = 'scale(1)'
-                  e.currentTarget.style.boxShadow = themeMode === 'dark'
-                    ? '0 2px 4px -1px rgba(0, 0, 0, 0.2)'
-                    : '0 2px 4px -1px rgba(0, 0, 0, 0.1)'
+                  e.currentTarget.style.boxShadow = '0 2px 4px -1px rgba(0, 0, 0, 0.1)'
                 }}
                 aria-label="立即编辑"
               >
@@ -128,9 +111,7 @@ export default function About() {
               borderColor: theme.border.default,
               borderWidth: '1px',
               borderStyle: 'solid',
-              boxShadow: themeMode === 'dark'
-                ? '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)'
-                : '0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03)',
+              boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03)',
             }}>
               <h2 className="text-2xl font-bold mb-4" style={{ color: theme.text.primary }}>产品简介</h2>
               <p className="text-base sm:text-lg leading-relaxed mb-4" style={{ color: theme.text.secondary }}>
@@ -147,9 +128,7 @@ export default function About() {
               borderColor: theme.border.default,
               borderWidth: '1px',
               borderStyle: 'solid',
-              boxShadow: themeMode === 'dark'
-                ? '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)'
-                : '0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03)',
+              boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03)',
             }}>
               <h2 className="text-2xl font-bold mb-6" style={{ color: theme.text.primary }}>核心功能</h2>
               <div className="grid sm:grid-cols-2 gap-4">
@@ -166,10 +145,10 @@ export default function About() {
                   const Icon = feature.icon;
                   return (
                     <div key={index} className="flex items-start gap-3 p-3 rounded-lg" style={{
-                      backgroundColor: themeMode === 'dark' ? 'rgba(255, 255, 255, 0.03)' : 'rgba(0, 0, 0, 0.02)',
+                      backgroundColor: 'rgba(0, 0, 0, 0.02)',
                     }}>
-                      <div className="flex-shrink-0 w-10 h-10 rounded-lg flex items-center justify-center" style={{
-                        backgroundColor: themeMode === 'dark' ? 'rgba(59, 130, 246, 0.2)' : 'rgba(59, 130, 246, 0.1)',
+                      <div className="shrink-0 w-10 h-10 rounded-lg flex items-center justify-center" style={{
+                        backgroundColor: 'rgba(59, 130, 246, 0.1)',
                         color: theme.gradient.to,
                       }}>
                         <Icon size={20} aria-hidden="true" />
@@ -190,9 +169,7 @@ export default function About() {
               borderColor: theme.border.default,
               borderWidth: '1px',
               borderStyle: 'solid',
-              boxShadow: themeMode === 'dark'
-                ? '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)'
-                : '0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03)',
+              boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03)',
             }}>
               <h2 className="text-2xl font-bold mb-4" style={{ color: theme.text.primary }}>技术架构</h2>
               <div className="space-y-3">
@@ -225,9 +202,7 @@ export default function About() {
               borderColor: theme.border.default,
               borderWidth: '1px',
               borderStyle: 'solid',
-              boxShadow: themeMode === 'dark'
-                ? '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)'
-                : '0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03)',
+              boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03)',
             }}>
               <div className="flex items-start gap-3 mb-4">
                 <Lock size={24} style={{ color: theme.gradient.to }} />
@@ -264,9 +239,7 @@ export default function About() {
               borderColor: theme.border.default,
               borderWidth: '1px',
               borderStyle: 'solid',
-              boxShadow: themeMode === 'dark'
-                ? '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)'
-                : '0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03)',
+              boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03)',
             }}>
               <h2 className="text-2xl font-bold mb-4" style={{ color: theme.text.primary }}>适用场景</h2>
               <div className="grid sm:grid-cols-2 gap-3">
@@ -288,7 +261,7 @@ export default function About() {
 
             {/* 免责声明 */}
             <div className="p-6 sm:p-8 rounded-2xl backdrop-blur-sm border-2" style={{
-              backgroundColor: themeMode === 'dark' ? 'rgba(0, 0, 0, 0.3)' : 'rgba(255, 255, 255, 0.6)',
+              backgroundColor: 'rgba(255, 255, 255, 0.6)',
               borderColor: theme.border.strong,
             }}>
               <h2 className="text-xl font-bold mb-3" style={{ color: theme.text.primary }}>免责声明</h2>
@@ -316,25 +289,19 @@ export default function About() {
                     borderWidth: '1px',
                     borderStyle: 'solid',
                     color: theme.text.primary,
-                    boxShadow: themeMode === 'dark'
-                      ? '0 2px 4px -1px rgba(0, 0, 0, 0.2)'
-                      : '0 2px 4px -1px rgba(0, 0, 0, 0.1)',
+                    boxShadow: '0 2px 4px -1px rgba(0, 0, 0, 0.1)',
                   }}
                   onMouseEnter={(e) => {
                     e.currentTarget.style.backgroundColor = theme.background.cardHover;
                     e.currentTarget.style.color = theme.gradient.to;
                     e.currentTarget.style.transform = 'scale(1.05)'
-                    e.currentTarget.style.boxShadow = themeMode === 'dark'
-                      ? '0 4px 8px -2px rgba(0, 0, 0, 0.3)'
-                      : '0 4px 8px -2px rgba(0, 0, 0, 0.15)'
+                    e.currentTarget.style.boxShadow = '0 4px 8px -2px rgba(0, 0, 0, 0.15)'
                   }}
                   onMouseLeave={(e) => {
                     e.currentTarget.style.backgroundColor = theme.background.card;
                     e.currentTarget.style.color = theme.text.primary;
                     e.currentTarget.style.transform = 'scale(1)'
-                    e.currentTarget.style.boxShadow = themeMode === 'dark'
-                      ? '0 2px 4px -1px rgba(0, 0, 0, 0.2)'
-                      : '0 2px 4px -1px rgba(0, 0, 0, 0.1)'
+                    e.currentTarget.style.boxShadow = '0 2px 4px -1px rgba(0, 0, 0, 0.1)'
                   }}
                 >
                   <Mail size={20} aria-hidden="true" />
@@ -351,25 +318,19 @@ export default function About() {
                     borderWidth: '1px',
                     borderStyle: 'solid',
                     color: theme.text.primary,
-                    boxShadow: themeMode === 'dark'
-                      ? '0 2px 4px -1px rgba(0, 0, 0, 0.2)'
-                      : '0 2px 4px -1px rgba(0, 0, 0, 0.1)',
+                    boxShadow: '0 2px 4px -1px rgba(0, 0, 0, 0.1)',
                   }}
                   onMouseEnter={(e) => {
                     e.currentTarget.style.backgroundColor = theme.background.cardHover;
                     e.currentTarget.style.color = theme.gradient.to;
                     e.currentTarget.style.transform = 'scale(1.05)'
-                    e.currentTarget.style.boxShadow = themeMode === 'dark'
-                      ? '0 4px 8px -2px rgba(0, 0, 0, 0.3)'
-                      : '0 4px 8px -2px rgba(0, 0, 0, 0.15)'
+                    e.currentTarget.style.boxShadow = '0 4px 8px -2px rgba(0, 0, 0, 0.15)'
                   }}
                   onMouseLeave={(e) => {
                     e.currentTarget.style.backgroundColor = theme.background.card;
                     e.currentTarget.style.color = theme.text.primary;
                     e.currentTarget.style.transform = 'scale(1)'
-                    e.currentTarget.style.boxShadow = themeMode === 'dark'
-                      ? '0 2px 4px -1px rgba(0, 0, 0, 0.2)'
-                      : '0 2px 4px -1px rgba(0, 0, 0, 0.1)'
+                    e.currentTarget.style.boxShadow = '0 2px 4px -1px rgba(0, 0, 0, 0.1)'
                   }}
                 >
                   <Github size={20} aria-hidden="true" />

@@ -395,7 +395,6 @@ export function useCanvasSizeManager({
     canvas.on('images:arranged', handleImagesArranged)
 
     return () => {
-      clearTimeout(timer)
       canvas.off('object:moved', handleObjectMoved)
       canvas.off('object:added', handleObjectAdded)
       canvas.off('object:removed', handleObjectRemoved)
@@ -611,11 +610,10 @@ export function useCanvasSizeManager({
 
     updateCanvasSizeRef.current = updateCanvasSize
 
-    const timer = setTimeout(() => {
-      if (canvas && canvas.lowerCanvasEl && canvas.upperCanvasEl) {
-        updateCanvasSize()
-      }
-    }, 100)
+    // 立即执行一次，无需延迟
+    if (canvas && canvas.lowerCanvasEl && canvas.upperCanvasEl) {
+      updateCanvasSize()
+    }
 
     const handleObjectAdded = () => {
       if (canvas && canvas.lowerCanvasEl && canvas.upperCanvasEl) {
@@ -680,7 +678,6 @@ export function useCanvasSizeManager({
     canvas.on('selection:updated', handleSelectionUpdated)
 
     return () => {
-      clearTimeout(timer)
       canvas.off('object:added', handleObjectAdded)
       canvas.off('object:removed', handleObjectRemoved)
       canvas.off('images:arranged', handleImagesArranged)

@@ -103,12 +103,12 @@ export function useCanvasPosition({
       }
     }
     
-    // 初始计算（延迟一下确保 DOM 已渲染）
-    const timer = setTimeout(updateCanvasPosition, 100)
+    // 立即计算一次，然后使用防抖优化后续更新
+    updateCanvasPosition()
     
     // 使用防抖优化更新频率，避免过于频繁的计算
     let rafId = null
-    let lastUpdateTime = 0
+    let lastUpdateTime = Date.now() // 记录初始时间
     const throttledUpdate = () => {
       const now = Date.now()
       if (now - lastUpdateTime < 200) { // 限制最小更新间隔为 200ms
@@ -199,11 +199,10 @@ export function useCanvasPosition({
       }
     }
     
-    // 初始计算（延迟一下确保 DOM 已渲染）
-    const timer = setTimeout(updateCanvasPosition, 100)
+    // 立即计算一次
+    updateCanvasPosition()
     
     // 监听窗口大小变化和画布尺寸变化
-    window.addEventListener('resize', updateCanvasPosition)
     const observer = new MutationObserver(updateCanvasPosition)
     const canvasContainer = document.querySelector('.puzzle-canvas-container')
     if (canvasContainer) {
@@ -215,7 +214,7 @@ export function useCanvasPosition({
     
     // 使用防抖优化更新频率
     let rafId = null
-    let lastUpdateTime = 0
+    let lastUpdateTime = Date.now() // 记录初始时间
     const throttledUpdate = () => {
       const now = Date.now()
       if (now - lastUpdateTime < 200) {
@@ -232,6 +231,8 @@ export function useCanvasPosition({
       lastUpdateTime = now
     }
     
+    window.addEventListener('resize', throttledUpdate)
+    
     // 使用 ResizeObserver 监听容器尺寸变化
     let resizeObserver = null
     // 获取父容器（移动端的父容器是画布区域的容器）
@@ -245,7 +246,6 @@ export function useCanvasPosition({
     const fallbackInterval = setInterval(throttledUpdate, 500)
     
     return () => {
-      clearTimeout(timer)
       window.removeEventListener('resize', throttledUpdate)
       observer.disconnect()
       if (rafId) cancelAnimationFrame(rafId)

@@ -8,9 +8,7 @@ import PuzzleCanvas from "~/components/PuzzleCanvas"
 const ImageCropper = lazy(() => import("~/components/ImageCropper"))
 import ImageThumbnailList from "~/components/ImageThumbnailList"
 import FloatingToolbar from "~/components/FloatingToolbar"
-import ThemeToggle from "~/components/ThemeToggle"
 import FilterPanel from "~/components/FilterPanel"
-import { useTheme } from "~/contexts/ThemeContext"
 
 // 导入 SEO 配置（Next.js 中不需要导出 meta 和 links）
 import { SEO_CONFIG } from "./seo"
@@ -62,7 +60,6 @@ const logo: string = '/img/LOGO.png'
 // 图片拼接应用，使用PuzzleCanvas组件处理拼图逻辑
 export default function ImageCollagePage() {
   const router = useRouter()
-  const { themeMode } = useTheme()
   // 配置项
   const maxImages = 36 // 最多支持的图片数量
 
@@ -627,8 +624,6 @@ export default function ImageCollagePage() {
             编辑完成后，可导出高清无水印图片，满足各种使用场景。无论是制作社交媒体配图、产品展示图，还是个人创意作品，这款免费图片编辑工具都能帮您快速完成。
           </p>
         </div>
-        {/* 主题切换组件 */}
-        <ThemeToggle />
         {/* 桌面端布局：flex-col */}
         <div className="hidden lg:flex flex-1 min-h-0 flex-col overflow-hidden relative">
           {/* 画布区域 - 改为横向布局，画布居中，操作区域在右侧 */}
@@ -1122,31 +1117,17 @@ export default function ImageCollagePage() {
           <div
             className="pointer-events-auto flex items-center rounded-lg transition-all backdrop-blur-md overflow-hidden"
             style={{
-              backgroundColor: themeMode === 'dark'
-                ? 'rgba(255, 255, 255, 0.1)'
-                : 'rgba(255, 255, 255, 0.8)',
-              border: `1px solid ${themeMode === 'dark'
-                ? 'rgba(255, 255, 255, 0.15)'
-                : 'rgba(251, 146, 60, 0.2)'}`,
-              boxShadow: themeMode === 'dark'
-                ? '0 4px 6px -1px rgba(0, 0, 0, 0.3)'
-                : '0 4px 6px -1px rgba(0, 0, 0, 0.1)',
+              backgroundColor: 'rgba(255, 255, 255, 0.8)',
+              border: '1px solid rgba(251, 146, 60, 0.2)',
+              boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)',
             }}
             onMouseEnter={(e: React.MouseEvent<HTMLDivElement>) => {
-              e.currentTarget.style.backgroundColor = themeMode === 'dark'
-                ? 'rgba(255, 255, 255, 0.15)'
-                : 'rgba(255, 255, 255, 0.95)'
-              e.currentTarget.style.boxShadow = themeMode === 'dark'
-                ? '0 6px 12px -2px rgba(0, 0, 0, 0.4)'
-                : '0 6px 12px -2px rgba(0, 0, 0, 0.15)'
+              e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.95)'
+              e.currentTarget.style.boxShadow = '0 6px 12px -2px rgba(0, 0, 0, 0.15)'
             }}
             onMouseLeave={(e: React.MouseEvent<HTMLDivElement>) => {
-              e.currentTarget.style.backgroundColor = themeMode === 'dark'
-                ? 'rgba(255, 255, 255, 0.1)'
-                : 'rgba(255, 255, 255, 0.8)'
-              e.currentTarget.style.boxShadow = themeMode === 'dark'
-                ? '0 4px 6px -1px rgba(0, 0, 0, 0.3)'
-                : '0 4px 6px -1px rgba(0, 0, 0, 0.1)'
+              e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.8)'
+              e.currentTarget.style.boxShadow = '0 4px 6px -1px rgba(0, 0, 0, 0.1)'
             }}
           >
             {/* Logo + 首页 */}
@@ -1154,9 +1135,7 @@ export default function ImageCollagePage() {
               href="/"
               className="flex items-center gap-2 px-3 py-2 transition-colors cursor-pointer hover:bg-white/10 dark:hover:bg-white/5"
               style={{
-                color: themeMode === 'dark'
-                  ? 'rgba(255, 247, 237, 0.95)'
-                  : 'rgba(124, 45, 18, 0.9)',
+                color: 'rgba(124, 45, 18, 0.9)',
               }}
               aria-label="首页"
             >
@@ -1168,9 +1147,7 @@ export default function ImageCollagePage() {
             <div
               className="h-6 w-px"
               style={{
-                backgroundColor: themeMode === 'dark'
-                  ? 'rgba(255, 255, 255, 0.15)'
-                  : 'rgba(251, 146, 60, 0.2)',
+                backgroundColor: 'rgba(251, 146, 60, 0.2)',
               }}
             />
 
@@ -1179,9 +1156,7 @@ export default function ImageCollagePage() {
               href="/about"
               className="flex items-center gap-2 px-3 py-2 transition-colors cursor-pointer hover:bg-white/10 dark:hover:bg-white/5"
               style={{
-                color: themeMode === 'dark'
-                  ? 'rgba(255, 247, 237, 0.95)'
-                  : 'rgba(124, 45, 18, 0.9)',
+                color: 'rgba(124, 45, 18, 0.9)',
               }}
               aria-label="关于"
             >
