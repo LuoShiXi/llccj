@@ -148,7 +148,6 @@ export function useCanvasPosition({
     const fallbackInterval = setInterval(throttledUpdate, 500)
     
     return () => {
-      clearTimeout(timer)
       window.removeEventListener('resize', throttledUpdate)
       observer.disconnect()
       if (rafId) cancelAnimationFrame(rafId)
@@ -263,4 +262,3 @@ export function useCanvasPosition({
     canvasWidth,
   }
 }
-
