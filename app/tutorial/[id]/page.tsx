@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { use } from 'react';
 import { notFound } from 'next/navigation';
 import { ArrowRight, CheckCircle2, ChevronDown, ChevronUp, Lightbulb, HelpCircle } from "lucide-react";
@@ -12,6 +12,42 @@ import GlobalHeader from "~/components/GlobalHeader";
 import { tutorials } from "../tutorialData";
 import Link from "next/link";
 import Image from "next/image";
+
+// GIF预加载组件：先显示PNG，GIF加载完成后替换
+function GifWithPreload({ gifSrc, pngSrc, alt, ...props }: { gifSrc: string; pngSrc: string; alt: string; [key: string]: any }) {
+  const [currentSrc, setCurrentSrc] = useState(pngSrc);
+  const [gifLoaded, setGifLoaded] = useState(false);
+
+  useEffect(() => {
+    // 预加载GIF - 使用 window.Image 避免与 Next.js Image 组件冲突
+    if (typeof window === 'undefined') return;
+    
+    const img = new window.Image();
+    img.onload = () => {
+      setGifLoaded(true);
+      setCurrentSrc(gifSrc);
+    };
+    img.onerror = () => {
+      // GIF加载失败，保持显示PNG
+      console.warn('GIF加载失败，保持显示PNG:', gifSrc);
+    };
+    img.src = gifSrc;
+  }, [gifSrc]);
+
+  return (
+    <img
+      src={currentSrc}
+      alt={alt}
+      width={800}
+      height={450}
+      className="w-full h-auto"
+      loading="lazy"
+      decoding="async"
+      style={{ aspectRatio: '16/9' }}
+      {...props}
+    />
+  );
+}
 
 export default function TutorialDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -146,17 +182,11 @@ export default function TutorialDetailPage({ params }: { params: Promise<{ id: s
                         {step.image && (
                           <div className="rounded-lg overflow-hidden border" style={{ borderColor: theme.border.default }}>
                             {step.image.endsWith('.gif') ? (
-                              // GIF 文件使用普通 img 标签以支持动画
-                              // SEO优化：添加width和height属性避免CLS（累积布局偏移）
-                              <img
-                                src={step.image}
+                              // 裁剪教程的GIF：先显示PNG，GIF加载完成后替换
+                              <GifWithPreload
+                                gifSrc={step.image}
+                                pngSrc="/img/caijian1.png"
                                 alt={step.imageAlt || `步骤${index + 1}: ${step.title}演示`}
-                                width={800}
-                                height={450}
-                                className="w-full h-auto"
-                                loading="lazy"
-                                decoding="async"
-                                style={{ aspectRatio: '16/9' }}
                               />
                             ) : (
                               // 其他图片使用 Next.js Image 组件

@@ -117,19 +117,19 @@ export const tutorials: Tutorial[] = [
       {
         title: '1. 上传图片',
         content: '拖拽或点击上传JPG/PNG图片（最多36张）。上传后图片显示在底部图片库，支持拖拽排序调整顺序。',
-        image: '/gif/shangchuan1.gif',
+        image: '/img/shangchuan1.png',
         imageAlt: 'IMeL 上传多张图片步骤演示'
       },
       {
         title: '2. 拖拽拼接',
         content: '点击图片库缩略图添加到画布，拖拽调整位置。选择布局模式：自动排列（PC端支持1-10列，移动端支持1-6列）或自由拖拽。可设置图片间距（0-20px），让拼接更整齐。',
-        image: '/gif/shangchuan2.gif',
+        image: '/img/shangchuan2.png',
         imageAlt: 'IMeL 拖拽拼接图片演示，支持自动排列'
       },
       {
         title: '3. 导出分享',
         content: '点击"下载"按钮，选择导出清晰度（1x、2x、4x、6x）。选择下载方式：按画布尺寸（含背景边框）或按图片区域（仅图片内容）。PNG格式，支持透明背景。',
-        image: '/gif/shangchuan3.gif',
+        image: '/img/shangchuan3.png',
         imageAlt: 'IMeL 导出拼接结果，支持1x、2x、4x、6x多倍清晰度导出'
       }
     ],
