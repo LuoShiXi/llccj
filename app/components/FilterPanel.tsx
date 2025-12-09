@@ -684,31 +684,31 @@ export default function FilterPanel({
     <div
       className="filter-panel absolute pointer-events-none"
       style={{
-        zIndex: 110,
+        zIndex: 50,
         ...(position.left !== undefined && { left: typeof position.left === 'number' ? `${position.left}px` : position.left }),
         ...(position.right !== undefined && { right: typeof position.right === 'number' ? `${position.right}px` : position.right }),
         top: position.top,
       }}
     >
       <div
-        className={`${isMobile ? 'left-0 top-full mt-2' : 'left-full ml-2 top-0'} bg-white/95 dark:bg-[#1a1a1a]/95 backdrop-blur-xl rounded-xl shadow-2xl border border-gray-200/50 dark:border-gray-700/50 p-2.5 pointer-events-auto ${isMobile ? 'w-[280px]' : 'min-w-[280px] max-w-[320px]'} max-h-[500px] overflow-y-auto custom-scrollbar`}
+        className={`${isMobile ? 'left-0 top-full mt-2' : 'left-full ml-2 top-0'} bg-white/95 dark:bg-[#1a1a1a]/95 backdrop-blur-xl rounded-xl shadow-2xl border border-gray-200/50 dark:border-gray-700/50 pointer-events-auto ${isMobile ? 'w-auto p-2' : 'min-w-[280px] max-w-[320px] p-2.5'} max-h-[500px] overflow-y-auto custom-scrollbar`}
         onClick={(e) => e.stopPropagation()}
         style={{
           scrollbarWidth: 'thin',
           scrollbarColor: 'rgba(156, 163, 175, 0.5) transparent',
         }}
       >
-        <div className="flex items-center justify-between mb-2">
-          <h3 className="text-sm font-semibold text-gray-800 dark:text-gray-200">选择滤镜</h3>
+        <div className={`flex items-center justify-between ${isMobile ? 'mb-1.5' : 'mb-2'}`}>
+          <h3 className={`${isMobile ? 'text-xs' : 'text-sm'} font-semibold text-gray-800 dark:text-gray-200`}>选择滤镜</h3>
           <button
             onClick={onClose}
             className="text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 transition-colors"
             aria-label="关闭滤镜面板"
           >
-            <X size={16} aria-hidden="true" />
+            <X size={isMobile ? 14 : 16} aria-hidden="true" />
           </button>
         </div>
-        <div className="grid grid-cols-3 gap-2">
+        <div className={`grid ${isMobile ? 'grid-cols-2 gap-1' : 'grid-cols-3 gap-2'}`}>
           {getFilterNames().map((filterName) => {
             // 为每个滤镜生成一个颜色占位框
             // 使用滤镜名称的hash来生成一致的颜色
@@ -743,20 +743,20 @@ export default function FilterPanel({
                 onMouseDown={(e) => {
                   e.stopPropagation()
                 }}
-                className={`flex flex-col items-center gap-1 p-1.5 rounded-md transition-all hover:bg-gray-100 dark:hover:bg-gray-800 active:scale-95 ${currentFilter === filterName
+                className={`flex flex-col items-center ${isMobile ? 'gap-0.5 p-0.5' : 'gap-1 p-1.5'} rounded-md transition-all hover:bg-gray-100 dark:hover:bg-gray-800 active:scale-95 ${currentFilter === filterName
                   ? 'bg-purple-50 dark:bg-purple-900/30 ring-2 ring-purple-500 dark:ring-purple-400'
                   : ''
-                  }`}
+                  } ${isMobile ? 'w-full max-w-[90px]' : ''}`}
                 disabled={applyingFilter}
                 title={filterName}
                 aria-label={`应用${getFilterNameCN(filterName)}滤镜`}
               >
-                <div className={`w-12 h-12 rounded overflow-hidden flex items-center justify-center ${currentFilter === filterName
+                <div className={`${isMobile ? 'w-8 h-8' : 'w-12 h-12'} rounded overflow-hidden flex items-center justify-center ${currentFilter === filterName
                   ? 'border-2 border-purple-500 dark:border-purple-400 shadow-md shadow-purple-500/50 dark:shadow-purple-400/50'
                   : 'border border-gray-200 dark:border-gray-700'
                   } ${getFilterColor(filterName)}`}>
                 </div>
-                <span className="text-[9px] font-medium text-gray-700 dark:text-gray-300 text-center leading-tight">
+                <span className={`${isMobile ? 'text-[8px]' : 'text-[9px]'} font-medium text-gray-700 dark:text-gray-300 text-center leading-tight`}>
                   {getFilterNameCN(filterName)}
                 </span>
               </button>

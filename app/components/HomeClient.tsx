@@ -220,113 +220,13 @@ export default function HomeClient() {
       
       {/* 内容层 */}
       <div className="relative z-10 min-h-screen">
-
-        {/* 头部导航 - 仅移动端显示 */}
-        <header className="lg:hidden fixed top-0 left-0 right-0 z-50 px-4 sm:px-6 py-4">
-          <div className="container mx-auto flex items-center justify-between gap-4">
-            <a
-              href="/"
-              className="flex items-center gap-2 sm:gap-3 px-3 sm:px-4 py-2 backdrop-blur-md rounded-full transition-all"
-              style={{ willChange: 'background-color' }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.backgroundColor = theme.background.cardHover;
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.backgroundColor = 'unset';
-              }}
-            >
-              <img src={logo} alt="在线图片编辑工具 Logo" className="w-5 h-5 sm:w-6 sm:h-6 flex-shrink-0" />
-              <span className="text-xs sm:text-sm font-medium whitespace-nowrap" style={{ color: theme.text.primary }}>
-                在线图片编辑工具
-              </span>
-            </a>
-
-            <div className="flex items-center gap-2">
-              <a
-                href="/img_collage"
-                className="flex items-center gap-1.5 px-3 py-2 rounded-lg transition-all touch-manipulation backdrop-blur-md cursor-pointer"
-                style={{
-                  backgroundColor: theme.background.card,
-                  borderColor: theme.border.default,
-                  borderWidth: '1px',
-                  borderStyle: 'solid',
-                  color: theme.text.primary,
-                  boxShadow: '0 2px 4px -1px rgba(0, 0, 0, 0.1)',
-                }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.backgroundColor = theme.background.cardHover;
-                  e.currentTarget.style.color = theme.gradient.to;
-                  e.currentTarget.style.transform = 'scale(1.05)'
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.backgroundColor = theme.background.card;
-                  e.currentTarget.style.color = theme.text.primary;
-                  e.currentTarget.style.transform = 'scale(1)'
-                }}
-                aria-label="开始编辑"
-              >
-                <span className="text-xs sm:text-sm font-medium whitespace-nowrap">开始编辑</span>
-              </a>
-              <a
-                href="/tutorial"
-                className="flex items-center gap-1.5 px-3 py-2 rounded-lg transition-all touch-manipulation backdrop-blur-md cursor-pointer"
-                style={{
-                  backgroundColor: theme.background.card,
-                  borderColor: theme.border.default,
-                  borderWidth: '1px',
-                  borderStyle: 'solid',
-                  color: theme.text.primary,
-                  boxShadow: '0 2px 4px -1px rgba(0, 0, 0, 0.1)',
-                }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.backgroundColor = theme.background.cardHover;
-                  e.currentTarget.style.color = theme.gradient.to;
-                  e.currentTarget.style.transform = 'scale(1.05)'
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.backgroundColor = theme.background.card;
-                  e.currentTarget.style.color = theme.text.primary;
-                  e.currentTarget.style.transform = 'scale(1)'
-                }}
-                aria-label="使用教程"
-              >
-                <BookOpen size={16} className="sm:w-4 sm:h-4" aria-hidden="true" />
-                <span className="text-xs sm:text-sm font-medium whitespace-nowrap">教程</span>
-              </a>
-              <a
-                href="/about"
-                className="flex items-center gap-1.5 px-3 py-2 rounded-lg transition-all touch-manipulation backdrop-blur-md cursor-pointer"
-                style={{
-                  backgroundColor: theme.background.card,
-                  borderColor: theme.border.default,
-                  borderWidth: '1px',
-                  borderStyle: 'solid',
-                  color: theme.text.primary,
-                  boxShadow: '0 2px 4px -1px rgba(0, 0, 0, 0.1)',
-                }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.backgroundColor = theme.background.cardHover;
-                  e.currentTarget.style.color = theme.gradient.to;
-                  e.currentTarget.style.transform = 'scale(1.05)'
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.backgroundColor = theme.background.card;
-                  e.currentTarget.style.color = theme.text.primary;
-                  e.currentTarget.style.transform = 'scale(1)'
-                }}
-                aria-label="关于"
-              >
-                <span className="text-xs sm:text-sm font-medium whitespace-nowrap">关于</span>
-              </a>
-            </div>
-          </div>
-        </header>
+        {/* 移动端头部已统一使用GlobalHeader */}
 
         {/* Hero 区域 */}
         <section className="pt-32 sm:pt-40 pb-20 sm:pb-32 px-4 min-h-[85vh] flex items-center justify-center bg-white">
           <div className="container mx-auto max-w-6xl text-center space-y-8 sm:space-y-12">
             <div className="space-y-6 sm:space-y-8">
-              <h1 className="text-5xl sm:text-6xl md:text-7xl lg:text-8xl font-bold leading-tight" style={{ color: theme.text.primary }}>
+              <h1 className="text-4xl sm:text-6xl md:text-7xl lg:text-8xl font-bold leading-tight" style={{ color: theme.text.primary }}>
                 <span
                   className="text-transparent bg-clip-text bg-gradient-to-r"
                   style={{

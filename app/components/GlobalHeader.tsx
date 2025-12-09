@@ -37,33 +37,33 @@ export default function GlobalHeader() {
   }
 
   return (
-    <header className="hidden lg:block w-full h-14 flex-shrink-0 bg-white/95 dark:bg-[#111111]/95 backdrop-blur-md border-b border-gray-200/80 dark:border-gray-700/80 shadow-sm transition-colors z-50">
-      <div className="h-full max-w-full mx-auto px-6 flex items-center justify-between">
+    <header className="w-full h-14 flex-shrink-0 bg-white/95 dark:bg-[#111111]/95 backdrop-blur-md border-b border-gray-200/80 dark:border-gray-700/80 shadow-sm transition-colors z-50">
+      <div className="h-full w-full px-4 sm:px-6 flex items-center justify-between">
         {/* 左侧：Logo和品牌 */}
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-2 sm:gap-4">
           <a 
             href="/" 
             onClick={(e) => handleClick(e, '/')}
-            className={`flex items-center gap-2.5 transition-opacity ${
+            className={`flex items-center gap-1.5 sm:gap-2.5 transition-opacity ${
               isCurrentPage('/') ? 'cursor-default' : 'hover:opacity-80 cursor-pointer'
             }`}
           >
           <img
             src={logo}
             alt="在线图片编辑工具 Logo"
-              className="w-8 h-8 flex-shrink-0"
+              className="w-6 h-6 sm:w-8 sm:h-8 flex-shrink-0"
           />
-            <div className="flex items-center gap-2">
-              <span className="text-base font-bold text-gray-800 dark:text-gray-200">在线图片编辑工具</span>
-              <span className="text-xs px-2 py-0.5 bg-orange-100 dark:bg-orange-900/30 text-orange-600 dark:text-orange-400 rounded-full font-medium">
+            <div className="flex items-center gap-1 sm:gap-2">
+              <span className="text-sm sm:text-base font-bold text-gray-800 dark:text-gray-200">在线图片编辑工具</span>
+              <span className="hidden sm:inline text-xs px-2 py-0.5 bg-orange-100 dark:bg-orange-900/30 text-orange-600 dark:text-orange-400 rounded-full font-medium">
                 免费
               </span>
           </div>
           </a>
         </div>
 
-        {/* 右侧：导航链接 */}
-        <nav className="flex items-center gap-1">
+        {/* 右侧：导航链接 - 移动端只显示图标，PC端显示图标+文字 */}
+        <nav className="flex items-center gap-0.5 sm:gap-1">
           {navLinks.map(({ href, label, icon: Icon, ariaLabel }) => {
             const isCurrent = isCurrentPage(href)
             const isImgCollage = href === '/img_collage'
@@ -73,7 +73,7 @@ export default function GlobalHeader() {
                 key={href}
                 href={href}
                 onClick={(e) => handleClick(e, href)}
-                className={`flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-lg transition-all ${
+                className={`flex items-center gap-1 sm:gap-2 px-2 sm:px-4 py-2 text-sm font-medium rounded-lg transition-all ${
                   isCurrent
                     ? isImgCollage
                       ? 'bg-orange-100 dark:bg-orange-900/30 text-orange-700 dark:text-orange-300 cursor-default'
@@ -84,9 +84,10 @@ export default function GlobalHeader() {
                 }`}
                 aria-label={ariaLabel}
                 aria-current={isCurrent ? 'page' : undefined}
+                title={label}
               >
-                <Icon size={16} />
-                <span>{label}</span>
+                <Icon size={18} className="sm:w-4 sm:h-4" />
+                <span className="hidden sm:inline">{label}</span>
               </a>
             )
           })}

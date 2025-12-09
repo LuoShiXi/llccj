@@ -2,7 +2,7 @@
 
 import React, { useState, useRef, useCallback, useMemo, useEffect, lazy, Suspense } from "react"
 import { useRouter } from "next/navigation"
-import { Crop, Trash2, Info, Sparkles } from "lucide-react"
+import { Crop, Trash2, Info, Sparkles, Settings, Upload, Download } from "lucide-react"
 import PuzzleCanvas from "~/components/PuzzleCanvas"
 // 懒加载 ImageCropper（仅在需要时加载，减少初始包大小）
 const ImageCropper = lazy(() => import("~/components/ImageCropper"))
@@ -96,7 +96,7 @@ export default function ImageCollagePage() {
 
   // 画布比例状态（从PuzzleCanvas中移出，在这里管理）
   const [aspectRatio, setAspectRatio] = useState("1:1")
-  // 不限制比例状态
+  // 不限制比例状态 - 初始值统一为false，避免hydration mismatch
   const [unrestrictedRatio, setUnrestrictedRatio] = useState(false)
 
   // 处理导航（已移除确认提示）
@@ -105,22 +105,61 @@ export default function ImageCollagePage() {
     return true
   }, [router])
 
-  // 检测是否为移动端
+  // 检测是否为移动端 - 初始值统一为false，避免hydration mismatch
   const [isMobile, setIsMobile] = useState(false)
+  // 移动端控制面板展开状态
+  const [isMobileSidebarExpanded, setIsMobileSidebarExpanded] = useState(false)
+  // 客户端挂载状态，用于避免hydration mismatch
+  const [isMounted, setIsMounted] = useState(false)
+  
+  // 在客户端挂载后设置isMounted，避免hydration mismatch
+  useEffect(() => {
+    setIsMounted(true)
+  }, [])
+  
+  // 使用useEffect在客户端挂载后检测设备类型，避免hydration mismatch
   useEffect(() => {
     const checkMobile = () => {
       const mobile = window.innerWidth < 768
       setIsMobile(mobile)
 
-      // 如果切换到移动端，且当前比例不支持，则切换到1:1
-      if (mobile && (aspectRatio === "16:9" || aspectRatio === "4:3" || aspectRatio === "16:10" || aspectRatio === "3:2")) {
+      // 如果切换到移动端，且当前比例不支持，则切换到1:1，并启用不限制比例
+      if (mobile) {
+        if (aspectRatio === "16:9" || aspectRatio === "4:3" || aspectRatio === "16:10" || aspectRatio === "3:2") {
         setAspectRatio("1:1")
       }
+        // 移动端默认不限制比例
+        setUnrestrictedRatio(true)
+      } else {
+        // PC端默认限制比例
+        setUnrestrictedRatio(false)
     }
+    }
+    // 立即执行一次，确保在客户端首次渲染时设置正确的值
     checkMobile()
     window.addEventListener('resize', checkMobile)
     return () => window.removeEventListener('resize', checkMobile)
   }, [aspectRatio, setAspectRatio])
+
+  // 移动端：页面隐藏时清除图片选中状态（切换应用、最小化等）
+  useEffect(() => {
+    if (!isMobile) return // 仅在移动端生效
+
+    const handleVisibilityChange = () => {
+      // 只在页面真正隐藏时清除选中状态（切换应用、最小化窗口等）
+      if (document.hidden) {
+        // 清除选中状态
+        setSelectedImageIdFromCanvas(null)
+        // 清除画布选中状态
+        if (puzzleCanvasRef.current?.clearSelection) {
+          puzzleCanvasRef.current.clearSelection()
+        }
+      }
+    }
+
+    document.addEventListener('visibilitychange', handleVisibilityChange)
+    return () => document.removeEventListener('visibilitychange', handleVisibilityChange)
+  }, [isMobile])
 
   // 当下载方式为图片区域时，自动将边框位置设置为图片区域边界
   useEffect(() => {
@@ -195,7 +234,7 @@ export default function ImageCollagePage() {
     columns,
     autoArrange,
   }) as {
-    handleImageUpload: (files: FileList | null) => void
+    handleImageUpload: (event: React.ChangeEvent<HTMLInputElement>) => void
     handleImageSelect: (imageId: string) => void
     handleDeleteImage: (imageId: string) => void
     handleDeleteImageByUrl: (imageUrl: string) => void
@@ -690,7 +729,7 @@ export default function ImageCollagePage() {
             {/* 图片操作按钮容器 - 画布内右侧悬浮，仅在选中图片时显示 */}
             {selectedImageIdFromCanvas && (
               <div
-                className="absolute right-4 top-20 flex flex-col items-center gap-2 p-2 bg-white/90 dark:bg-gray-900/90 backdrop-blur-md rounded-xl shadow-lg border border-gray-200/50 dark:border-gray-700/50"
+                className="absolute right-0 top-32 flex flex-col items-center gap-2 p-2 bg-transparent"
                 style={{
                   zIndex: 40,
                 }}
@@ -701,11 +740,14 @@ export default function ImageCollagePage() {
                       e.stopPropagation()
                       handleCropImage(selectedImageIdFromCanvas)
                     }}
-                  className="w-11 h-11 rounded-lg flex items-center justify-center transition-all duration-200 hover:bg-blue-50 dark:hover:bg-blue-900/20 active:scale-95 cursor-pointer group"
+                  className="flex flex-col items-center gap-1 transition-all duration-200 active:scale-95 cursor-pointer group"
                     aria-label="裁剪选中的图片"
                   title="裁剪"
                   >
-                  <Crop size={20} strokeWidth={2} className="text-blue-500 dark:text-blue-400 group-hover:scale-110 transition-transform" aria-hidden="true" />
+                    <div className="w-11 h-11 rounded-lg flex items-center justify-center hover:bg-blue-50 dark:hover:bg-blue-900/20">
+                      <Crop size={20} strokeWidth={2} className="text-blue-500 dark:text-blue-400 group-hover:scale-110 transition-transform" aria-hidden="true" />
+                    </div>
+                    <span className="text-xs text-gray-700 dark:text-gray-300 font-medium">裁剪</span>
                   </button>
 
                   {/* 滤镜按钮 */}
@@ -714,18 +756,21 @@ export default function ImageCollagePage() {
                       e.stopPropagation()
                       setShowFilterPanel(!showFilterPanel)
                     }}
-                  className={`w-11 h-11 rounded-lg flex items-center justify-center transition-all duration-200 active:scale-95 cursor-pointer group ${
-                    showFilterPanel ? 'bg-orange-50 dark:bg-orange-900/20' : 'hover:bg-orange-50 dark:hover:bg-orange-900/20'
-                  }`}
+                  className="flex flex-col items-center gap-1 transition-all duration-200 active:scale-95 cursor-pointer group"
                     aria-label="应用滤镜"
                   title="滤镜"
                   >
+                    <div className={`w-11 h-11 rounded-lg flex items-center justify-center ${
+                      showFilterPanel ? 'bg-orange-50 dark:bg-orange-900/20' : 'hover:bg-orange-50 dark:hover:bg-orange-900/20'
+                    }`}>
                       <Sparkles 
-                    size={20} 
-                    strokeWidth={2} 
-                    className={`${showFilterPanel ? 'text-orange-600 dark:text-orange-400' : 'text-orange-500 dark:text-orange-400'} group-hover:scale-110 transition-transform`}
+                        size={20} 
+                        strokeWidth={2} 
+                        className={`${showFilterPanel ? 'text-orange-600 dark:text-orange-400' : 'text-orange-500 dark:text-orange-400'} group-hover:scale-110 transition-transform`}
                         aria-hidden="true"
                       />
+                    </div>
+                    <span className="text-xs text-gray-700 dark:text-gray-300 font-medium">滤镜</span>
                   </button>
 
                   {/* 删除按钮 */}
@@ -739,11 +784,14 @@ export default function ImageCollagePage() {
                         }
                       }
                     }}
-                  className="w-11 h-11 rounded-lg flex items-center justify-center transition-all duration-200 hover:bg-rose-50 dark:hover:bg-rose-900/20 active:scale-95 cursor-pointer group"
+                  className="flex flex-col items-center gap-1 transition-all duration-200 active:scale-95 cursor-pointer group"
                     aria-label="删除选中的图片"
                   title="删除"
                   >
-                  <Trash2 size={20} strokeWidth={2} className="text-rose-500 dark:text-rose-400 group-hover:scale-110 transition-transform" aria-hidden="true" />
+                    <div className="w-11 h-11 rounded-lg flex items-center justify-center hover:bg-rose-50 dark:hover:bg-rose-900/20">
+                      <Trash2 size={20} strokeWidth={2} className="text-rose-500 dark:text-rose-400 group-hover:scale-110 transition-transform" aria-hidden="true" />
+                    </div>
+                    <span className="text-xs text-gray-700 dark:text-gray-300 font-medium">删除</span>
                   </button>
               </div>
             )}
@@ -842,8 +890,75 @@ export default function ImageCollagePage() {
 
         {/* 移动端布局：flex-col */}
         <div className="lg:hidden flex-1 min-h-0 flex flex-col overflow-hidden relative">
-          {/* 画布区域 */}
-          <div className="flex-1 min-h-0 flex flex-col overflow-hidden relative">
+          {/* 图片操作按钮 - 悬浮在画布右上角，圆形按钮 */}
+            {selectedImageIdFromCanvas && (
+              <div
+              className="fixed right-0 top-32 flex flex-col items-center gap-2 p-2 bg-transparent z-50"
+              >
+                  {/* 裁剪按钮 */}
+                  <button
+                    onClick={(e: React.MouseEvent<HTMLButtonElement>) => {
+                      e.stopPropagation()
+                      handleCropImage(selectedImageIdFromCanvas)
+                    }}
+                className="flex flex-col items-center gap-1 transition-all duration-200 active:scale-95 cursor-pointer group"
+                    aria-label="裁剪选中的图片"
+                  title="裁剪"
+                  >
+                    <div className="w-11 h-11 rounded-full flex items-center justify-center hover:bg-blue-50 dark:hover:bg-blue-900/20 bg-blue-50/50 dark:bg-blue-900/20">
+                      <Crop size={20} strokeWidth={2} className="text-blue-500 dark:text-blue-400 group-hover:scale-110 transition-transform" aria-hidden="true" />
+                    </div>
+                    <span className="text-xs text-gray-700 dark:text-gray-300 font-medium">裁剪</span>
+                  </button>
+
+                  {/* 滤镜按钮 */}
+                  <button
+                    onClick={(e: React.MouseEvent<HTMLButtonElement>) => {
+                      e.stopPropagation()
+                      setShowFilterPanel(!showFilterPanel)
+                    }}
+                className="flex flex-col items-center gap-1 transition-all duration-200 active:scale-95 cursor-pointer group"
+                    aria-label="应用滤镜"
+                  title="滤镜"
+                  >
+                    <div className={`w-11 h-11 rounded-full flex items-center justify-center ${
+                      showFilterPanel ? 'bg-orange-50 dark:bg-orange-900/20' : 'bg-orange-50/50 dark:bg-orange-900/20 hover:bg-orange-50 dark:hover:bg-orange-900/20'
+                    }`}>
+                      <Sparkles 
+                        size={20} 
+                        strokeWidth={2} 
+                        className={`${showFilterPanel ? 'text-orange-600 dark:text-orange-400' : 'text-orange-500 dark:text-orange-400'} group-hover:scale-110 transition-transform`}
+                        aria-hidden="true"
+                      />
+                    </div>
+                    <span className="text-xs text-gray-700 dark:text-gray-300 font-medium">滤镜</span>
+                  </button>
+
+                  {/* 删除按钮 */}
+                  <button
+                    onClick={(e: React.MouseEvent<HTMLButtonElement>) => {
+                      e.stopPropagation()
+                      if (window.confirm('确定要删除这张图片吗？')) {
+                        handleDeleteImageById(selectedImageIdFromCanvas)
+                        if (puzzleCanvasRef.current?.clearSelection) {
+                          puzzleCanvasRef.current.clearSelection()
+                        }
+                      }
+                    }}
+                className="flex flex-col items-center gap-1 transition-all duration-200 active:scale-95 cursor-pointer group"
+                    aria-label="删除选中的图片"
+                  title="删除"
+                  >
+                    <div className="w-11 h-11 rounded-full flex items-center justify-center hover:bg-rose-50 dark:hover:bg-rose-900/20 bg-rose-50/50 dark:bg-rose-900/20">
+                      <Trash2 size={20} strokeWidth={2} className="text-rose-500 dark:text-rose-400 group-hover:scale-110 transition-transform" aria-hidden="true" />
+                    </div>
+                    <span className="text-xs text-gray-700 dark:text-gray-300 font-medium">删除</span>
+                  </button>
+              </div>
+            )}
+
+          {/* 画布区域 - 占据剩余空间（不受图片操作按钮影响） */}
+          <div className="flex-1 min-h-0 flex flex-col overflow-hidden relative" suppressHydrationWarning>
             <PuzzleCanvas
               ref={puzzleCanvasRef}
               images={selectedImageUrls}
@@ -880,67 +995,6 @@ export default function ImageCollagePage() {
               unrestrictedRatio={unrestrictedRatio}
             />
 
-            {/* 图片操作按钮容器 - 画布内右侧悬浮，仅在选中图片时显示 */}
-            {selectedImageIdFromCanvas && (
-              <div
-                className="absolute right-4 top-20 flex flex-col items-center gap-2 p-2 bg-white/90 dark:bg-gray-900/90 backdrop-blur-md rounded-xl shadow-lg border border-gray-200/50 dark:border-gray-700/50"
-                style={{
-                  zIndex: 40,
-                }}
-              >
-                  {/* 裁剪按钮 */}
-                  <button
-                    onClick={(e: React.MouseEvent<HTMLButtonElement>) => {
-                      e.stopPropagation()
-                      handleCropImage(selectedImageIdFromCanvas)
-                    }}
-                  className="w-11 h-11 rounded-lg flex items-center justify-center transition-all duration-200 hover:bg-blue-50 dark:hover:bg-blue-900/20 active:scale-95 cursor-pointer group"
-                    aria-label="裁剪选中的图片"
-                  title="裁剪"
-                  >
-                  <Crop size={20} strokeWidth={2} className="text-blue-500 dark:text-blue-400 group-hover:scale-110 transition-transform" aria-hidden="true" />
-                  </button>
-
-                  {/* 滤镜按钮 */}
-                  <button
-                    onClick={(e: React.MouseEvent<HTMLButtonElement>) => {
-                      e.stopPropagation()
-                      setShowFilterPanel(!showFilterPanel)
-                    }}
-                  className={`w-11 h-11 rounded-lg flex items-center justify-center transition-all duration-200 active:scale-95 cursor-pointer group ${
-                    showFilterPanel ? 'bg-orange-50 dark:bg-orange-900/20' : 'hover:bg-orange-50 dark:hover:bg-orange-900/20'
-                  }`}
-                    aria-label="应用滤镜"
-                  title="滤镜"
-                  >
-                      <Sparkles 
-                    size={20} 
-                    strokeWidth={2} 
-                    className={`${showFilterPanel ? 'text-orange-600 dark:text-orange-400' : 'text-orange-500 dark:text-orange-400'} group-hover:scale-110 transition-transform`}
-                        aria-hidden="true"
-                      />
-                  </button>
-
-                  {/* 删除按钮 */}
-                  <button
-                    onClick={(e: React.MouseEvent<HTMLButtonElement>) => {
-                      e.stopPropagation()
-                      if (window.confirm('确定要删除这张图片吗？')) {
-                        handleDeleteImageById(selectedImageIdFromCanvas)
-                        if (puzzleCanvasRef.current?.clearSelection) {
-                          puzzleCanvasRef.current.clearSelection()
-                        }
-                      }
-                    }}
-                  className="w-11 h-11 rounded-lg flex items-center justify-center transition-all duration-200 hover:bg-rose-50 dark:hover:bg-rose-900/20 active:scale-95 cursor-pointer group"
-                    aria-label="删除选中的图片"
-                  title="删除"
-                  >
-                  <Trash2 size={20} strokeWidth={2} className="text-rose-500 dark:text-rose-400 group-hover:scale-110 transition-transform" aria-hidden="true" />
-                  </button>
-              </div>
-            )}
-
             {/* 移动端滤镜面板 - 右侧显示 */}
             <FilterPanel
               selectedImageId={selectedImageIdFromCanvas}
@@ -953,17 +1007,18 @@ export default function ImageCollagePage() {
               showPanel={showFilterPanel}
               onClose={() => setShowFilterPanel(false)}
               position={{
-                right: '70px', // 操作按钮宽度 + 间距
+                right: '16px',
                 top: '80px'
               }}
               isMobile={true}
             />
 
-            {/* 移动端操作区域容器 - 从顶部开始，右侧排列 */}
-            <div className="absolute right-0 top-20 bottom-0 flex flex-col items-end justify-start gap-4 p-2 pointer-events-none" style={{ zIndex: 50 }}>
-              {/* 悬浮操作栏 */}
-              <div className="pointer-events-auto">
-                <FloatingToolbar
+
+            {/* 移动端控制面板 - 从右侧滑入 */}
+            <div className={`fixed top-14 right-0 bottom-0 z-[60] transition-transform duration-300 ${
+              isMobileSidebarExpanded ? 'translate-x-0' : 'translate-x-full'
+            }`}>
+              <ControlSidebar
                   backgroundColor={backgroundColor}
                   backgroundImage={backgroundImage as any}
                   backgroundImageScale={backgroundImageScale}
@@ -988,6 +1043,7 @@ export default function ImageCollagePage() {
                   onExportResolutionChange={setExportResolution}
                   downloadMode={downloadMode}
                   onDownloadModeChange={setDownloadMode}
+                onDownload={downloadImage}
                   borderWidth={borderWidth}
                   onBorderWidthChange={setBorderWidth}
                   borderColor={borderColor}
@@ -998,65 +1054,83 @@ export default function ImageCollagePage() {
                   fileInputRef={fileInputRef}
                   currentImageCount={images.length}
                   maxImages={maxImages}
-                  {...({
-                    onClearSelection: () => {
-                      if (puzzleCanvasRef.current?.clearSelection) {
-                        puzzleCanvasRef.current.clearSelection()
-                      }
-                    }
-                  } as any)}
                   aspectRatio={aspectRatio}
                   onAspectRatioChange={setAspectRatio}
-                  aspectRatioOptions={aspectRatioOptions as any}
+                aspectRatioOptions={[]} // 移动端不显示比例选项
                   unrestrictedRatio={unrestrictedRatio}
                   onUnrestrictedRatioChange={setUnrestrictedRatio}
-                  getCanvasSize={() => {
-                    // 获取当前画布尺寸的函数
-                    if (puzzleCanvasRef.current?.getCanvasSize) {
-                      return puzzleCanvasRef.current.getCanvasSize()
-                    }
-                    return { width: 0, height: 0 }
-                  }}
-                  getContentBounds={() => {
-                    // 获取图片区域最小尺寸的函数
-                    if (puzzleCanvasRef.current?.getContentBounds) {
-                      return puzzleCanvasRef.current.getContentBounds()
-                    }
-                    return { width: 0, height: 0 }
-                  }}
-                />
-              </div>
-            </div>
+                showToggleButton={false} // 移动端不显示内部展开/收起按钮
+                showDownloadButton={false} // 移动端下载按钮在底部工具栏
+              />
           </div>
 
-          {/* 图片库 - 悬浮显示在画布下方，从画布左边界开始 */}
-          {images.length > 0 && (
-            <div
-              className="absolute bottom-4 z-40 pointer-events-none"
+            {/* 遮罩层 - 当控制面板展开时显示 */}
+            {isMobileSidebarExpanded && (
+              <div 
+                className="fixed inset-0 bg-black/30 z-[55] lg:hidden"
+                onClick={() => setIsMobileSidebarExpanded(false)}
+              />
+            )}
+          </div>
+
+          {/* 底部工具栏 - 包含上传按钮、下载按钮和设置按钮 */}
+          <div className="w-full bg-white/95 dark:bg-gray-900/95 backdrop-blur-md border-t border-gray-200/50 dark:border-gray-700/50 flex items-center justify-center gap-3 px-4 py-2 flex-shrink-0 z-40">
+            {/* 上传按钮 */}
+            {handleImageUpload && fileInputRef && (
+              <label 
+                className={`flex-shrink-0 px-4 py-2 rounded-lg transition-all flex items-center gap-2 ${
+                  images.length >= maxImages
+                    ? 'bg-gray-100 dark:bg-gray-800 text-gray-400 dark:text-gray-500 cursor-not-allowed opacity-50'
+                    : 'bg-orange-500 hover:bg-orange-600 text-white shadow-sm hover:shadow-md cursor-pointer active:scale-95'
+                }`}
               style={{
-                left: `${Math.max(0, imageLibraryLeftMobile)}px`,
-                // 使用 fit-content 让容器根据内容自适应宽度
-                width: 'fit-content',
-                // 限制最大宽度，超出屏幕时允许滚动
-                maxWidth: `calc(100vw - ${Math.max(0, imageLibraryLeftMobile) + 16}px)`,
-                minWidth: 'auto', // 不设置最小宽度，让内容决定
-              }}
+                  pointerEvents: images.length >= maxImages ? 'none' : 'auto'
+                }}
+                aria-label="上传图片"
+              >
+                <input
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  onChange={handleImageUpload}
+                  className="hidden"
+                  ref={fileInputRef}
+                  disabled={images.length >= maxImages}
+                />
+                <Upload size={18} />
+                <span className="text-sm font-medium">上传</span>
+              </label>
+            )}
+
+            {/* 下载按钮 */}
+            <button
+              onClick={downloadImage}
+              disabled={images.length === 0}
+              className={`flex-shrink-0 px-4 py-2 rounded-lg transition-all flex items-center gap-2 ${
+                images.length === 0
+                  ? 'bg-gray-100 dark:bg-gray-800 text-gray-400 dark:text-gray-500 cursor-not-allowed opacity-50'
+                  : 'bg-green-500 hover:bg-green-600 text-white shadow-sm hover:shadow-md active:scale-95'
+              }`}
+              aria-label="下载图片"
             >
-              <div className="bg-transparent overflow-x-auto overflow-y-hidden pointer-events-auto scrollbar-hide">
-                <div className="p-2" style={{ minWidth: 'fit-content' }}>
-                  <ImageThumbnailList
-                    images={images}
-                    selectedImageIds={selectedImageIds}
-                    onImageSelect={handleImageSelect}
-                    onImageReorder={handleImageReorder}
-                    isCollapsed={isImageLibraryCollapsed}
-                    onCollapseChange={setIsImageLibraryCollapsed}
-                    onExpand={handleExpandLibrary}
-                  />
-                </div>
-              </div>
+              <Download size={18} />
+              <span className="text-sm font-medium">下载</span>
+            </button>
+
+            {/* 设置按钮 */}
+            <button
+              onClick={() => setIsMobileSidebarExpanded(!isMobileSidebarExpanded)}
+              className={`flex-shrink-0 px-4 py-2 rounded-lg transition-all flex items-center gap-2 ${
+                isMobileSidebarExpanded
+                  ? 'bg-orange-500 text-white'
+                  : 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700'
+              }`}
+              aria-label={isMobileSidebarExpanded ? "收起设置" : "展开设置"}
+            >
+              <Settings size={18} />
+              <span className="text-sm font-medium">设置</span>
+            </button>
             </div>
-          )}
         </div>
 
         {/* 图片裁剪组件 - 懒加载 */}
@@ -1071,61 +1145,6 @@ export default function ImageCollagePage() {
           </Suspense>
         )}
 
-        {/* 导航入口 - 左上角悬浮按钮组（仅移动端显示） */}
-        <div
-          className="lg:hidden fixed top-2 left-4 sm:top-3 sm:left-6 z-40 pointer-events-none"
-        >
-          <div
-            className="pointer-events-auto flex items-center rounded-lg transition-all backdrop-blur-md overflow-hidden"
-            style={{
-              backgroundColor: 'rgba(255, 255, 255, 0.8)',
-              border: '1px solid rgba(251, 146, 60, 0.2)',
-              boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)',
-            }}
-            onMouseEnter={(e: React.MouseEvent<HTMLDivElement>) => {
-              e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.95)'
-              e.currentTarget.style.boxShadow = '0 6px 12px -2px rgba(0, 0, 0, 0.15)'
-            }}
-            onMouseLeave={(e: React.MouseEvent<HTMLDivElement>) => {
-              e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.8)'
-              e.currentTarget.style.boxShadow = '0 4px 6px -1px rgba(0, 0, 0, 0.1)'
-            }}
-          >
-            {/* Logo + 首页 */}
-            <a
-              href="/"
-              className="flex items-center gap-2 px-3 py-2 transition-colors cursor-pointer hover:bg-white/10 dark:hover:bg-white/5"
-              style={{
-                color: 'rgba(124, 45, 18, 0.9)',
-              }}
-              aria-label="首页"
-            >
-              <img src={logo} alt="在线图片编辑工具 Logo" className="w-5 h-5 sm:w-6 sm:h-6 shrink-0" />
-              <span className="text-xs sm:text-sm font-medium whitespace-nowrap">首页</span>
-            </a>
-
-            {/* 分隔线 */}
-            <div
-              className="h-6 w-px"
-              style={{
-                backgroundColor: 'rgba(251, 146, 60, 0.2)',
-              }}
-            />
-
-            {/* 关于按钮 */}
-            <a
-              href="/about"
-              className="flex items-center gap-2 px-3 py-2 transition-colors cursor-pointer hover:bg-white/10 dark:hover:bg-white/5"
-              style={{
-                color: 'rgba(124, 45, 18, 0.9)',
-              }}
-              aria-label="关于"
-            >
-              <Info size={16} className="sm:w-5 sm:h-5 shrink-0" aria-hidden="true" />
-              <span className="text-xs sm:text-sm font-medium whitespace-nowrap">关于</span>
-            </a>
-          </div>
-        </div>
       </main>
     </>
   )

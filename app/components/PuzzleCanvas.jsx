@@ -300,21 +300,12 @@ function PuzzleCanvas({
   // 预留一小部分边距（20px）避免画布紧贴边缘
   const getCanvasSize = useMemo(() => {
     return (ratio) => {
-      if (unrestrictedRatio) {
-        // 不限制比例模式：返回占满屏幕的尺寸（实际使用 100%）
-        return {
-          width: 10000,
-          height: 10000,
-        }
-      }
-      
-      // 固定比例模式：基于实际剩余空间计算
-      // containerRef.current 就是除去其他界面元素（如控制面板、全局头部）后的剩余空间
+      // 获取容器实际尺寸
       if (!containerRef.current) {
         // 如果容器还未挂载，返回默认尺寸
         return {
-          width: 800,
-          height: 600,
+          width: unrestrictedRatio ? 800 : 800,
+          height: unrestrictedRatio ? 600 : 600,
         }
       }
       
@@ -333,6 +324,15 @@ function PuzzleCanvas({
         containerHeight = containerSize.height
       }
       
+      if (unrestrictedRatio) {
+        // 不限制比例模式：返回实际容器尺寸（不预留边距）
+        return {
+          width: Math.max(200, Math.floor(containerWidth)),
+          height: Math.max(200, Math.floor(containerHeight)),
+        }
+      }
+      
+      // 固定比例模式：基于实际剩余空间计算，预留边距
       // 预留边距，避免画布紧贴边缘（每边 20px）
       const margin = 20
       const availableWidth = Math.max(200, Math.floor(containerWidth - margin * 2))
@@ -904,8 +904,45 @@ function PuzzleCanvas({
           }`}
           style={{
             // 不限制比例时，使用 100% 占满父容器；固定比例时，使用计算的尺寸
-            // 在 hydration 完成前，使用固定的默认尺寸，避免 hydration mismatch
+            // 在 hydration 完成前（isMounted 为 false），使用固定的默认尺寸，避免 hydration mismatch
             ...(() => {
+              // 在 hydration 完成前，使用固定默认值，确保服务器端和客户端首次渲染一致
+              if (!isMounted) {
+                return {
+                  width: unrestrictedRatio ? '100%' : '800px',
+                  height: unrestrictedRatio ? '100%' : '600px',
+                  minWidth: unrestrictedRatio ? '0' : '800px',
+                  minHeight: unrestrictedRatio ? '0' : '600px',
+                  maxWidth: unrestrictedRatio ? 'none' : 'none',
+                  maxHeight: unrestrictedRatio ? 'none' : 'none',
+                  position: "relative",
+                  transformOrigin: "center",
+                  transition: "none",
+                  boxSizing: "border-box",
+                  margin: unrestrictedRatio ? "0" : "auto",
+                  ...(unrestrictedRatio ? {
+                    marginTop: '0',
+                    marginBottom: '0',
+                    marginLeft: '0',
+                    marginRight: '0',
+                  } : {}),
+                  boxShadow: "0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)",
+                  zIndex: 20,
+                  pointerEvents: "auto",
+                  touchAction: "auto",
+                  flexShrink: 0,
+                  flexGrow: 0,
+                  ...(unrestrictedRatio ? {
+                    display: 'block',
+                    width: '100%',
+                    height: '100%',
+                  } : {}),
+                  '--canvas-width': unrestrictedRatio ? '100%' : '800px',
+                  '--canvas-height': unrestrictedRatio ? '100%' : '600px',
+                }
+              }
+              
+              // hydration 完成后，使用实际计算的尺寸
               const canvasSize = getCanvasSize()
               return {
                 width: unrestrictedRatio ? '100%' : `${canvasSize.width}px`,
@@ -916,11 +953,9 @@ function PuzzleCanvas({
                 maxHeight: unrestrictedRatio ? 'none' : 'none',
                 position: "relative",
                 transformOrigin: "center",
-                // 只在组件挂载后才添加过渡动画，避免初始加载时的闪动
-                transition: unrestrictedRatio ? "none" : (isMounted ? "width 0.3s ease, height 0.3s ease, background-color 0.3s ease, box-shadow 0.3s ease" : "none"),
+                transition: unrestrictedRatio ? "none" : "width 0.3s ease, height 0.3s ease, background-color 0.3s ease, box-shadow 0.3s ease",
                 boxSizing: "border-box",
                 margin: unrestrictedRatio ? "0" : "auto",
-                // 不限制比例时，确保没有 margin
                 ...(unrestrictedRatio ? {
                   marginTop: '0',
                   marginBottom: '0',
@@ -931,16 +966,13 @@ function PuzzleCanvas({
                 zIndex: 20,
                 pointerEvents: "auto",
                 touchAction: "auto",
-                // 确保画布容器不会被 flex 布局收缩
                 flexShrink: 0,
                 flexGrow: 0,
-                // 不限制比例时，使用 100% 占满父容器
                 ...(unrestrictedRatio ? {
                   display: 'block',
                   width: '100%',
                   height: '100%',
                 } : {}),
-                // 设置 CSS 变量初始值，供网格背景层使用
                 '--canvas-width': unrestrictedRatio ? '100%' : `${canvasSize.width}px`,
                 '--canvas-height': unrestrictedRatio ? '100%' : `${canvasSize.height}px`,
               }

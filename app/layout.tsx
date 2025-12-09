@@ -59,6 +59,8 @@ export const metadata: Metadata = {
     "apple-mobile-web-app-capable": "yes",
     "application-name": "在线图片编辑工具",
     "theme-color": "#3b82f6",
+    // 移动端格式检测：禁止自动识别电话号码和邮箱，提升用户体验
+    "format-detection": "telephone=no,email=no",
   },
 }
 
@@ -73,6 +75,10 @@ export default function RootLayout({
         {/* 百度验证码 */}
         <meta name="baidu-site-verification" content="codeva-KvTPGPM6Gy" />
         <meta name="baidu-site-verification" content="codeva-vWO9f5OdHi" />
+        {/* 移动端优化：iOS Safari 配置 */}
+        <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+        <meta name="apple-touch-fullscreen" content="no" />
+        {/* 百度统计脚本 - 使用内联script避免重复加载 */}
         <script
           dangerouslySetInnerHTML={{
             __html: `

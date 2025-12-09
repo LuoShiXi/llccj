@@ -75,6 +75,11 @@ export default function ControlSidebar({
   fileInputRef: imageUploadFileInputRef,
   currentImageCount = 0,
   maxImages = 10,
+  
+  // 是否显示内部的展开/收起按钮（移动端通过外部控制，不需要内部按钮）
+  showToggleButton = true,
+  // 是否显示下载按钮（移动端下载按钮在底部工具栏，不需要在面板中显示）
+  showDownloadButton = true,
 }) {
   // 控制侧边栏整体的展开/收起状态，默认展开
   const [isSidebarExpanded, setIsSidebarExpanded] = useState(true)
@@ -86,7 +91,7 @@ export default function ControlSidebar({
     border: false,
     arrange: false,
     download: true,  // 下载默认展开
-    upload: true,    // 上传默认展开
+    upload: showToggleButton ? true : false,  // PC端上传默认展开，移动端不显示
   })
   
   const fileInputRef = useRef(null) // 用于背景图片上传
@@ -127,7 +132,8 @@ export default function ControlSidebar({
 
   return (
     <div className="h-full relative flex items-start">
-      {/* 展开/收起按钮 - 放在最上面 */}
+      {/* 展开/收起按钮 - 放在最上面（仅在需要时显示） */}
+      {showToggleButton && (
       <button
         onClick={() => setIsSidebarExpanded(!isSidebarExpanded)}
         className="absolute -left-8 top-4 w-8 h-12 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 border-y border-l border-gray-200 dark:border-gray-700 rounded-l-md transition-all duration-200 flex items-center justify-center z-50 shadow-md"
@@ -142,6 +148,7 @@ export default function ControlSidebar({
           <ChevronLeft size={18} className="text-gray-600 dark:text-gray-400" />
         )}
       </button>
+      )}
 
       {/* 控制面板主体 */}
       <div 
@@ -156,8 +163,8 @@ export default function ControlSidebar({
           }}>
             <div className="p-4 space-y-4">
           
-            {/* 上传图片 - 主要操作区域 */}
-            {onImageUpload && imageUploadFileInputRef && (
+            {/* 上传图片 - 主要操作区域（仅PC端显示） */}
+            {showToggleButton && onImageUpload && imageUploadFileInputRef && (
               <div className="rounded-xl border-2 border-blue-200 dark:border-blue-800 bg-gradient-to-br from-blue-50 to-white dark:from-blue-950/30 dark:to-gray-800/50 overflow-hidden shadow-md hover:shadow-lg transition-shadow">
                 <button
                   onClick={() => toggleSection('upload')}
@@ -288,7 +295,8 @@ export default function ControlSidebar({
                     </select>
                   </div>
                   
-                  {/* 下载按钮 */}
+                  {/* 下载按钮 - 仅在需要时显示 */}
+                  {showDownloadButton && (
                   <div className="pt-2">
                     <button
                       onClick={onDownload}
@@ -303,6 +311,7 @@ export default function ControlSidebar({
                       <span>{currentImageCount === 0 ? '请先上传图片' : '下载高清作品'}</span>
                     </button>
                   </div>
+                  )}
                 </div>
               )}
             </div>

@@ -43,10 +43,6 @@ export default function Tutorial() {
       <GlobalHeader />
       
       <div className="relative z-10 min-h-screen">
-        {/* 头部导航 - 仅移动端显示 */}
-        <div className="lg:hidden">
-        <TutorialHeader />
-        </div>
 
         {/* SEO: H1 标题 - 对屏幕阅读器可见，视觉上隐藏 */}
         <h1 className="sr-only">在线图片编辑工具使用教程 - 图片裁剪、多图拼接、长图制作完整指南</h1>

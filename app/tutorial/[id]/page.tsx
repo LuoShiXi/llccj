@@ -57,10 +57,6 @@ export default function TutorialDetailPage({ params }: { params: Promise<{ id: s
       <GlobalHeader />
       
       <div className="relative z-10 min-h-screen">
-        {/* 头部导航 - 仅移动端显示 */}
-        <div className="lg:hidden">
-        <TutorialHeader />
-        </div>
 
         {/* SEO: H1 标题 - 对屏幕阅读器可见，视觉上隐藏 */}
         <h1 className="sr-only">{tutorial.seoTitle}</h1>
@@ -151,11 +147,16 @@ export default function TutorialDetailPage({ params }: { params: Promise<{ id: s
                           <div className="rounded-lg overflow-hidden border" style={{ borderColor: theme.border.default }}>
                             {step.image.endsWith('.gif') ? (
                               // GIF 文件使用普通 img 标签以支持动画
+                              // SEO优化：添加width和height属性避免CLS（累积布局偏移）
                               <img
                                 src={step.image}
                                 alt={step.imageAlt || `步骤${index + 1}: ${step.title}演示`}
+                                width={800}
+                                height={450}
                                 className="w-full h-auto"
                                 loading="lazy"
+                                decoding="async"
+                                style={{ aspectRatio: '16/9' }}
                               />
                             ) : (
                               // 其他图片使用 Next.js Image 组件

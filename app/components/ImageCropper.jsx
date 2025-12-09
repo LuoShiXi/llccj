@@ -570,67 +570,115 @@ export default function ImageCropper({ imageSrc, isOpen, onClose, onCropComplete
             aria-label="图片裁剪画布"
           />
           
-          {/* 浮动操作按钮组 - 优化样式 */}
-          <div className="absolute right-3 md:right-6 top-1/2 -translate-y-1/2 flex flex-col gap-2.5 z-10">
-            <button
-              onClick={() => handleZoom(0.1)}
-              className="px-4 py-3.5 text-base font-medium text-gray-700 dark:text-gray-200 bg-white/95 dark:bg-[#2a2a2a]/95 hover:bg-blue-50 dark:hover:bg-blue-900/30 active:bg-blue-100 dark:active:bg-blue-900/50 rounded-xl shadow-lg border border-gray-200/80 dark:border-gray-600/80 transition-all hover:shadow-xl hover:scale-105 hover:border-blue-300 dark:hover:border-blue-600 min-w-[52px] min-h-[52px] flex items-center justify-center backdrop-blur-sm"
-              title="放大"
-              aria-label="放大图片"
-            >
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v6m3-3H7" />
-              </svg>
-            </button>
-            
-            <button
-              onClick={() => handleZoom(-0.1)}
-              className="px-4 py-3.5 text-base font-medium text-gray-700 dark:text-gray-200 bg-white/95 dark:bg-[#2a2a2a]/95 hover:bg-blue-50 dark:hover:bg-blue-900/30 active:bg-blue-100 dark:active:bg-blue-900/50 rounded-xl shadow-lg border border-gray-200/80 dark:border-gray-600/80 transition-all hover:shadow-xl hover:scale-105 hover:border-blue-300 dark:hover:border-blue-600 min-w-[52px] min-h-[52px] flex items-center justify-center backdrop-blur-sm"
-              title="缩小"
-              aria-label="缩小图片"
-            >
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM13 10H7" />
-              </svg>
-            </button>
-            
-            <button
-              onClick={handleReset}
-              className="px-4 py-3.5 text-base font-medium text-gray-700 dark:text-gray-200 bg-white/95 dark:bg-[#2a2a2a]/95 hover:bg-purple-50 dark:hover:bg-purple-900/30 active:bg-purple-100 dark:active:bg-purple-900/50 rounded-xl shadow-lg border border-gray-200/80 dark:border-gray-600/80 transition-all hover:shadow-xl hover:scale-105 hover:border-purple-300 dark:hover:border-purple-600 min-w-[52px] min-h-[52px] flex items-center justify-center backdrop-blur-sm"
-              title="重置"
-              aria-label="重置裁剪区域"
-            >
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-              </svg>
-            </button>
-          </div>
+          {/* 浮动操作按钮组 - 优化样式 - 移动端隐藏 */}
+          {typeof window !== 'undefined' && !/Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) && (
+            <div className="absolute right-3 md:right-6 top-1/2 -translate-y-1/2 flex flex-col gap-2.5 z-10">
+              <button
+                onClick={() => handleZoom(0.1)}
+                className="px-4 py-3.5 text-base font-medium text-gray-700 dark:text-gray-200 bg-white/95 dark:bg-[#2a2a2a]/95 hover:bg-blue-50 dark:hover:bg-blue-900/30 active:bg-blue-100 dark:active:bg-blue-900/50 rounded-xl shadow-lg border border-gray-200/80 dark:border-gray-600/80 transition-all hover:shadow-xl hover:scale-105 hover:border-blue-300 dark:hover:border-blue-600 min-w-[52px] min-h-[52px] flex items-center justify-center backdrop-blur-sm"
+                title="放大"
+                aria-label="放大图片"
+              >
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v6m3-3H7" />
+                </svg>
+              </button>
+              
+              <button
+                onClick={() => handleZoom(-0.1)}
+                className="px-4 py-3.5 text-base font-medium text-gray-700 dark:text-gray-200 bg-white/95 dark:bg-[#2a2a2a]/95 hover:bg-blue-50 dark:hover:bg-blue-900/30 active:bg-blue-100 dark:active:bg-blue-900/50 rounded-xl shadow-lg border border-gray-200/80 dark:border-gray-600/80 transition-all hover:shadow-xl hover:scale-105 hover:border-blue-300 dark:hover:border-blue-600 min-w-[52px] min-h-[52px] flex items-center justify-center backdrop-blur-sm"
+                title="缩小"
+                aria-label="缩小图片"
+              >
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM13 10H7" />
+                </svg>
+              </button>
+              
+              <button
+                onClick={handleReset}
+                className="px-4 py-3.5 text-base font-medium text-gray-700 dark:text-gray-200 bg-white/95 dark:bg-[#2a2a2a]/95 hover:bg-purple-50 dark:hover:bg-purple-900/30 active:bg-purple-100 dark:active:bg-purple-900/50 rounded-xl shadow-lg border border-gray-200/80 dark:border-gray-600/80 transition-all hover:shadow-xl hover:scale-105 hover:border-purple-300 dark:hover:border-purple-600 min-w-[52px] min-h-[52px] flex items-center justify-center backdrop-blur-sm"
+                title="重置"
+                aria-label="重置裁剪区域"
+              >
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
+              </button>
+            </div>
+          )}
         </div>
 
         {/* 底部操作栏 - 优化配色 */}
-        <div className="flex items-center justify-end gap-3 px-5 py-4 border-t border-gray-200/80 dark:border-gray-700/80 bg-white/80 dark:bg-[#1a1a1a]/80 backdrop-blur-sm">
-          <button
-            onClick={handleClose}
-            className="px-6 py-2.5 text-sm font-medium text-gray-700 dark:text-gray-200 bg-gray-100/80 dark:bg-[#2a2a2a]/80 hover:bg-gray-200 dark:hover:bg-[#333333] active:bg-gray-300 dark:active:bg-[#3a3a3a] rounded-lg transition-all duration-200 min-h-[42px] shadow-sm hover:shadow-md"
-            aria-label="取消裁剪"
-          >
-            取消
-          </button>
-          <button
-            onClick={handleCrop}
-            className="px-6 py-2.5 text-sm font-medium text-white bg-gradient-to-r from-blue-600 to-blue-500 dark:from-blue-500 dark:to-blue-600 rounded-lg hover:from-blue-700 hover:to-blue-600 dark:hover:from-blue-600 dark:hover:to-blue-700 active:from-blue-800 active:to-blue-700 transition-all duration-200 min-h-[42px] shadow-lg hover:shadow-xl hover:scale-105"
-            aria-label="确认裁剪"
-          >
-            确认裁剪
-          </button>
+        <div className="flex items-center gap-2 px-3 py-3 border-t border-gray-200/80 dark:border-gray-700/80 bg-white/80 dark:bg-[#1a1a1a]/80 backdrop-blur-sm overflow-x-auto">
+          {/* 移动端：所有按钮在一行显示 */}
+          {typeof window !== 'undefined' && /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) ? (
+            <>
+              <button
+                onClick={() => handleZoom(0.1)}
+                className="px-3 py-2 text-xs font-medium text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-700 hover:bg-blue-100 dark:hover:bg-blue-900/50 active:bg-blue-200 dark:active:bg-blue-900/70 rounded-lg transition-all duration-200 whitespace-nowrap flex-shrink-0 shadow-sm"
+                aria-label="放大图片"
+              >
+                放大
+              </button>
+              <button
+                onClick={() => handleZoom(-0.1)}
+                className="px-3 py-2 text-xs font-medium text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-700 hover:bg-blue-100 dark:hover:bg-blue-900/50 active:bg-blue-200 dark:active:bg-blue-900/70 rounded-lg transition-all duration-200 whitespace-nowrap flex-shrink-0 shadow-sm"
+                aria-label="缩小图片"
+              >
+                缩小
+              </button>
+              <button
+                onClick={handleReset}
+                className="px-3 py-2 text-xs font-medium text-purple-700 dark:text-purple-300 bg-purple-50 dark:bg-purple-900/30 border border-purple-200 dark:border-purple-700 hover:bg-purple-100 dark:hover:bg-purple-900/50 active:bg-purple-200 dark:active:bg-purple-900/70 rounded-lg transition-all duration-200 whitespace-nowrap flex-shrink-0 shadow-sm"
+                aria-label="重置裁剪区域"
+              >
+                重置
+              </button>
+              <div className="flex-1"></div>
+              <button
+                onClick={handleClose}
+                className="px-4 py-2 text-xs font-medium text-gray-700 dark:text-gray-200 bg-gray-100/80 dark:bg-[#2a2a2a]/80 hover:bg-gray-200 dark:hover:bg-[#333333] active:bg-gray-300 dark:active:bg-[#3a3a3a] rounded-lg transition-all duration-200 whitespace-nowrap flex-shrink-0 shadow-sm"
+                aria-label="取消裁剪"
+              >
+                取消
+              </button>
+              <button
+                onClick={handleCrop}
+                className="px-4 py-2 text-xs font-medium text-white bg-gradient-to-r from-blue-600 to-blue-500 dark:from-blue-500 dark:to-blue-600 rounded-lg hover:from-blue-700 hover:to-blue-600 dark:hover:from-blue-600 dark:hover:to-blue-700 active:from-blue-800 active:to-blue-700 transition-all duration-200 whitespace-nowrap flex-shrink-0 shadow-sm"
+                aria-label="确认裁剪"
+              >
+                确认裁剪
+              </button>
+            </>
+          ) : (
+            <div className="flex items-center justify-end gap-3 w-full">
+              <button
+                onClick={handleClose}
+                className="px-6 py-2.5 text-sm font-medium text-gray-700 dark:text-gray-200 bg-gray-100/80 dark:bg-[#2a2a2a]/80 hover:bg-gray-200 dark:hover:bg-[#333333] active:bg-gray-300 dark:active:bg-[#3a3a3a] rounded-lg transition-all duration-200 min-h-[42px] shadow-sm hover:shadow-md"
+                aria-label="取消裁剪"
+              >
+                取消
+              </button>
+              <button
+                onClick={handleCrop}
+                className="px-6 py-2.5 text-sm font-medium text-white bg-gradient-to-r from-blue-600 to-blue-500 dark:from-blue-500 dark:to-blue-600 rounded-lg hover:from-blue-700 hover:to-blue-600 dark:hover:from-blue-600 dark:hover:to-blue-700 active:from-blue-800 active:to-blue-700 transition-all duration-200 min-h-[42px] shadow-lg hover:shadow-xl hover:scale-105"
+                aria-label="确认裁剪"
+              >
+                确认裁剪
+              </button>
+            </div>
+          )}
         </div>
       </div>
 
-      {/* 使用提示 - 优化样式 */}
-      <div className="absolute bottom-4 md:bottom-8 left-1/2 transform -translate-x-1/2 bg-gradient-to-r from-blue-600/95 via-purple-600/95 to-blue-600/95 dark:from-blue-500/95 dark:via-purple-500/95 dark:to-blue-500/95 text-white px-5 md:px-7 py-3 md:py-3.5 rounded-2xl text-xs md:text-sm backdrop-blur-md max-w-[90vw] text-center shadow-2xl border border-white/30">
-        <span className="inline-block mr-2 text-base">💡</span>
-        <span className="font-medium">拖动8个控制点调整裁剪区域 | 拖动裁剪框移动位置 | 拖动空白处移动图片</span>
-      </div>
+      {/* 使用提示 - 优化样式 - 移动端隐藏 */}
+      {typeof window !== 'undefined' && !/Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) && (
+        <div className="absolute bottom-4 md:bottom-8 left-1/2 transform -translate-x-1/2 bg-gradient-to-r from-blue-600/95 via-purple-600/95 to-blue-600/95 dark:from-blue-500/95 dark:via-purple-500/95 dark:to-blue-500/95 text-white px-5 md:px-7 py-3 md:py-3.5 rounded-2xl text-xs md:text-sm backdrop-blur-md max-w-[90vw] text-center shadow-2xl border border-white/30">
+          <span className="inline-block mr-2 text-base">💡</span>
+          <span className="font-medium">拖动8个控制点调整裁剪区域 | 拖动裁剪框移动位置 | 拖动空白处移动图片</span>
+        </div>
+      )}
     </div>
   )
 }
