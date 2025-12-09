@@ -1,3 +1,6 @@
 https://llccj.cn
 https://llccj.cn/img_collage
 https://llccj.cn/about
+https://llccj.cn/tutorial
+https://llccj.cn/tutorial/crop
+https://llccj.cn/tutorial/collage
