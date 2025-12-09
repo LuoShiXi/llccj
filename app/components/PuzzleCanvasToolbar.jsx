@@ -38,6 +38,7 @@ export default function PuzzleCanvasToolbar({
               <option value={1}>标准 (1x)</option>
               <option value={2}>高清 (2x)</option>
               <option value={4}>超高清 (4x)</option>
+              <option value={6}>超高清 (6x)</option>
             </select>
           )}
           {/* 下载按钮 */}

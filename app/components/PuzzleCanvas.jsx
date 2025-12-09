@@ -237,13 +237,13 @@ function PuzzleCanvas({
     
     // 立即设置 ResizeObserver，无需延迟
     let resizeObserver = null
-    // 使用 ResizeObserver 监听容器尺寸变化
-    if (containerRef.current && typeof ResizeObserver !== 'undefined') {
-      resizeObserver = new ResizeObserver(() => {
-        updateContainerSize()
-      })
-      resizeObserver.observe(containerRef.current)
-    }
+      // 使用 ResizeObserver 监听容器尺寸变化
+      if (containerRef.current && typeof ResizeObserver !== 'undefined') {
+        resizeObserver = new ResizeObserver(() => {
+          updateContainerSize()
+        })
+        resizeObserver.observe(containerRef.current)
+      }
     
     // 同时监听窗口大小变化（作为后备）
     window.addEventListener('resize', updateContainerSize)
@@ -290,52 +290,53 @@ function PuzzleCanvas({
   }, [])
 
   // 使用自定义 Hooks
-  // aspectRatio 和 aspectRatioOptions 现在从 props 传入
-  const { getCanvasSize: getCanvasSizeOriginal } = useCanvasSize(maxImages)
+  // aspectRatio 现在从 props 传入
   
   // 使用 props 中的 aspectRatio，如果没有则使用默认值
   const currentAspectRatio = aspectRatio || "1:1"
   
-  // 包装 getCanvasSize，确保使用当前的 aspectRatio prop
-  // 当 unrestrictedRatio 为 true 时，画布铺满可见区域
+  // 包装 getCanvasSize，完全基于实际剩余空间计算
+  // 核心思路：直接使用 containerRef 的实际尺寸，这个容器就是除去其他界面元素后的剩余空间
+  // 预留一小部分边距（20px）避免画布紧贴边缘
   const getCanvasSize = useMemo(() => {
     return (ratio) => {
       if (unrestrictedRatio) {
         // 不限制比例模式：返回占满屏幕的尺寸（实际使用 100%）
-        // 这里返回一个较大的值，实际尺寸通过 CSS 100% 控制
         return {
           width: 10000,
           height: 10000,
         }
       }
-      // 固定比例模式：尽可能占满剩余空间
-      // 使用容器的实际尺寸来计算画布大小
-      // 在 hydration 完成之前，使用固定的默认值，避免 hydration mismatch
-      let containerWidth = containerSize.width
-      let containerHeight = containerSize.height
       
-      // 只有在客户端挂载后，才尝试获取容器的实际尺寸
-      if (isMounted && containerRef.current) {
-        const rect = containerRef.current.getBoundingClientRect()
-        if (rect.width > 0 && rect.height > 0) {
-          containerWidth = rect.width
-          containerHeight = rect.height
+      // 固定比例模式：基于实际剩余空间计算
+      // containerRef.current 就是除去其他界面元素（如控制面板、全局头部）后的剩余空间
+      if (!containerRef.current) {
+        // 如果容器还未挂载，返回默认尺寸
+        return {
+          width: 800,
+          height: 600,
         }
       }
       
-      const isMobile = containerWidth < 768
+      // 强制触发布局重排，确保获取到最新的容器尺寸
+      void containerRef.current.offsetWidth
+      void containerRef.current.offsetHeight
       
-      // 只考虑父容器的 padding（12px 每边，但实际容器可能已经有 padding）
-      // 检查容器是否有 padding，如果没有则使用默认值
-      const containerPadding = 12 * 2 // 左右各 12px
-      const containerPaddingVertical = 12 * 2 // 上下各 12px
+      // 直接获取容器的实际尺寸 - 这就是剩余空间
+      const rect = containerRef.current.getBoundingClientRect()
+      let containerWidth = rect.width
+      let containerHeight = rect.height
       
-      // 顶部需要预留工具栏空间（桌面端）
-      const topReserved = isMobile ? 0 : 61
+      // 如果获取失败，使用 containerSize 状态作为后备
+      if (containerWidth <= 0 || containerHeight <= 0) {
+        containerWidth = containerSize.width
+        containerHeight = containerSize.height
+      }
       
-      // 计算可用空间（减去容器 padding 和顶部工具栏）
-      const availableWidth = Math.max(200, containerWidth - containerPadding)
-      const availableHeight = Math.max(200, containerHeight - topReserved - containerPaddingVertical)
+      // 预留边距，避免画布紧贴边缘（每边 20px）
+      const margin = 20
+      const availableWidth = Math.max(200, Math.floor(containerWidth - margin * 2))
+      const availableHeight = Math.max(200, Math.floor(containerHeight - margin * 2))
       
       // 解析宽高比
       let ratioW, ratioH
@@ -348,6 +349,10 @@ function PuzzleCanvas({
           ratioW = 16
           ratioH = 9
           break
+        case "9:16":
+          ratioW = 9
+          ratioH = 16
+          break
         case "16:10":
           ratioW = 16
           ratioH = 10
@@ -359,10 +364,6 @@ function PuzzleCanvas({
         case "4:3":
           ratioW = 4
           ratioH = 3
-          break
-        case "9:16":
-          ratioW = 9
-          ratioH = 16
           break
         default:
           ratioW = 1
@@ -406,7 +407,7 @@ function PuzzleCanvas({
       const ratioDiff = Math.abs(actualRatio - expectedRatio)
       
       if (ratioDiff > 0.01) {
-        // 如果比例偏差过大，重新调整
+        // 如果比例偏差过大，重新调整高度以保持比例
         canvasHeight = Math.floor((canvasWidth * ratioH) / ratioW)
       }
       
@@ -415,7 +416,7 @@ function PuzzleCanvas({
         height: canvasHeight,
       }
     }
-  }, [getCanvasSizeOriginal, aspectRatio, unrestrictedRatio, containerSize, isMounted])
+  }, [aspectRatio, unrestrictedRatio, containerSize, isMounted])
   
   const { scale: _scale, setScale, calculateScale } = useAutoScale(getCanvasSize)
   const { calculateMagneticSnap, magneticSnapParamsRef } = useMagneticSnap(magneticSnapEnabled, magneticSnapDistance)
@@ -428,19 +429,7 @@ function PuzzleCanvas({
     positionedPiecesRef,
   })
 
-  // 使用画布比例变化处理 Hook
-  useAspectRatioHandler({
-    fabricCanvasRef,
-    aspectRatio,
-    getCanvasSize,
-    setScale,
-    calculateScale,
-    positionedPiecesRef,
-    loadedImagesRef,
-    setForceReloadImages,
-  })
-
-  // 使用画布尺寸管理 Hook
+  // 使用画布尺寸管理 Hook（需要在 useAspectRatioHandler 之前调用，以获取 updateCanvasSizeRef）
   const { updateCanvasSizeRef } = useCanvasSizeManager({
     fabricCanvasRef,
     canvasRef,
@@ -453,6 +442,21 @@ function PuzzleCanvas({
     borderWidth, // 传递边框大小，当 > 0 时禁止画布扩展
     positionedPiecesRef, // 传递位置信息引用，用于同步状态
     loadedImagesRef, // 传递已加载图片引用，用于同步状态
+  })
+
+  // 使用画布比例变化处理 Hook
+  useAspectRatioHandler({
+    fabricCanvasRef,
+    aspectRatio,
+    getCanvasSize,
+    setScale,
+    calculateScale,
+    positionedPiecesRef,
+    loadedImagesRef,
+    setForceReloadImages,
+    canvasRef,
+    gridBackgroundRef,
+    updateCanvasSizeRef, // 传递 updateCanvasSizeRef，用于更新容器和网格背景
   })
 
   // 使用画布初始化和管理 Hook
@@ -866,20 +870,12 @@ function PuzzleCanvas({
   // 渲染拼图画布组件
   return (
     <div className="w-full h-full flex flex-col overflow-hidden relative">
-      {/* 画布工具栏 */}
-      <PuzzleCanvasToolbar
-        previewMode={previewMode}
-        imagesCount={images.length}
-        exportResolution={exportResolution}
-        onExportResolutionChange={onExportResolutionChange}
-        onDownload={handleDownload}
-      />
       {/* 支持缩放的画布容器 - 全屏显示，确保严格按比例缩放 */}
       {/* 去除所有 padding，边距已在 useCanvasSize 中精确计算 */}
       <div 
         ref={containerRef}
         className={`flex-1 bg-gradient-to-br from-gray-50 via-gray-100 to-gray-50 dark:from-[#0a0a0a] dark:via-[#111111] dark:to-[#0a0a0a] relative transition-colors ${
-          unrestrictedRatio ? '' : 'overflow-auto flex items-center justify-center'
+          unrestrictedRatio ? '' : 'overflow-hidden flex items-center justify-center'
         }`}
         style={{ 
           zIndex: 10,
@@ -888,13 +884,14 @@ function PuzzleCanvas({
           width: '100%',
           maxWidth: '100%',
           height: '100%',
-          // 不限制比例时，增加 padding 以容纳控制点（控制点通常在对象边界外约 20px）
-          padding: unrestrictedRatio ? '0' : '26px',
+          // 移除 padding，让容器直接使用全部剩余空间
+          // 边距通过 getCanvasSize 中的 margin 计算来控制
+          padding: '0',
           margin: '0',
+          boxSizing: 'border-box',
           // 不限制比例时的样式
           ...(unrestrictedRatio ? {
             overflow: 'hidden',
-            boxSizing: 'border-box',
             minWidth: 0,
             minHeight: 0,
             flexBasis: 'auto',

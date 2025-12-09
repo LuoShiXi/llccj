@@ -4,9 +4,9 @@ import BaiduPageView from '~/components/BaiduPageView'
 import './globals.css'
 const logo = '/img/LOGO.png'
 
-const title = "在线图片编辑器 - 拼接裁剪 & 滤镜背景 & 长图高清导出 | IMeL"
-const desc = "专业在线图片编辑工具，支持多图自由拼接、旋转缩放、任意比例裁剪、照片滤镜（12种风格）、自定义背景边框、自动排列（九宫格等）、高清多倍清晰度导出。画布比例丰富（16:9、1:1、9:16等），支持透明背景和按区域下载，完全免费无需注册。"
-const keywords = "在线图片编辑,图片编辑工具,照片编辑,图片裁剪,任意比例裁剪,照片滤镜,图片滤镜,图片拼接,多图拼接,自由排列,九宫格拼图,图片旋转缩放,画布比例,16:9,1:1,9:16,背景设置,透明背景,背景图片,边框设置,图片间距,高清导出,多倍清晰度,RAW格式导出,按区域下载,按画布下载,免费图片编辑,在线图片编辑,图片合成,长图拼接,图片合并"
+const title = "免费在线图片编辑器 - 裁剪拼接滤镜高清导出 | IMeL"
+const desc = "免费在线图片编辑工具，支持图片裁剪、滤镜处理、多图拼接等功能。所有处理在浏览器本地完成，100%保护隐私，无需注册即可使用。"
+const keywords = "在线图片编辑,图片裁剪,图片拼接,照片滤镜,免费图片编辑"
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://llccj.cn'),
@@ -25,6 +25,11 @@ export const metadata: Metadata = {
   keywords: keywords,
   authors: [{ name: "IMeL" }],
   robots: "index, follow",
+  viewport: {
+    width: 'device-width',
+    initialScale: 1,
+    maximumScale: 5,
+  },
   openGraph: {
     type: "website",
     url: "https://llccj.cn/",

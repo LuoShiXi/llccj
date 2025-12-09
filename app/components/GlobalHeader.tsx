@@ -1,40 +1,97 @@
 'use client'
 
-import { ImageIcon } from "lucide-react"
+import { usePathname } from 'next/navigation'
+import { Home, ImageIcon, Info, BookOpen } from "lucide-react"
 
 const logo = '/img/LOGO.png'
 
+/**
+ * PC端统一的顶部导航栏
+ * 只在PC端（lg及以上）显示
+ */
 export default function GlobalHeader() {
+  const pathname = usePathname()
+
+  // 导航链接配置
+  const navLinks = [
+    { href: '/', label: '首页', icon: Home, ariaLabel: '返回首页' },
+    { href: '/img_collage', label: '图片编辑', icon: ImageIcon, ariaLabel: '图片编辑工具' },
+    { href: '/tutorial', label: '教程', icon: BookOpen, ariaLabel: '使用教程' },
+    { href: '/about', label: '关于', icon: Info, ariaLabel: '关于我们' },
+  ]
+
+  // 判断是否为当前页面
+  const isCurrentPage = (href: string) => {
+    if (href === '/') {
+      return pathname === '/'
+    }
+    return pathname?.startsWith(href)
+  }
+
+  // 处理链接点击
+  const handleClick = (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
+    if (isCurrentPage(href)) {
+      e.preventDefault()
+      // 不做任何操作，保持在当前页面
+    }
+  }
 
   return (
-    <div className="w-full flex items-center justify-between px-3 sm:px-6 py-2 sm:py-3 bg-white/95 dark:bg-[#1a0a0a]/95 backdrop-blur-md border-b border-orange-200/60 dark:border-orange-500/40 shadow-sm transition-colors flex-shrink-0 overflow-hidden">
-      <div className="flex items-center gap-2 sm:gap-6 min-w-0 flex-1">
-        <a href="/">
+    <header className="hidden lg:block w-full h-14 flex-shrink-0 bg-white/95 dark:bg-[#111111]/95 backdrop-blur-md border-b border-gray-200/80 dark:border-gray-700/80 shadow-sm transition-colors z-50">
+      <div className="h-full max-w-full mx-auto px-6 flex items-center justify-between">
+        {/* 左侧：Logo和品牌 */}
+        <div className="flex items-center gap-4">
+          <a 
+            href="/" 
+            onClick={(e) => handleClick(e, '/')}
+            className={`flex items-center gap-2.5 transition-opacity ${
+              isCurrentPage('/') ? 'cursor-default' : 'hover:opacity-80 cursor-pointer'
+            }`}
+          >
           <img
             src={logo}
             alt="在线图片编辑工具 Logo"
-            className="cursor-pointer w-8 h-8 sm:w-10 sm:h-10 flex-shrink-0"
+              className="w-8 h-8 flex-shrink-0"
           />
-        </a>
-        <div className="hidden sm:flex items-center gap-3 border-l border-orange-200 dark:border-orange-500/40 pl-6 min-w-0">
-          <div className="w-9 h-9 bg-gradient-to-br from-orange-500 to-amber-600 rounded-lg flex items-center justify-center shadow-sm flex-shrink-0" aria-label="在线图片编辑工具图标">
-            <ImageIcon size={20} className="text-white" aria-hidden="true" />
+            <div className="flex items-center gap-2">
+              <span className="text-base font-bold text-gray-800 dark:text-gray-200">在线图片编辑工具</span>
+              <span className="text-xs px-2 py-0.5 bg-orange-100 dark:bg-orange-900/30 text-orange-600 dark:text-orange-400 rounded-full font-medium">
+                免费
+              </span>
           </div>
-          <div className="min-w-0">
-            <h1 className="text-base font-bold text-orange-900 dark:text-orange-100 truncate">在线图片编辑工具</h1>
-            <p className="text-xs text-orange-700 dark:text-orange-300 truncate">裁剪滤镜拼接，导出高清作品</p>
-          </div>
+          </a>
         </div>
-      </div>
-      <nav className="flex items-center gap-2 sm:gap-4 flex-shrink-0">
-        <a
-          href="/img_collage"
-          className="text-xs sm:text-sm text-orange-800 dark:text-orange-200 hover:text-orange-600 dark:hover:text-orange-400 transition-colors whitespace-nowrap"
-          aria-label="了解更多关于图片编辑工具"
-        >
-          了解更多
-        </a>
+
+        {/* 右侧：导航链接 */}
+        <nav className="flex items-center gap-1">
+          {navLinks.map(({ href, label, icon: Icon, ariaLabel }) => {
+            const isCurrent = isCurrentPage(href)
+            const isImgCollage = href === '/img_collage'
+            
+            return (
+              <a
+                key={href}
+                href={href}
+                onClick={(e) => handleClick(e, href)}
+                className={`flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-lg transition-all ${
+                  isCurrent
+                    ? isImgCollage
+                      ? 'bg-orange-100 dark:bg-orange-900/30 text-orange-700 dark:text-orange-300 cursor-default'
+                      : 'bg-gray-100 dark:bg-gray-800 text-gray-800 dark:text-gray-200 cursor-default'
+                    : isImgCollage
+                      ? 'text-orange-600 dark:text-orange-400 hover:bg-orange-50 dark:hover:bg-orange-900/20 cursor-pointer'
+                      : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 cursor-pointer'
+                }`}
+                aria-label={ariaLabel}
+                aria-current={isCurrent ? 'page' : undefined}
+              >
+                <Icon size={16} />
+                <span>{label}</span>
+              </a>
+            )
+          })}
       </nav>
     </div>
+    </header>
   );
 }

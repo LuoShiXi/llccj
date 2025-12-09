@@ -33,10 +33,6 @@ export function usePuzzlePieces({
     // 获取当前画布尺寸
     const canvasSize = getCanvasSize()
 
-    // 计算画布中心坐标（所有新图片默认放在中心）
-    const centerX = Math.round(canvasSize.width / 2 - pieceSize / 2)
-    const centerY = Math.round(canvasSize.height / 2 - pieceSize / 2)
-
     // 为每个图片创建拼图块数据对象并添加到数组中
     validImages.forEach((imageData, index) => {
       // 确定图片 URL - 处理传入的可能是 URL 字符串或包含 url 属性的对象
@@ -77,9 +73,10 @@ export function usePuzzlePieces({
         finalX = newCenterX + savedPosition.offsetX
         finalY = newCenterY + savedPosition.offsetY
       } else {
-        // 使用默认位置（画布中心）
-        finalX = centerX
-        finalY = centerY
+        // 使用画布中心作为初始位置（puzzlePieceUtils.js 会根据实际图片尺寸重新计算居中位置）
+        // 这里使用画布中心，而不是基于 pieceSize 计算的位置
+        finalX = canvasSize.width / 2
+        finalY = canvasSize.height / 2
       }
 
       // 创建拼图块数据对象并添加到数组中

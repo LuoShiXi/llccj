@@ -25,6 +25,12 @@ export default function Footer() {
           >
             关于我们
           </a>
+          <a
+            href="/changelog"
+            className="text-gray-600 hover:text-gray-900 transition-colors"
+          >
+            更新日志
+          </a>
         </nav>
 
         <div className="flex flex-col items-center gap-3">

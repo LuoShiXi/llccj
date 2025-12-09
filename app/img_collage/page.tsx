@@ -9,6 +9,8 @@ const ImageCropper = lazy(() => import("~/components/ImageCropper"))
 import ImageThumbnailList from "~/components/ImageThumbnailList"
 import FloatingToolbar from "~/components/FloatingToolbar"
 import FilterPanel from "~/components/FilterPanel"
+import ControlSidebar from "~/components/ControlSidebar"
+import GlobalHeader from "~/components/GlobalHeader"
 
 // 导入 SEO 配置（Next.js 中不需要导出 meta 和 links）
 import { SEO_CONFIG } from "./seo"
@@ -86,7 +88,7 @@ export default function ImageCollagePage() {
   // 清晰度选择状态
   const [exportResolution, setExportResolution] = useState(4) // 默认4x超高清
   // 下载方式状态
-  const [downloadMode, setDownloadMode] = useState('canvas') // 'canvas' | 'content' - 按画布尺寸或按图片区域
+  const [downloadMode, setDownloadMode] = useState('content') // 'canvas' | 'content' - 按画布尺寸或按图片区域，默认图片区域
   // 边框设置状态
   const [borderWidth, setBorderWidth] = useState(0) // 边框大小（0-50px）
   const [borderColor, setBorderColor] = useState('#d1d5db') // 边框颜色（浅灰色）
@@ -340,6 +342,23 @@ export default function ImageCollagePage() {
   
   // 滤镜面板显示状态
   const [showFilterPanel, setShowFilterPanel] = useState(false)
+
+  // 处理展开图库：同时清除画布选择并展开图库
+  const handleExpandLibrary = useCallback((e?: React.MouseEvent) => {
+    // 阻止事件冒泡，防止触发画布的点击事件
+    if (e) {
+      e.stopPropagation()
+      e.preventDefault()
+    }
+    // 先清除 selectedImageIdFromCanvas 状态，避免触发自动收起逻辑
+    setSelectedImageIdFromCanvas(null)
+    // 清除画布选择
+    if (puzzleCanvasRef.current?.clearSelection) {
+      puzzleCanvasRef.current.clearSelection()
+    }
+    // 展开图库
+    setIsImageLibraryCollapsed(false)
+  }, [])
 
   // 当画布上选中图片时，如果图库是展开的，就收起图库
   useEffect(() => {
@@ -605,6 +624,9 @@ export default function ImageCollagePage() {
         }}
       />
       <main className="w-full h-full bg-white dark:bg-[#0a0a0a] p-0 relative transition-colors flex flex-col overflow-hidden">
+        {/* PC端：统一的顶部导航栏 */}
+        <GlobalHeader />
+        
         {/* SEO: H1 标题 - 对屏幕阅读器可见，视觉上隐藏 */}
         <h1 className="sr-only">{TITLE_CN}</h1>
         {/* SEO: H2 子标题 - 描述主要功能区域 */}
@@ -618,15 +640,15 @@ export default function ImageCollagePage() {
             我们的图片编辑工具采用纯前端 HTML5 Canvas 技术，所有图片处理都在本地完成，100% 安全不上传服务器，保护您的隐私。支持 JPG、PNG 等多种图片格式，无需注册即可使用，手机和电脑都能流畅操作。
           </p>
           <p>
-            图片编辑工具核心功能包括：图片上传、画布比例调整、旋转缩放、背景设置、边框添加、自由排列、图片裁剪、照片滤镜（12种风格）、高清导出等。支持拖拽移动、磁性吸附对齐，让图片拼接更加精准。提供12种专业照片滤镜效果，包括复古暖色、柔和蓝调、高对比、清新绿调、黑白、复古低保真、柔和灰调、暖调复古、暖色增强、冷调青绿、强对比、柔和暖色等风格，让照片更具艺术感。自定义背景颜色和背景图片，为您的作品增添个性化元素。
+            图片编辑工具核心功能包括：图片上传、画布比例调整、旋转缩放、背景设置、边框添加、自由排列、图片裁剪、照片滤镜（12种风格）、高清导出等。支持拖拽移动，让图片拼接更加精准。提供12种专业照片滤镜效果，包括复古暖色、柔和蓝调、高对比、清新绿调、黑白、复古低保真、柔和灰调、暖调复古、暖色增强、冷调青绿、强对比、柔和暖色等风格，让照片更具艺术感。自定义背景颜色和背景图片，为您的作品增添个性化元素。
           </p>
           <p>
             编辑完成后，可导出高清无水印图片，满足各种使用场景。无论是制作社交媒体配图、产品展示图，还是个人创意作品，这款免费图片编辑工具都能帮您快速完成。
           </p>
         </div>
-        {/* 桌面端布局：flex-col */}
-        <div className="hidden lg:flex flex-1 min-h-0 flex-col overflow-hidden relative">
-          {/* 画布区域 - 改为横向布局，画布居中，操作区域在右侧 */}
+        {/* 桌面端布局：flex-row - 左侧画布区，右侧固定侧边栏 */}
+        <div className="hidden lg:flex flex-1 min-h-0 flex-row overflow-hidden relative">
+          {/* 左侧：画布区域 */}
           <div ref={canvasContainerRef} className="flex-1 min-h-0 flex items-center justify-center overflow-hidden relative">
             {/* 画布 */}
             <PuzzleCanvas
@@ -636,7 +658,7 @@ export default function ImageCollagePage() {
               maxImages={maxImages}
               totalImageCount={images.length}
               {...({ previewMode: false } as any)}
-              disableImageSelection={!isImageLibraryCollapsed}
+              disableImageSelection={false}
               magneticSnapEnabled={magneticSnapEnabled}
               magneticSnapDistance={magneticSnapDistance}
               imageSpacing={imageSpacing}
@@ -665,31 +687,25 @@ export default function ImageCollagePage() {
               unrestrictedRatio={unrestrictedRatio}
             />
 
-            {/* 图片操作按钮容器 - 紧贴画布左侧，仅在选中图片时显示 */}
+            {/* 图片操作按钮容器 - 画布内右侧悬浮，仅在选中图片时显示 */}
             {selectedImageIdFromCanvas && (
               <div
-                className="absolute flex flex-col items-start justify-start gap-2 p-4 pointer-events-none"
+                className="absolute right-4 top-20 flex flex-col items-center gap-2 p-2 bg-white/90 dark:bg-gray-900/90 backdrop-blur-md rounded-xl shadow-lg border border-gray-200/50 dark:border-gray-700/50"
                 style={{
                   zIndex: 40,
-                  left: `${imageActionLeft}px`,
-                  top: '60px', // 避免与下载按钮重叠
-                  transition: 'left 0.3s ease'
                 }}
               >
-                <div className="pointer-events-auto flex flex-col gap-2 relative">
                   {/* 裁剪按钮 */}
                   <button
                     onClick={(e: React.MouseEvent<HTMLButtonElement>) => {
                       e.stopPropagation()
                       handleCropImage(selectedImageIdFromCanvas)
                     }}
-                    className="flex flex-col items-center gap-0 transition-all duration-200 active:scale-95 cursor-pointer"
+                  className="w-11 h-11 rounded-lg flex items-center justify-center transition-all duration-200 hover:bg-blue-50 dark:hover:bg-blue-900/20 active:scale-95 cursor-pointer group"
                     aria-label="裁剪选中的图片"
+                  title="裁剪"
                   >
-                    <div className="w-12 h-12 rounded-full flex items-center justify-center transition-all duration-200">
-                      <Crop size={22} strokeWidth={2.5} className="text-blue-500 dark:text-blue-400" aria-hidden="true" />
-                    </div>
-                    <span className="text-[10px] -mt-1 text-blue-500 dark:text-blue-400 font-medium">裁剪</span>
+                  <Crop size={20} strokeWidth={2} className="text-blue-500 dark:text-blue-400 group-hover:scale-110 transition-transform" aria-hidden="true" />
                   </button>
 
                   {/* 滤镜按钮 */}
@@ -698,20 +714,18 @@ export default function ImageCollagePage() {
                       e.stopPropagation()
                       setShowFilterPanel(!showFilterPanel)
                     }}
-                    className="flex flex-col items-center gap-0 transition-all duration-200 active:scale-95 cursor-pointer"
+                  className={`w-11 h-11 rounded-lg flex items-center justify-center transition-all duration-200 active:scale-95 cursor-pointer group ${
+                    showFilterPanel ? 'bg-orange-50 dark:bg-orange-900/20' : 'hover:bg-orange-50 dark:hover:bg-orange-900/20'
+                  }`}
                     aria-label="应用滤镜"
+                  title="滤镜"
                   >
-                    <div className="w-12 h-12 rounded-full flex items-center justify-center transition-all duration-200">
                       <Sparkles 
-                        size={22} 
-                        strokeWidth={2.5} 
-                        className={`${showFilterPanel ? 'text-orange-600 dark:text-orange-400' : 'text-orange-500 dark:text-orange-400'}`}
+                    size={20} 
+                    strokeWidth={2} 
+                    className={`${showFilterPanel ? 'text-orange-600 dark:text-orange-400' : 'text-orange-500 dark:text-orange-400'} group-hover:scale-110 transition-transform`}
                         aria-hidden="true"
                       />
-                    </div>
-                    <span className={`text-[10px] -mt-1 font-medium ${showFilterPanel ? 'text-orange-600 dark:text-orange-400' : 'text-orange-500 dark:text-orange-400'}`}>
-                      滤镜
-                    </span>
                   </button>
 
                   {/* 删除按钮 */}
@@ -725,19 +739,16 @@ export default function ImageCollagePage() {
                         }
                       }
                     }}
-                    className="flex flex-col items-center gap-0 transition-all duration-200 active:scale-95 cursor-pointer"
+                  className="w-11 h-11 rounded-lg flex items-center justify-center transition-all duration-200 hover:bg-rose-50 dark:hover:bg-rose-900/20 active:scale-95 cursor-pointer group"
                     aria-label="删除选中的图片"
+                  title="删除"
                   >
-                    <div className="w-12 h-12 rounded-full flex items-center justify-center transition-all duration-200">
-                      <Trash2 size={22} strokeWidth={2.5} className="text-rose-500 dark:text-rose-400" aria-hidden="true" />
-                    </div>
-                    <span className="text-[10px] -mt-1 text-rose-500 dark:text-rose-400 font-medium">删除</span>
+                  <Trash2 size={20} strokeWidth={2} className="text-rose-500 dark:text-rose-400 group-hover:scale-110 transition-transform" aria-hidden="true" />
                   </button>
-                </div>
               </div>
             )}
 
-            {/* 桌面端滤镜面板 */}
+            {/* 桌面端滤镜面板 - 跟随滤镜按钮右侧显示 */}
             <FilterPanel
               selectedImageId={selectedImageIdFromCanvas}
               images={images}
@@ -749,25 +760,15 @@ export default function ImageCollagePage() {
               showPanel={showFilterPanel}
               onClose={() => setShowFilterPanel(false)}
               position={{
-                left: imageActionLeft,
-                top: '60px'
+                right: '80px', // 按钮容器宽度(60px左右) + 间距(20px)
+                top: '80px'
               }}
               isMobile={false}
             />
+          </div>
 
-            {/* 操作区域容器 - 紧贴画布右侧，尽量在画布外侧 */}
-            <div
-              className="absolute bottom-0 flex flex-col items-end justify-start gap-4 p-4 pointer-events-none"
-              style={{
-                zIndex: 50,
-                left: `${toolbarLeft}px`,
-                top: '60px', // 避免与下载按钮重叠
-                transition: 'left 0.3s ease'
-              }}
-            >
-              {/* 悬浮操作栏 */}
-              <div className="pointer-events-auto">
-                <FloatingToolbar
+          {/* 右侧：固定侧边栏控制面板 */}
+          <ControlSidebar
                   backgroundColor={backgroundColor}
                   backgroundImage={backgroundImage as any}
                   backgroundImageScale={backgroundImageScale}
@@ -792,6 +793,7 @@ export default function ImageCollagePage() {
                   onExportResolutionChange={setExportResolution}
                   downloadMode={downloadMode}
                   onDownloadModeChange={setDownloadMode}
+            onDownload={downloadImage}
                   borderWidth={borderWidth}
                   onBorderWidthChange={setBorderWidth}
                   borderColor={borderColor}
@@ -807,50 +809,17 @@ export default function ImageCollagePage() {
                   aspectRatioOptions={aspectRatioOptions as any}
                   unrestrictedRatio={unrestrictedRatio}
                   onUnrestrictedRatioChange={setUnrestrictedRatio}
-                  getCanvasSize={() => {
-                    // 获取当前画布实际尺寸的函数（优先使用实际尺寸）
-                    if (puzzleCanvasRef.current?.getActualCanvasSize) {
-                      return puzzleCanvasRef.current.getActualCanvasSize()
-                    }
-                    // 后备：使用计算值
-                    if (puzzleCanvasRef.current?.getCanvasSize) {
-                      return puzzleCanvasRef.current.getCanvasSize()
-                    }
-                    return { width: 0, height: 0 }
-                  }}
-                  getContentBounds={() => {
-                    // 获取图片区域最小尺寸的函数
-                    if (puzzleCanvasRef.current?.getContentBounds) {
-                      return puzzleCanvasRef.current.getContentBounds()
-                    }
-                    return { width: 0, height: 0 }
-                  }}
-                  getMaxImagePixels={() => {
-                    // 获取所有图片的最大像素值的函数
-                    if (puzzleCanvasRef.current?.getMaxImagePixels) {
-                      return puzzleCanvasRef.current.getMaxImagePixels()
-                    }
-                    return { width: 0, height: 0 }
-                  }}
-                />
-              </div>
-            </div>
-          </div>
+          />
 
           {/* 图片库 - 悬浮显示在画布下方，从画布左边界开始 */}
           {images.length > 0 && (
             <div
-              className="absolute bottom-4 z-40 pointer-events-none"
+              className="absolute bottom-4 left-4 z-40 pointer-events-none"
               style={{
-                left: `${Math.max(0, imageLibraryLeft)}px`,
                 // 使用 fit-content 让容器根据内容自适应宽度
                 width: 'fit-content',
-                // 限制最大宽度为画布宽度，9:16比例下可以适当放宽（最大不超过画布宽度的1.5倍）
-                maxWidth: canvasWidth > 0
-                  ? (aspectRatio === "9:16"
-                    ? `${Math.min(canvasWidth * 1.5, window.innerWidth - Math.max(0, imageLibraryLeft) - 16)}px`
-                    : `${Math.min(canvasWidth, window.innerWidth - Math.max(0, imageLibraryLeft) - 16)}px`)
-                  : `calc(100vw - ${Math.max(0, imageLibraryLeft) + 16}px)`,
+                // 限制最大宽度，考虑到右侧侧边栏的存在（320px）
+                maxWidth: 'calc(100vw - 320px - 32px)',
                 minWidth: 'auto', // 不设置最小宽度，让内容决定
               }}
             >
@@ -863,6 +832,7 @@ export default function ImageCollagePage() {
                     onImageReorder={handleImageReorder}
                     isCollapsed={isImageLibraryCollapsed}
                     onCollapseChange={setIsImageLibraryCollapsed}
+                    onExpand={handleExpandLibrary}
                   />
                 </div>
               </div>
@@ -881,7 +851,7 @@ export default function ImageCollagePage() {
               maxImages={maxImages}
               totalImageCount={images.length}
               {...({ previewMode: false } as any)}
-              disableImageSelection={!isImageLibraryCollapsed}
+              disableImageSelection={false}
               magneticSnapEnabled={magneticSnapEnabled}
               magneticSnapDistance={magneticSnapDistance}
               imageSpacing={imageSpacing}
@@ -910,30 +880,25 @@ export default function ImageCollagePage() {
               unrestrictedRatio={unrestrictedRatio}
             />
 
-            {/* 移动端图片操作按钮容器 - 紧贴画布左侧，仅在选中图片时显示 */}
+            {/* 图片操作按钮容器 - 画布内右侧悬浮，仅在选中图片时显示 */}
             {selectedImageIdFromCanvas && (
               <div
-                className="absolute top-20 flex flex-col items-start justify-start gap-2 p-2 pointer-events-none"
+                className="absolute right-4 top-20 flex flex-col items-center gap-2 p-2 bg-white/90 dark:bg-gray-900/90 backdrop-blur-md rounded-xl shadow-lg border border-gray-200/50 dark:border-gray-700/50"
                 style={{
                   zIndex: 40,
-                  left: `${imageActionLeftMobile}px`,
-                  transition: 'left 0.3s ease'
                 }}
               >
-                <div className="pointer-events-auto flex flex-col gap-2 relative">
                   {/* 裁剪按钮 */}
                   <button
                     onClick={(e: React.MouseEvent<HTMLButtonElement>) => {
                       e.stopPropagation()
                       handleCropImage(selectedImageIdFromCanvas)
                     }}
-                    className="flex flex-col items-center gap-0 transition-all duration-200 active:scale-95 cursor-pointer"
+                  className="w-11 h-11 rounded-lg flex items-center justify-center transition-all duration-200 hover:bg-blue-50 dark:hover:bg-blue-900/20 active:scale-95 cursor-pointer group"
                     aria-label="裁剪选中的图片"
+                  title="裁剪"
                   >
-                    <div className="w-12 h-12 rounded-full flex items-center justify-center transition-all duration-200">
-                      <Crop size={22} strokeWidth={2.5} className="text-blue-500 dark:text-blue-400" aria-hidden="true" />
-                    </div>
-                    <span className="text-[10px] -mt-1 text-blue-500 dark:text-blue-400 font-medium">裁剪</span>
+                  <Crop size={20} strokeWidth={2} className="text-blue-500 dark:text-blue-400 group-hover:scale-110 transition-transform" aria-hidden="true" />
                   </button>
 
                   {/* 滤镜按钮 */}
@@ -942,20 +907,18 @@ export default function ImageCollagePage() {
                       e.stopPropagation()
                       setShowFilterPanel(!showFilterPanel)
                     }}
-                    className="flex flex-col items-center gap-0 transition-all duration-200 active:scale-95 cursor-pointer"
+                  className={`w-11 h-11 rounded-lg flex items-center justify-center transition-all duration-200 active:scale-95 cursor-pointer group ${
+                    showFilterPanel ? 'bg-orange-50 dark:bg-orange-900/20' : 'hover:bg-orange-50 dark:hover:bg-orange-900/20'
+                  }`}
                     aria-label="应用滤镜"
+                  title="滤镜"
                   >
-                    <div className="w-12 h-12 rounded-full flex items-center justify-center transition-all duration-200">
                       <Sparkles 
-                        size={22} 
-                        strokeWidth={2.5} 
-                        className={`${showFilterPanel ? 'text-orange-600 dark:text-orange-400' : 'text-orange-500 dark:text-orange-400'}`}
+                    size={20} 
+                    strokeWidth={2} 
+                    className={`${showFilterPanel ? 'text-orange-600 dark:text-orange-400' : 'text-orange-500 dark:text-orange-400'} group-hover:scale-110 transition-transform`}
                         aria-hidden="true"
                       />
-                    </div>
-                    <span className={`text-[10px] -mt-1 font-medium ${showFilterPanel ? 'text-orange-600 dark:text-orange-400' : 'text-orange-500 dark:text-orange-400'}`}>
-                      滤镜
-                    </span>
                   </button>
 
                   {/* 删除按钮 */}
@@ -969,19 +932,16 @@ export default function ImageCollagePage() {
                         }
                       }
                     }}
-                    className="flex flex-col items-center gap-0 transition-all duration-200 active:scale-95 cursor-pointer"
+                  className="w-11 h-11 rounded-lg flex items-center justify-center transition-all duration-200 hover:bg-rose-50 dark:hover:bg-rose-900/20 active:scale-95 cursor-pointer group"
                     aria-label="删除选中的图片"
+                  title="删除"
                   >
-                    <div className="w-12 h-12 rounded-full flex items-center justify-center transition-all duration-200">
-                      <Trash2 size={22} strokeWidth={2.5} className="text-rose-500 dark:text-rose-400" aria-hidden="true" />
-                    </div>
-                    <span className="text-[10px] -mt-1 text-rose-500 dark:text-rose-400 font-medium">删除</span>
+                  <Trash2 size={20} strokeWidth={2} className="text-rose-500 dark:text-rose-400 group-hover:scale-110 transition-transform" aria-hidden="true" />
                   </button>
-                </div>
               </div>
             )}
 
-            {/* 移动端滤镜面板 */}
+            {/* 移动端滤镜面板 - 右侧显示 */}
             <FilterPanel
               selectedImageId={selectedImageIdFromCanvas}
               images={images}
@@ -993,7 +953,7 @@ export default function ImageCollagePage() {
               showPanel={showFilterPanel}
               onClose={() => setShowFilterPanel(false)}
               position={{
-                left: imageActionLeftMobile,
+                right: '70px', // 操作按钮宽度 + 间距
                 top: '80px'
               }}
               isMobile={true}
@@ -1091,6 +1051,7 @@ export default function ImageCollagePage() {
                     onImageReorder={handleImageReorder}
                     isCollapsed={isImageLibraryCollapsed}
                     onCollapseChange={setIsImageLibraryCollapsed}
+                    onExpand={handleExpandLibrary}
                   />
                 </div>
               </div>
@@ -1110,9 +1071,9 @@ export default function ImageCollagePage() {
           </Suspense>
         )}
 
-        {/* 导航入口 - 左上角悬浮按钮组 */}
+        {/* 导航入口 - 左上角悬浮按钮组（仅移动端显示） */}
         <div
-          className="fixed top-2 left-4 sm:top-3 sm:left-6 z-40 pointer-events-none"
+          className="lg:hidden fixed top-2 left-4 sm:top-3 sm:left-6 z-40 pointer-events-none"
         >
           <div
             className="pointer-events-auto flex items-center rounded-lg transition-all backdrop-blur-md overflow-hidden"

@@ -24,10 +24,17 @@ export function setupPuzzlePiece({
 }) {
   if (!fabricObj || !piece || !canvas) return
 
+  // 检查是否有保存的变换信息（在块外定义，以便后续使用）
+  const savedPosition = positionedPiecesRef.current[piece.imageId]
+  let hasSavedTransform = false
+  let displayScaleX = 1
+  let displayScaleY = 1
+  let imgElement = null
+
   // 处理 FabricImage 特定的设置
   if (fabricObj instanceof fabric.FabricImage) {
     // 获取图片元素的原始像素尺寸
-    const imgElement = fabricObj.getElement()
+    imgElement = fabricObj.getElement()
     const originalWidth = imgElement ? (imgElement.naturalWidth || imgElement.width || fabricObj.width) : fabricObj.width
     const originalHeight = imgElement ? (imgElement.naturalHeight || imgElement.height || fabricObj.height) : fabricObj.height
     
@@ -38,13 +45,11 @@ export function setupPuzzlePiece({
     })
 
     // 检查是否有保存的缩放信息和位置信息
-    const savedPosition = positionedPiecesRef.current[piece.imageId]
-    let displayScaleX, displayScaleY, savedAngle = 0
+    let savedAngle = 0
     let savedOpacity = 1
     let savedFlipX = false
     let savedFlipY = false
     let savedVisible = true
-    let hasSavedTransform = false
 
     if (savedPosition && savedPosition.scaleX !== undefined && savedPosition.scaleY !== undefined) {
       // 使用保存的缩放比例和所有状态参数
@@ -77,25 +82,6 @@ export function setupPuzzlePiece({
       visible: savedVisible,
     })
 
-    // 如果是新图片（没有保存的变换信息），且位置在画布中心附近，则精确居中
-    if (!hasSavedTransform) {
-      const canvasSize = getCanvasSize()
-      const roughCenterX = canvasSize.width / 2
-      const roughCenterY = canvasSize.height / 2
-      const distanceFromCenter = Math.sqrt(
-        Math.pow(piece.currentX - roughCenterX, 2) +
-        Math.pow(piece.currentY - roughCenterY, 2)
-      )
-
-      if (distanceFromCenter < 100) {
-        // 计算真正的居中位置（考虑实际显示尺寸）
-        const actualDisplayWidth = fabricObj.width * displayScaleX
-        const actualDisplayHeight = fabricObj.height * displayScaleY
-        piece.currentX = Math.round((canvasSize.width - actualDisplayWidth) / 2)
-        piece.currentY = Math.round((canvasSize.height - actualDisplayHeight) / 2)
-      }
-    }
-
     // 设置图片元素的高质量渲染样式（重用之前获取的 imgElement）
     if (imgElement) {
       imgElement.style.imageRendering = "optimizeQuality"
@@ -105,7 +91,7 @@ export function setupPuzzlePiece({
 
   // 应用通用设置（合并所有属性到一次 set 调用）
   fabricObj.set({
-    // 位置
+    // 位置（先使用 piece 中的位置，如果是新图片会在后面重新计算）
     left: piece.currentX,
     top: piece.currentY,
     // 交互控制
@@ -143,6 +129,69 @@ export function setupPuzzlePiece({
     imageSmoothingQuality: "high",
     preserveObjectStacking: true,
   })
+
+  // 如果是新图片，确保位置正确居中（在设置所有属性后重新计算）
+  if (!hasSavedTransform && fabricObj instanceof fabric.FabricImage && imgElement) {
+    // 计算居中位置的函数
+    const calculateCenterPosition = () => {
+      // 确保图片尺寸已正确设置
+      fabricObj.setCoords()
+      
+      // 获取画布尺寸（这个函数会考虑控制面板的影响）
+      const canvasSize = getCanvasSize()
+      
+      // 获取图片的实际显示尺寸
+      // 使用 getScaledWidth() 和 getScaledHeight() 获取考虑缩放后的实际显示尺寸
+      const actualDisplayWidth = fabricObj.getScaledWidth()
+      const actualDisplayHeight = fabricObj.getScaledHeight()
+      
+      // 计算居中位置：画布中心 - 图片显示尺寸的一半
+      // 在 Fabric.js 中，left 和 top 是对象的原点位置（通常是左上角）
+      const centerX = Math.round((canvasSize.width - actualDisplayWidth) / 2)
+      const centerY = Math.round((canvasSize.height - actualDisplayHeight) / 2)
+      
+      // 更新位置
+      fabricObj.set({
+        left: centerX,
+        top: centerY,
+      })
+      fabricObj.setCoords()
+      
+      // 更新 piece 的位置信息
+      piece.currentX = centerX
+      piece.currentY = centerY
+      
+      // 更新 loadedImagesRef
+      if (loadedImagesRef.current[piece.imageId]) {
+        loadedImagesRef.current[piece.imageId].left = centerX
+        loadedImagesRef.current[piece.imageId].top = centerY
+      }
+    }
+
+    // 使用 requestAnimationFrame 确保在下一帧计算，此时所有属性都已应用
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        if (imgElement && imgElement.complete && imgElement.naturalWidth > 0) {
+          // 图片已完全加载，立即计算居中位置
+          calculateCenterPosition()
+          canvas.renderAll()
+        } else if (imgElement) {
+          // 图片还在加载，等待加载完成后再设置位置
+          const originalOnload = imgElement.onload
+          imgElement.onload = () => {
+            if (originalOnload) originalOnload()
+            // 延迟一帧确保图片尺寸已更新
+            requestAnimationFrame(() => {
+              requestAnimationFrame(() => {
+                calculateCenterPosition()
+                canvas.renderAll()
+              })
+            })
+          }
+        }
+      })
+    })
+  }
 
   // 存储拼图块数据
   fabricObj.set("pieceData", piece)

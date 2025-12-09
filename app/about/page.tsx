@@ -4,15 +4,47 @@ import { Mail, Github, Home, ImageIcon, Shield, Zap, Globe, Lock, Code, Palette,
 const logo = '/img/LOGO.png';
 import { lightTheme } from "~/theme/homeTheme";
 import Footer from "~/components/Footer";
+import GlobalHeader from "~/components/GlobalHeader";
 
 export default function About() {
   const theme = lightTheme;
 
+  // 结构化数据 (JSON-LD Schema) - 用于SEO优化
+  const structuredData = {
+    "@context": "https://schema.org",
+    "@type": "AboutPage",
+    "name": "关于我们 - 在线图片编辑器介绍",
+    "description": "了解免费在线图片编辑工具的开发者 IMeL。一个热爱创意设计的开发者，致力于打造简单易用、完全免费的在线图片编辑工具。",
+    "url": "https://llccj.cn/about",
+    "mainEntity": {
+      "@type": "Organization",
+      "name": "IMeL",
+      "description": "专业的免费在线图片编辑工具开发者",
+      "url": "https://llccj.cn",
+      "contactPoint": {
+        "@type": "ContactPoint",
+        "email": "95xiluo@gmail.com",
+        "contactType": "技术支持"
+      }
+    }
+  };
+
   return (
     <main className="min-h-screen relative" style={{ background: theme.background.gradient }}>
+      {/* 结构化数据 (JSON-LD Schema) */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(structuredData)
+        }}
+      />
+      {/* PC端：统一的顶部导航栏 */}
+      <GlobalHeader />
+      
       <div className="relative z-10 min-h-screen">
 
-        <header className="fixed top-0 left-0 right-0 z-50 px-4 sm:px-6 py-4">
+        {/* 头部导航 - 仅移动端显示 */}
+        <header className="lg:hidden fixed top-0 left-0 right-0 z-50 px-4 sm:px-6 py-4">
           <div className="container mx-auto flex items-center justify-between gap-4">
             <a
               href="/"
@@ -113,8 +145,8 @@ export default function About() {
               borderStyle: 'solid',
               boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03)',
             }}>
-              <h2 className="text-2xl font-bold mb-4" style={{ color: theme.text.primary }}>产品简介</h2>
-              <p className="text-base sm:text-lg leading-relaxed mb-4" style={{ color: theme.text.secondary }}>
+              <h2 className="text-2xl font-bold mb-5 leading-tight" style={{ color: theme.text.primary }}>产品简介</h2>
+              <p className="text-base sm:text-lg leading-relaxed mb-5" style={{ color: theme.text.secondary }}>
                 在线图片编辑工具是一款专业的免费在线图片编辑应用，基于现代 Web 技术构建。无需下载安装，打开浏览器即可使用，支持手机和电脑端访问，让每个人都能轻松进行图片编辑和创意设计。
               </p>
               <p className="text-base sm:text-lg leading-relaxed" style={{ color: theme.text.secondary }}>
@@ -130,15 +162,15 @@ export default function About() {
               borderStyle: 'solid',
               boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03)',
             }}>
-              <h2 className="text-2xl font-bold mb-6" style={{ color: theme.text.primary }}>核心功能</h2>
+              <h2 className="text-2xl font-bold mb-6 leading-tight" style={{ color: theme.text.primary }}>核心功能</h2>
               <div className="grid sm:grid-cols-2 gap-4">
                 {[
-                  { icon: ImageIcon, title: '图片上传与管理', desc: '支持多张图片同时上传，JPG、PNG 等格式全覆盖' },
+                  { icon: ImageIcon, title: '图片上传与管理', desc: '支持多张图片同时上传，JPG、PNG 等格式全覆盖，最多支持36张图片同时处理' },
                   { icon: Camera, title: '图片裁剪', desc: '任意比例裁剪，保持原清晰度，精准裁剪所需部分' },
                   { icon: Sparkles, title: '照片滤镜', desc: '12种专业滤镜效果，一键应用，让照片更具艺术感' },
                   { icon: Palette, title: '背景与边框', desc: '自定义背景颜色、背景图片、边框样式，打造专属视觉' },
                   { icon: Zap, title: '旋转与缩放', desc: '自由旋转、缩放调整，精确控制每张图片的显示效果' },
-                  { icon: Globe, title: '自由排列', desc: '自动排列、磁性对齐，支持九宫格等多种布局方式' },
+                  { icon: Globe, title: '多图拼接与长图制作', desc: '支持多图拼接、长图制作、九宫格拼图。自动排列、磁性对齐，支持自由拖拽排列，轻松将多张图片拼接成一张完整的长图或拼图作品' },
                   { icon: Code, title: '高清导出', desc: '多倍清晰度导出，PNG 格式保留透明背景' },
                   { icon: Shield, title: '隐私保护', desc: '100% 本地处理，图片不上传服务器，完全保护隐私' },
                 ].map((feature, index) => {
@@ -171,8 +203,8 @@ export default function About() {
               borderStyle: 'solid',
               boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03)',
             }}>
-              <h2 className="text-2xl font-bold mb-4" style={{ color: theme.text.primary }}>技术架构</h2>
-              <div className="space-y-3">
+              <h2 className="text-2xl font-bold mb-5 leading-tight" style={{ color: theme.text.primary }}>技术架构</h2>
+              <div className="space-y-4">
                 <div className="flex items-center gap-2">
                   <span className="text-sm font-medium" style={{ color: theme.text.primary }}>前端框架：</span>
                   <span className="text-sm" style={{ color: theme.text.secondary }}>Next.js 15 (App Router) + React 19</span>
@@ -207,11 +239,11 @@ export default function About() {
               <div className="flex items-start gap-3 mb-4">
                 <Lock size={24} style={{ color: theme.gradient.to }} />
                 <div>
-                  <h2 className="text-2xl font-bold mb-2" style={{ color: theme.text.primary }}>隐私与安全</h2>
-                  <p className="text-base sm:text-lg leading-relaxed" style={{ color: theme.text.secondary }}>
+                  <h2 className="text-2xl font-bold mb-3 leading-tight" style={{ color: theme.text.primary }}>隐私与安全</h2>
+                  <p className="text-base sm:text-lg leading-relaxed mb-4" style={{ color: theme.text.secondary }}>
                     我们非常重视您的隐私和数据安全。本工具采用纯前端处理架构，所有图片处理操作均在您的浏览器本地完成，图片数据不会上传到任何服务器，不会经过任何第三方服务，完全保护您的隐私和数据安全。
                   </p>
-                  <ul className="mt-4 space-y-2 text-sm sm:text-base" style={{ color: theme.text.secondary }}>
+                  <ul className="mt-4 space-y-3 text-sm sm:text-base" style={{ color: theme.text.secondary }}>
                     <li className="flex items-start gap-2">
                       <span className="mt-1.5 w-1.5 h-1.5 rounded-full" style={{ backgroundColor: theme.gradient.to }}></span>
                       <span>100% 本地处理，图片不上传服务器</span>
@@ -241,15 +273,15 @@ export default function About() {
               borderStyle: 'solid',
               boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03)',
             }}>
-              <h2 className="text-2xl font-bold mb-4" style={{ color: theme.text.primary }}>适用场景</h2>
+              <h2 className="text-2xl font-bold mb-5 leading-tight" style={{ color: theme.text.primary }}>适用场景</h2>
               <div className="grid sm:grid-cols-2 gap-3">
                 {[
-                  '照片拼接与合成',
+                  '多图拼接与合成',
+                  '长图制作与生成',
                   '社交媒体配图制作',
                   '产品展示图设计',
                   '九宫格拼图制作',
                   '创意图片排版',
-                  '长图制作',
                 ].map((scene, index) => (
                   <div key={index} className="flex items-center gap-2 text-sm sm:text-base" style={{ color: theme.text.secondary }}>
                     <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: theme.gradient.to }}></span>
@@ -308,7 +340,7 @@ export default function About() {
                   <span className="text-sm sm:text-base">95xiluo@gmail.com</span>
                 </a>
                 <a
-                  href="https://github.com/LuoShiXi"
+                  href="https://github.com/LuoShiXi/llccj_issues"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex items-center gap-2 px-6 py-3 rounded-lg transition-all backdrop-blur-sm"
@@ -332,9 +364,10 @@ export default function About() {
                     e.currentTarget.style.transform = 'scale(1)'
                     e.currentTarget.style.boxShadow = '0 2px 4px -1px rgba(0, 0, 0, 0.1)'
                   }}
+                  aria-label="GitHub问题反馈"
                 >
                   <Github size={20} aria-hidden="true" />
-                  <span className="text-sm sm:text-base">GitHub</span>
+                  <span className="text-sm sm:text-base">问题反馈</span>
                 </a>
               </div>
             </div>

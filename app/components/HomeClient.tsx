@@ -18,13 +18,15 @@ import {
   Layers,
   Maximize2,
   Square,
-  ImageIcon
+  ImageIcon,
+  BookOpen
 } from "lucide-react";
 import { Button } from "~/components/ui/Button";
 const logo = '/img/LOGO.png';
 import { lightTheme } from "~/theme/homeTheme";
 import Galaxy from "~/components/bits/Galaxy";
 import Footer from "~/components/Footer";
+import GlobalHeader from "~/components/GlobalHeader";
 import { detectPerformance } from "~/utils/performance";
 
 // 核心功能 - 左右布局介绍
@@ -45,13 +47,13 @@ const features = [
   {
     icon: Scissors,
     title: "任意比例裁剪",
-    desc: "双击图片进入裁剪模式，可按照任意比例精准裁剪。支持自由裁剪、固定比例裁剪（1:1、16:9、9:16等），8个控制点精确调整裁剪区域。裁剪后图片保持原清晰度，不会损失画质。",
+    desc: "双击图片进入裁剪模式，可按照任意比例精准裁剪。完全自由裁剪，无固定比例限制，通过拖动8个控制点可裁剪成任何你需要的比例。裁剪后图片保持原清晰度，不会损失画质。",
     details: [
       "双击图片即可进入裁剪模式，操作简单",
-      "支持自由裁剪和固定比例裁剪（1:1、16:9、9:16、4:3、3:2等）",
+      "完全自由裁剪，无固定比例限制，可裁剪成任意比例（如1:1、16:9、9:16、4:3、3:2等）",
       "8个控制点（四角+四边中点）精确调整裁剪区域",
       "裁剪后保持原图清晰度，支持原始分辨率裁剪",
-      "实时预览裁剪效果，支持旋转和翻转操作"
+      "实时预览裁剪效果，支持图片缩放和移动"
     ],
     imagePosition: 'right'
   },
@@ -71,13 +73,15 @@ const features = [
   {
     icon: Grid3x3,
     title: "自由排列与自动布局",
-    desc: "多张图片可在画布上自由拖拽排列，支持鼠标和触摸操作。使用自动排列功能可快速生成九宫格、网格等布局。支持自定义行列数（1-6列），可设置图片间距（0-20px），磁性吸附功能让拼接更整齐美观。",
+    desc: "多张图片可在画布上自由拖拽排列，支持鼠标和触摸操作。使用自动排列功能可快速生成九宫格、网格等布局。支持自定义行列数（PC端1-10列，移动端1-6列），可设置图片间距（0-20px），让拼接更整齐美观。支持多图拼接和长图制作，轻松将多张图片拼接成一张完整的长图或拼图。",
     details: [
       "支持自由拖拽排列，鼠标和触摸操作都流畅",
-      "自动排列生成网格布局，支持1-6列自定义",
-      "可设置图片间距（0-20px），控制图片之间的空隙",
-      "磁性吸附对齐，可自定义吸附距离（5-30px），精准定位",
-      "支持画布比例选择：不限制、16:9、16:10、3:2、4:3、1:1、9:16等"
+      "自动排列生成网格布局，PC端支持1-10列，移动端支持1-6列自定义",
+      "可设置图片间距（0-20px），控制图片之间的空隙，让拼接更整齐",
+      "支持画布比例选择：不限制、16:9、16:10、3:2、4:3、1:1、9:16等",
+      "多图拼接功能：支持最多36张图片同时拼接，制作长图、九宫格拼图等",
+      "长图制作：支持垂直排列多张图片，制作适合社交媒体分享的长图",
+      "图片合成：将多张图片自由组合，创建个性化的图片作品"
     ],
     imagePosition: 'right'
   },
@@ -97,9 +101,9 @@ const features = [
   {
     icon: Download,
     title: "高清无水印导出",
-    desc: "支持1x到8x多倍清晰度导出，针对 RAW 格式等高质量照片，可导出超高清图片。PNG 格式保留透明背景，支持按画布大小或图片区域下载。所有导出完全免费，无水印，满足社交分享和专业用途。",
+    desc: "支持1x、2x、4x、6x多倍清晰度导出，针对 RAW 格式等高质量照片，可导出超高清图片。PNG 格式保留透明背景，支持按画布大小或图片区域下载。所有导出完全免费，无水印，满足社交分享和专业用途。",
     details: [
-      "支持1x到8x多倍清晰度导出，最高可导出超高清作品",
+      "支持1x、2x、4x、6x多倍清晰度导出，最高可导出6x超高清作品",
       "PNG格式保留透明背景，适合需要透明底的作品",
       "支持按画布大小下载（包含背景和边框）",
       "支持按图片内容区域下载（仅包含拼接的图片）",
@@ -179,13 +183,46 @@ export default function HomeClient() {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
+  // 结构化数据 (JSON-LD Schema) - 用于SEO优化
+  const structuredData = {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "name": "免费在线图片编辑器 - 裁剪拼接滤镜高清导出",
+    "alternateName": "在线图片编辑工具",
+    "description": "免费在线图片编辑工具，支持图片裁剪、滤镜处理、多图拼接等功能。所有处理在浏览器本地完成，100%保护隐私，无需注册即可使用。",
+    "url": "https://llccj.cn",
+    "potentialAction": {
+      "@type": "SearchAction",
+      "target": {
+        "@type": "EntryPoint",
+        "urlTemplate": "https://llccj.cn/?q={search_term_string}"
+      },
+      "query-input": "required name=search_term_string"
+    },
+    "publisher": {
+      "@type": "Organization",
+      "name": "IMeL",
+      "url": "https://llccj.cn"
+    }
+  };
+
   return (
     <main className="min-h-screen relative bg-white">
+      {/* 结构化数据 (JSON-LD Schema) */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(structuredData)
+        }}
+      />
+      {/* PC端：统一的顶部导航栏 */}
+      <GlobalHeader />
+      
       {/* 内容层 */}
       <div className="relative z-10 min-h-screen">
 
-        {/* 头部导航 */}
-        <header className="fixed top-0 left-0 right-0 z-50 px-4 sm:px-6 py-4">
+        {/* 头部导航 - 仅移动端显示 */}
+        <header className="lg:hidden fixed top-0 left-0 right-0 z-50 px-4 sm:px-6 py-4">
           <div className="container mx-auto flex items-center justify-between gap-4">
             <a
               href="/"
@@ -229,6 +266,32 @@ export default function HomeClient() {
                 aria-label="开始编辑"
               >
                 <span className="text-xs sm:text-sm font-medium whitespace-nowrap">开始编辑</span>
+              </a>
+              <a
+                href="/tutorial"
+                className="flex items-center gap-1.5 px-3 py-2 rounded-lg transition-all touch-manipulation backdrop-blur-md cursor-pointer"
+                style={{
+                  backgroundColor: theme.background.card,
+                  borderColor: theme.border.default,
+                  borderWidth: '1px',
+                  borderStyle: 'solid',
+                  color: theme.text.primary,
+                  boxShadow: '0 2px 4px -1px rgba(0, 0, 0, 0.1)',
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.backgroundColor = theme.background.cardHover;
+                  e.currentTarget.style.color = theme.gradient.to;
+                  e.currentTarget.style.transform = 'scale(1.05)'
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.backgroundColor = theme.background.card;
+                  e.currentTarget.style.color = theme.text.primary;
+                  e.currentTarget.style.transform = 'scale(1)'
+                }}
+                aria-label="使用教程"
+              >
+                <BookOpen size={16} className="sm:w-4 sm:h-4" aria-hidden="true" />
+                <span className="text-xs sm:text-sm font-medium whitespace-nowrap">教程</span>
               </a>
               <a
                 href="/about"
@@ -307,6 +370,27 @@ export default function HomeClient() {
                 立即开始编辑
               </a>
               <a
+                href="/tutorial"
+                className="w-full sm:w-auto px-10 sm:px-12 py-5 sm:py-6 text-lg sm:text-xl rounded-lg transition-all font-semibold touch-manipulation text-center border-2"
+                style={{
+                  backgroundColor: 'transparent',
+                  borderColor: theme.border.default,
+                  color: theme.text.primary,
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.backgroundColor = theme.background.cardHover;
+                  e.currentTarget.style.borderColor = theme.gradient.from;
+                  e.currentTarget.style.transform = 'scale(1.05)';
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.backgroundColor = 'transparent';
+                  e.currentTarget.style.borderColor = theme.border.default;
+                  e.currentTarget.style.transform = 'scale(1)';
+                }}
+              >
+                查看教程
+              </a>
+              <a
                 href="/about"
                 className="w-full sm:w-auto px-10 sm:px-12 py-5 sm:py-6 text-lg sm:text-xl rounded-lg transition-all font-semibold touch-manipulation text-center border-2"
                 style={{
@@ -353,7 +437,7 @@ export default function HomeClient() {
                     className="max-w-4xl mx-auto"
                   >
                     {/* 文字内容区域 */}
-                    <div className="space-y-4 sm:space-y-6">
+                    <div className="space-y-5 sm:space-y-6">
                       <div className="flex items-center gap-3">
                         <div
                           className="w-12 h-12 sm:w-14 sm:h-14 rounded-xl flex items-center justify-center flex-shrink-0"
@@ -368,20 +452,20 @@ export default function HomeClient() {
                             aria-hidden="true"
                           />
                         </div>
-                        <h3 className="text-2xl sm:text-3xl md:text-4xl font-bold" style={{ color: theme.text.primary }}>
+                        <h3 className="text-2xl sm:text-3xl md:text-4xl font-bold leading-tight" style={{ color: theme.text.primary }}>
                           {feature.title}
                         </h3>
                       </div>
                       
-                      <p className="text-base sm:text-lg leading-relaxed" style={{ color: theme.text.secondary }}>
+                      <p className="text-base sm:text-lg leading-relaxed mb-2" style={{ color: theme.text.secondary }}>
                         {feature.desc}
                       </p>
 
-                      <ul className="space-y-2 sm:space-y-3">
+                      <ul className="space-y-3 sm:space-y-4">
                         {feature.details.map((detail, idx) => (
                           <li key={idx} className="flex items-start gap-3">
                             <div
-                              className="w-1.5 h-1.5 rounded-full mt-2 flex-shrink-0"
+                              className="w-1.5 h-1.5 rounded-full mt-2.5 flex-shrink-0"
                               style={{ backgroundColor: colorScheme.iconColor }}
                             />
                             <span className="text-sm sm:text-base leading-relaxed" style={{ color: theme.text.tertiary }}>

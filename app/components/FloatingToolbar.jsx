@@ -528,14 +528,6 @@ function FloatingToolbar({
                         e.stopPropagation()
                         const newSpacing = Number(e.target.value)
                         onImageSpacingChange(newSpacing)
-                        // 当间距非0时，自动关闭吸附功能
-                        if (newSpacing > 0 && magneticSnapEnabled) {
-                          onMagneticSnapToggle()
-                        }
-                        // 当间距变为0时，自动重新开启吸附功能
-                        if (newSpacing === 0 && !magneticSnapEnabled) {
-                          onMagneticSnapToggle()
-                        }
                       }}
                       onClick={(e) => e.stopPropagation()}
                       className="w-full h-2 bg-rose-200 dark:bg-rose-700/50 rounded-lg appearance-none cursor-pointer"
@@ -548,8 +540,8 @@ function FloatingToolbar({
         </div>
         )}
 
-        {/* 磁性吸附 - 隐藏显示但保留功能 */}
-        <div className="hidden">
+        {/* 磁性吸附 - 已屏蔽显示 */}
+        <div className="hidden" style={{ display: 'none' }}>
           <button
             onClick={(e) => {
               e.stopPropagation()
@@ -795,6 +787,7 @@ function FloatingToolbar({
                       <option value={1}>标准 (1x)</option>
                       <option value={2}>高清 (2x)</option>
                       <option value={4}>超高清 (4x)</option>
+                      <option value={6}>超高清 (6x)</option>
                     </select>
                   </div>
                 </div>

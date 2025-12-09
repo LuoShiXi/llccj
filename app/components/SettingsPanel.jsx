@@ -344,85 +344,6 @@ export default function SettingsPanel({
             </div>
           </div>
 
-          {/* 吸附控制面板 */}
-          <div className="bg-gradient-to-br from-emerald-50 to-teal-50 dark:from-emerald-900/30 dark:to-teal-900/30 border border-emerald-200 dark:border-emerald-700 rounded-lg p-2.5 flex-shrink-0">
-            <div className="flex items-center gap-2 mb-2">
-              <div className="w-7 h-7 bg-emerald-500 dark:bg-emerald-600 rounded-lg flex items-center justify-center flex-shrink-0 shadow-sm">
-                <span className="text-white text-base">🧲</span>
-              </div>
-              <p className="text-sm font-semibold text-emerald-900 dark:text-emerald-100">磁性吸附</p>
-            </div>
-
-            {/* 吸附开关 */}
-            <div className="flex items-center justify-between mb-2 pb-1.5">
-              <label htmlFor="snapToggle" className="text-xs font-medium text-emerald-900 dark:text-emerald-100 cursor-pointer">
-                启用吸附
-              </label>
-              <button
-                id="snapToggle"
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  if (imageSpacing === 0) {
-                    onMagneticSnapToggle()
-                  }
-                }}
-                onTouchEnd={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  if (imageSpacing === 0) {
-                    onMagneticSnapToggle()
-                  }
-                }}
-                disabled={imageSpacing > 0}
-                className={`relative inline-flex h-5 w-9 lg:h-6 lg:w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 touch-manipulation ${
-                  magneticSnapEnabled && imageSpacing === 0 ? "bg-emerald-500 dark:bg-emerald-600" : "bg-gray-300 dark:bg-[#2a2a2a]"
-                } ${imageSpacing > 0 ? "opacity-50 cursor-not-allowed" : ""}`}
-                style={{
-                  position: 'relative',
-                  zIndex: 10,
-                }}
-              >
-                <span
-                  className={`inline-block h-3.5 w-3.5 lg:h-4 lg:w-4 transform rounded-full bg-white transition-transform shadow-sm ${
-                    magneticSnapEnabled && imageSpacing === 0 ? "translate-x-5 lg:translate-x-6" : "translate-x-1"
-                  }`}
-                />
-              </button>
-            </div>
-
-            {imageSpacing > 0 && (
-              <p className="text-xs text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/30 rounded px-2 py-1 mb-2">
-                💡 图片间距已启用，吸附功能已自动关闭
-              </p>
-            )}
-
-            {/* 吸附距离调整 */}
-            {magneticSnapEnabled && imageSpacing === 0 && (
-              <div className="space-y-1">
-                <div className="flex items-center justify-between">
-                  <label htmlFor="snapDistance" className="text-xs font-medium text-emerald-900 dark:text-emerald-100">
-                    吸附距离
-                  </label>
-                  <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400">{magneticSnapDistance}px</span>
-                </div>
-                <input
-                  id="snapDistance"
-                  type="range"
-                  min="5"
-                  max="30"
-                  step="1"
-                  value={magneticSnapDistance}
-                  onChange={(e) => onMagneticSnapDistanceChange(Number(e.target.value))}
-                  className="w-full h-2 bg-emerald-200 dark:bg-emerald-800 rounded-lg appearance-none cursor-pointer accent-emerald-500"
-                />
-                <div className="flex justify-between text-xs text-emerald-600 dark:text-emerald-400">
-                  <span>5px</span>
-                  <span>30px</span>
-                </div>
-              </div>
-            )}
-          </div>
 
           {/* 图片间距控制面板 - 仅当图片数量 >= 2 时显示 */}
           {imageCount >= 2 && (
@@ -451,14 +372,6 @@ export default function SettingsPanel({
                 onChange={(e) => {
                   const newSpacing = Number(e.target.value)
                   onImageSpacingChange(newSpacing)
-                  // 当间距非0时，自动关闭吸附功能
-                  if (newSpacing > 0 && magneticSnapEnabled) {
-                    onMagneticSnapToggle()
-                  }
-                  // 当间距变为0时，自动重新开启吸附功能
-                  if (newSpacing === 0 && !magneticSnapEnabled) {
-                    onMagneticSnapToggle()
-                  }
                 }}
                 className="w-full h-2 bg-purple-200 dark:bg-purple-800 rounded-lg appearance-none cursor-pointer accent-purple-500"
               />
@@ -692,6 +605,7 @@ export default function SettingsPanel({
                   <option value={1}>标准 (1x)</option>
                   <option value={2}>高清 (2x)</option>
                   <option value={4}>超高清 (4x)</option>
+                  <option value={6}>超高清 (6x)</option>
                 </select>
               </div>
             </div>
@@ -909,78 +823,6 @@ export default function SettingsPanel({
             </div>
           </div>
 
-          {/* 吸附控制面板 */}
-          <div className="bg-gradient-to-br from-emerald-50 to-green-50 dark:from-emerald-900/30 dark:to-green-900/30 border border-emerald-200 dark:border-emerald-700 rounded-lg p-2.5 flex-shrink-0">
-            <div className="flex items-center gap-2 mb-2">
-              <div className="w-7 h-7 bg-emerald-500 dark:bg-emerald-600 rounded-lg flex items-center justify-center flex-shrink-0 shadow-sm">
-                <span className="text-white text-base">🧲</span>
-              </div>
-              <p className="text-sm font-semibold text-emerald-900 dark:text-emerald-100">磁性吸附</p>
-            </div>
-
-            {/* 吸附开关 */}
-            <div className="flex items-center justify-between mb-3">
-              <label className="text-xs font-medium text-emerald-900 dark:text-emerald-100">启用吸附</label>
-              <button
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  if (imageSpacing === 0) {
-                    onMagneticSnapToggle()
-                  }
-                }}
-                onTouchEnd={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  if (imageSpacing === 0) {
-                    onMagneticSnapToggle()
-                  }
-                }}
-                disabled={imageSpacing > 0}
-                className={`relative w-11 h-6 rounded-full transition-colors touch-manipulation ${
-                  magneticSnapEnabled && imageSpacing === 0 ? 'bg-emerald-500' : 'bg-gray-300'
-                } ${imageSpacing > 0 ? 'opacity-50 cursor-not-allowed' : ''}`}
-                style={{
-                  position: 'relative',
-                  zIndex: 10,
-                }}
-              >
-                <div className={`absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow-md transition-transform ${
-                  magneticSnapEnabled && imageSpacing === 0 ? 'translate-x-5' : 'translate-x-0'
-                }`} />
-              </button>
-            </div>
-
-            {imageSpacing > 0 && (
-              <p className="text-xs text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/30 rounded px-2 py-1 mb-2">
-                💡 图片间距已启用，吸附功能已自动关闭
-              </p>
-            )}
-
-            {/* 吸附距离调整 */}
-            {magneticSnapEnabled && imageSpacing === 0 && (
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <label htmlFor="snapDistance" className="text-xs font-medium text-emerald-900 dark:text-emerald-100">吸附距离</label>
-                  <span className="text-xs text-emerald-700 dark:text-emerald-300 font-medium">{magneticSnapDistance}px</span>
-                </div>
-                <input
-                  id="snapDistance"
-                  type="range"
-                  min="5"
-                  max="50"
-                  step="5"
-                  value={magneticSnapDistance}
-                  onChange={(e) => onMagneticSnapDistanceChange(parseInt(e.target.value))}
-                  className="w-full h-2 bg-emerald-200 dark:bg-emerald-800 rounded-lg appearance-none cursor-pointer accent-emerald-500"
-                />
-                <div className="flex justify-between text-xs text-emerald-600 dark:text-emerald-400">
-                  <span>5px</span>
-                  <span>50px</span>
-                </div>
-              </div>
-            )}
-          </div>
 
           {/* 图片间距控制面板 - 仅当图片数量 >= 2 时显示 */}
           {imageCount >= 2 && (
@@ -1007,14 +849,6 @@ export default function SettingsPanel({
                 onChange={(e) => {
                   const newSpacing = Number(e.target.value)
                   onImageSpacingChange(newSpacing)
-                  // 当间距非0时，自动关闭吸附功能
-                  if (newSpacing > 0 && magneticSnapEnabled) {
-                    onMagneticSnapToggle()
-                  }
-                  // 当间距变为0时，自动重新开启吸附功能
-                  if (newSpacing === 0 && !magneticSnapEnabled) {
-                    onMagneticSnapToggle()
-                  }
                 }}
                 className="w-full h-2 bg-purple-200 dark:bg-purple-800 rounded-lg appearance-none cursor-pointer accent-purple-500"
               />
@@ -1201,6 +1035,7 @@ export default function SettingsPanel({
                   <option value={1}>标准 (1x)</option>
                   <option value={2}>高清 (2x)</option>
                   <option value={4}>超高清 (4x)</option>
+                  <option value={6}>超高清 (6x)</option>
                 </select>
               </div>
             </div>

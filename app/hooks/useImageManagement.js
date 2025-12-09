@@ -272,25 +272,15 @@ export function useImageManagement({
             }
           }, 100)
         } else {
-          // 如果没有启用自动排列，手动触发画布尺寸更新检查
-          // 这确保新添加的图片能够触发画布自适应扩展
-          setTimeout(() => {
-            if (isCancelled) return
-            
-            // 强制更新所有对象的坐标
-            allObjects.forEach(obj => {
-              obj.setCoords()
-            })
-            
-            // 触发 object:added 事件，让画布尺寸更新逻辑执行
-            if (canvas.fire) {
-              canvas.fire('object:added')
-            }
-          }, 150)
+          // 如果没有启用自动排列
+          // 注意：在固定比例模式下，不应该触发 object:added 事件，避免画布"动一下"
+          // Fabric.js 会自动处理渲染，不需要手动调用 renderAll
+          // 只在非限制比例模式下才需要更新画布尺寸
         }
         
-        // 只渲染，不调整层级，避免导致图片消失
-        canvas.renderAll()
+        // 注意：Fabric.js 在添加对象时会自动调用 renderAll
+        // 这里不需要手动调用，避免画布"动一下"
+        // canvas.renderAll()
       })
     })
 

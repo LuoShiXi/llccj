@@ -24,7 +24,8 @@ interface FilterPanelProps {
   showPanel: boolean
   onClose: () => void
   position: {
-    left: number
+    left?: number | string
+    right?: number | string
     top: string
   }
   isMobile?: boolean
@@ -684,7 +685,8 @@ export default function FilterPanel({
       className="filter-panel absolute pointer-events-none"
       style={{
         zIndex: 110,
-        left: `${position.left}px`,
+        ...(position.left !== undefined && { left: typeof position.left === 'number' ? `${position.left}px` : position.left }),
+        ...(position.right !== undefined && { right: typeof position.right === 'number' ? `${position.right}px` : position.right }),
         top: position.top,
       }}
     >

@@ -8,6 +8,7 @@ function ImageThumbnailList({
   onImageReorder,
   isCollapsed: externalIsCollapsed,
   onCollapseChange,
+  onExpand,
 }) {
   // 如果外部传入了收起状态，使用外部的；否则使用内部状态
   const [internalIsCollapsed, setInternalIsCollapsed] = useState(true); // 默认收起
@@ -61,7 +62,15 @@ function ImageThumbnailList({
     <div className={`${isCollapsed ? 'inline-flex' : 'flex'} items-center gap-2`}>
       {/* 折叠/展开按钮 - 放在左侧 */}
       <button
-        onClick={() => setIsCollapsed(!isCollapsed)}
+        onClick={(e) => {
+          if (isCollapsed && onExpand) {
+            // 如果是从收起状态展开，使用 onExpand 回调（会同时清除画布选择）
+            onExpand(e)
+          } else {
+            // 如果是收起，直接切换状态
+            setIsCollapsed(!isCollapsed)
+          }
+        }}
         className="flex-shrink-0 w-8 h-8 flex items-center justify-center rounded-lg bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors"
         title={isCollapsed ? "展开图库" : "收起图库"}
         aria-label={isCollapsed ? "展开图库" : "收起图库"}
@@ -76,7 +85,15 @@ function ImageThumbnailList({
       {/* 收起状态时显示"已上传图片"文字 - 可点击展开 */}
       {isCollapsed && (
         <button
-          onClick={() => setIsCollapsed(false)}
+          onClick={(e) => {
+            if (onExpand) {
+              // 使用 onExpand 回调（会同时清除画布选择）
+              onExpand(e)
+            } else {
+              // 如果没有提供 onExpand，直接展开
+              setIsCollapsed(false)
+            }
+          }}
           className="flex items-center px-3 py-2 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 whitespace-nowrap cursor-pointer transition-colors rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800"
           title="点击展开图库"
           aria-label="点击展开图库，查看已上传的图片"
