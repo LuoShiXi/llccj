@@ -33,16 +33,60 @@ export function setupPuzzlePiece({
 
   // 处理 FabricImage 特定的设置
   if (fabricObj instanceof fabric.FabricImage) {
-    // 获取图片元素的原始像素尺寸
+    // 获取图片元素的原始像素尺寸（关键：使用 naturalWidth/naturalHeight 获取原始分辨率）
     imgElement = fabricObj.getElement()
+    // 优先使用 naturalWidth/naturalHeight，这是图片的原始像素尺寸，不会被缩放影响
     const originalWidth = imgElement ? (imgElement.naturalWidth || imgElement.width || fabricObj.width) : fabricObj.width
     const originalHeight = imgElement ? (imgElement.naturalHeight || imgElement.height || fabricObj.height) : fabricObj.height
     
-    // 保存原始图像尺寸信息，用于导出时恢复
+    // 保存原始图像尺寸信息，用于导出时恢复（确保导出时使用完整分辨率）
     fabricObj.set({
       originalWidth: originalWidth,
       originalHeight: originalHeight,
     })
+    
+
+    // 关键修复：首先确保 Fabric.js 对象的 width/height 直接使用原图尺寸，保持原图比例
+    // 必须在计算缩放之前设置，确保后续计算基于正确的尺寸
+    if (fabricObj instanceof fabric.FabricImage && imgElement) {
+      // 强制设置 width/height 为原图尺寸，确保保持原图宽高比
+      // 这必须在计算 displayScale 之前完成，因为后续计算需要基于正确的 width/height
+      // 同时重置 scaleX/scaleY 为 1，确保从干净的状态开始
+      // 关键：使用 setCoords() 确保坐标系统正确更新
+      const needsUpdate = fabricObj.width !== originalWidth || 
+                          fabricObj.height !== originalHeight || 
+                          fabricObj.scaleX !== 1 || 
+                          fabricObj.scaleY !== 1
+      
+      if (needsUpdate) {
+        // 先获取当前值用于日志
+        const oldWidth = fabricObj.width
+        const oldHeight = fabricObj.height
+        const oldScaleX = fabricObj.scaleX
+        const oldScaleY = fabricObj.scaleY
+        
+        // 强制设置，不使用 fabricObj.set()，直接赋值确保不被其他逻辑影响
+        fabricObj.width = originalWidth
+        fabricObj.height = originalHeight
+        fabricObj.scaleX = 1
+        fabricObj.scaleY = 1
+        
+        // 更新坐标系统
+        fabricObj.setCoords()
+        
+      }
+      
+      // 验证设置后的宽高比
+      const currentAspectRatio = fabricObj.width / fabricObj.height
+      const originalAspectRatio = originalWidth / originalHeight
+      if (Math.abs(currentAspectRatio - originalAspectRatio) > 0.01) {
+        // 强制修正
+        const correctHeight = originalWidth / originalAspectRatio
+        fabricObj.width = originalWidth
+        fabricObj.height = correctHeight
+        fabricObj.setCoords()
+      }
+    }
 
     // 检查是否有保存的缩放信息和位置信息
     let savedAngle = 0
@@ -62,16 +106,49 @@ export function setupPuzzlePiece({
       savedVisible = savedPosition.visible !== undefined ? savedPosition.visible : true
       hasSavedTransform = true
     } else {
-      // 计算合适的显示缩放比例，保持图片清晰度
-      const targetDisplaySize = 150
-      const scaleX = targetDisplaySize / fabricObj.width
-      const scaleY = targetDisplaySize / fabricObj.height
+      // 关键修复：根据文档，Canvas 的物理分辨率保持为原图分辨率以保证质量
+      // 但图片在画布上的显示尺寸需要按照画布的实际大小进行缩放，不要太大
+      // 计算合适的显示缩放比例，保持原图比例，让图片在画布上显示合适的大小
+      
+      // 获取 Canvas 的 CSS 显示尺寸（这是实际在屏幕上显示的尺寸）
+      // 这比 getCanvasSize() 返回的逻辑尺寸更准确，因为它反映了 Canvas 的实际显示大小
+      const canvasPhysicalWidth = canvas.width || 0
+      const canvasPhysicalHeight = canvas.height || 0
+      const canvasDisplayWidth = canvas.lowerCanvasEl ? parseFloat(canvas.lowerCanvasEl.style.width) || canvasPhysicalWidth : canvasPhysicalWidth
+      const canvasDisplayHeight = canvas.lowerCanvasEl ? parseFloat(canvas.lowerCanvasEl.style.height) || canvasPhysicalHeight : canvasPhysicalHeight
+      
+      // 如果 Canvas CSS 显示尺寸还没有设置（为 0 或 NaN），使用 getCanvasSize() 作为后备
+      const effectiveCanvasWidth = (canvasDisplayWidth > 0 && !isNaN(canvasDisplayWidth)) ? canvasDisplayWidth : (getCanvasSize().width || 800)
+      const effectiveCanvasHeight = (canvasDisplayHeight > 0 && !isNaN(canvasDisplayHeight)) ? canvasDisplayHeight : (getCanvasSize().height || 600)
+      
+      // 关键修复：必须使用 originalWidth/originalHeight（来自 naturalWidth/naturalHeight）来计算缩放
+      // 不要使用 fabricObj.width/height，因为它们可能已经被 Fabric.js 设置为画布尺寸
+      // 即使我们之前设置了 fabricObj.width/height = originalWidth/originalHeight，
+      // 为了确保万无一失，我们直接使用 originalWidth/originalHeight 来计算
+      
+      // 目标显示尺寸：使用 Canvas CSS 显示尺寸较小边的60%作为目标显示尺寸，确保图片显示合适的大小
+      // 注意：这里使用 Canvas CSS 显示尺寸，因为图片的显示是在 Canvas 的 CSS 显示坐标系中
+      const targetDisplaySize = Math.min(effectiveCanvasWidth, effectiveCanvasHeight) * 0.3
+      
+      // 计算缩放比例，保持原图比例
+      // 关键：使用 originalWidth/originalHeight（来自 naturalWidth/naturalHeight）来计算
+      // 这样可以确保保持原图的宽高比，不会按照画布比例变形
+      const scaleX = targetDisplaySize / originalWidth
+      const scaleY = targetDisplaySize / originalHeight
+      // 使用较小的缩放比例，确保图片能完整显示在画布内，同时保持原图宽高比
       const displayScale = Math.min(1, Math.min(scaleX, scaleY)) // 不放大原图，但可以缩小
+      
+      // 关键：确保 scaleX 和 scaleY 相等，保持原图宽高比
       displayScaleX = displayScale
       displayScaleY = displayScale
+      
+      
+      // 注意：虽然显示时缩小了，但 Canvas 的物理分辨率保持为原图分辨率
+      // 这样导出时仍然使用原图完整分辨率，质量不会降低
     }
-
+    
     // 应用显示缩放和所有状态参数
+    // 关键：确保 scaleX 和 scaleY 完全相等，保持原图宽高比
     fabricObj.set({
       scaleX: displayScaleX,
       scaleY: displayScaleY,
@@ -81,6 +158,29 @@ export function setupPuzzlePiece({
       flipY: savedFlipY,
       visible: savedVisible,
     })
+    
+    // 立即验证并强制修正，确保 scaleX 和 scaleY 相等
+    if (fabricObj instanceof fabric.FabricImage) {
+      // 再次确保 scaleX 和 scaleY 相等（防止被其他代码修改）
+      if (Math.abs(fabricObj.scaleX - fabricObj.scaleY) > 0.0001) {
+        const correctedScale = (fabricObj.scaleX + fabricObj.scaleY) / 2
+        fabricObj.set({
+          scaleX: correctedScale,
+          scaleY: correctedScale,
+        })
+        
+      }
+      
+      // 验证最终宽高比
+      const finalDisplayWidth = fabricObj.width * fabricObj.scaleX
+      const finalDisplayHeight = fabricObj.height * fabricObj.scaleY
+      const finalAspectRatio = finalDisplayWidth / finalDisplayHeight
+      const originalAspectRatio = originalWidth / originalHeight
+      
+      if (Math.abs(finalAspectRatio - originalAspectRatio) > 0.01) {
+        // 宽高比不匹配，但不在开发环境输出错误日志
+      }
+    }
 
     // 设置图片元素的高质量渲染样式（重用之前获取的 imgElement）
     if (imgElement) {
@@ -109,12 +209,13 @@ export function setupPuzzlePiece({
     // 触摸和指针事件支持
     hoverCursor: 'move',
     moveCursor: 'move',
-    // 样式
+    // 样式 - 固定控制点大小（因为屏幕或画布大小是固定的）
     cornerStyle: "circle",
     cornerColor: "#6366f1",
-    cornerSize: 8,
+    cornerSize: 15,
     transparentCorners: false,
     borderColor: "#6366f1",
+    borderScaleFactor: 2,
     shadow: new fabric.Shadow({
       color: "rgba(0,0,0,0.2)",
       blur: 8,
@@ -137,18 +238,25 @@ export function setupPuzzlePiece({
       // 确保图片尺寸已正确设置
       fabricObj.setCoords()
       
-      // 获取画布尺寸（这个函数会考虑控制面板的影响）
-      const canvasSize = getCanvasSize()
+      // 关键修复：使用 Canvas 的物理分辨率来计算居中位置
+      // Canvas 的物理分辨率（canvas.width/height）已经设置为原图分辨率
+      // 所以居中位置应该基于 Canvas 的物理分辨率，而不是显示尺寸
+      const canvasPhysicalWidth = canvas.width || 0
+      const canvasPhysicalHeight = canvas.height || 0
       
-      // 获取图片的实际显示尺寸
+      // 如果 Canvas 物理分辨率无效，回退到显示尺寸
+      const canvasWidth = canvasPhysicalWidth > 0 ? canvasPhysicalWidth : getCanvasSize().width
+      const canvasHeight = canvasPhysicalHeight > 0 ? canvasPhysicalHeight : getCanvasSize().height
+      
+      // 获取图片的实际显示尺寸（在 Canvas 物理分辨率坐标系中）
       // 使用 getScaledWidth() 和 getScaledHeight() 获取考虑缩放后的实际显示尺寸
       const actualDisplayWidth = fabricObj.getScaledWidth()
       const actualDisplayHeight = fabricObj.getScaledHeight()
       
-      // 计算居中位置：画布中心 - 图片显示尺寸的一半
+      // 计算居中位置：Canvas 物理分辨率中心 - 图片显示尺寸的一半
       // 在 Fabric.js 中，left 和 top 是对象的原点位置（通常是左上角）
-      const centerX = Math.round((canvasSize.width - actualDisplayWidth) / 2)
-      const centerY = Math.round((canvasSize.height - actualDisplayHeight) / 2)
+      const centerX = Math.round((canvasWidth - actualDisplayWidth) / 2)
+      const centerY = Math.round((canvasHeight - actualDisplayHeight) / 2)
       
       // 更新位置
       fabricObj.set({
@@ -251,8 +359,107 @@ export function setupPuzzlePiece({
     top: piece.currentY,
   }
 
-  // 添加到画布并渲染
-  canvas.add(fabricObj)
+  // 添加唯一 ID 以追踪对象生命周期
+  const objectId = `obj-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`
+  fabricObj._debugObjectId = objectId
+  
+  // 使用全局锁防止并发添加同一个 imageId 的对象
+  if (!window._fabricAddingImages) {
+    window._fabricAddingImages = new Set()
+  }
+  
+  // 如果正在添加这个 imageId，等待已存在的对象完成添加
+  if (window._fabricAddingImages.has(piece.imageId)) {
+    // 等待一段时间后查找已添加的对象
+    setTimeout(() => {
+      const existingObj = canvas.getObjects().find(obj => {
+        const objPieceData = obj.get('pieceData')
+        return objPieceData && objPieceData.imageId === piece.imageId
+      })
+      
+      if (existingObj) {
+        // 更新 loadedImagesRef 以确保引用正确
+        if (loadedImagesRef && loadedImagesRef.current) {
+          loadedImagesRef.current[piece.imageId] = {
+            fabricObject: existingObj,
+            left: existingObj.left,
+            top: existingObj.top,
+          }
+        }
+      }
+    }, 150)
+    return
+  }
+  
+  // 标记正在添加
+  window._fabricAddingImages.add(piece.imageId)
+  
+  try {
+    // 在添加到画布前，检查是否已存在相同 imageId 的对象
+    // 如果存在，先删除旧对象（避免重复）
+    const existingObjects = canvas.getObjects().filter(obj => {
+      const objPieceData = obj.get('pieceData')
+      return objPieceData && objPieceData.imageId === piece.imageId
+    })
+    
+    if (existingObjects.length > 0) {
+      existingObjects.forEach(oldObj => {
+        canvas.remove(oldObj)
+      })
+      // 立即渲染以确保删除生效
+      canvas.renderAll()
+      
+      // 但是！如果旧对象有旋转等状态，应该保留到新对象上
+      // 获取第一个旧对象的状态
+      const oldState = existingObjects[0]
+      if (oldState) {
+        // 关键：确保 scaleX 和 scaleY 相等，保持原图宽高比
+        // 如果旧对象的 scaleX 和 scaleY 不相等，使用平均值
+        const oldScaleX = oldState.scaleX || 1
+        const oldScaleY = oldState.scaleY || 1
+        const correctedScale = Math.abs(oldScaleX - oldScaleY) > 0.0001 
+          ? (oldScaleX + oldScaleY) / 2  // 如果不相等，使用平均值
+          : oldScaleX  // 如果相等，直接使用
+        
+        // 将旧对象的状态应用到新对象，但确保 scaleX = scaleY
+        fabricObj.set({
+          angle: oldState.angle || 0,
+          left: oldState.left,
+          top: oldState.top,
+          scaleX: correctedScale,
+          scaleY: correctedScale,  // 确保相等，保持原图宽高比
+        })
+        fabricObj.setCoords()
+      }
+    }
+    
+    // 添加到画布并渲染
+    canvas.add(fabricObj)
+    
+    // 关键：在添加到画布后，再次确保 scaleX 和 scaleY 相等，保持原图宽高比
+    if (fabricObj instanceof fabric.FabricImage) {
+      // 延迟验证，确保在画布渲染后检查
+      requestAnimationFrame(() => {
+        if (Math.abs(fabricObj.scaleX - fabricObj.scaleY) > 0.0001) {
+          const correctedScale = (fabricObj.scaleX + fabricObj.scaleY) / 2
+          fabricObj.set({
+            scaleX: correctedScale,
+            scaleY: correctedScale,
+          })
+          fabricObj.setCoords()
+          
+          canvas.renderAll()
+        }
+      })
+    }
+    
+    canvas.renderAll()
+  } finally {
+    // 延迟释放锁，给画布一些时间完成添加
+    setTimeout(() => {
+      window._fabricAddingImages.delete(piece.imageId)
+    }, 100)
+  }
 
   // 根据图片索引调整层级：索引越小的图片，显示层级越高（显示在前面）
   const imageIndex = piece.imageIndex

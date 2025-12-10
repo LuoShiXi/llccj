@@ -54,13 +54,14 @@ export default function ControlSidebar({
   downloadMode = 'canvas',
   onDownloadModeChange,
   onDownload, // 下载回调函数
+  downloading = false, // 下载中状态
   
   // 边框设置
   borderWidth = 0,
   onBorderWidthChange,
   borderColor = '#d1d5db',
   onBorderColorChange,
-  borderPosition = 'canvas',
+  borderPosition = 'content',
   onBorderPositionChange,
   
   // 画布比例设置
@@ -300,15 +301,24 @@ export default function ControlSidebar({
                   <div className="pt-2">
                     <button
                       onClick={onDownload}
-                      disabled={currentImageCount === 0}
+                      disabled={currentImageCount === 0 || downloading}
                       className={`w-full py-2.5 px-4 rounded-lg transition-all flex items-center justify-center gap-2 text-sm font-semibold ${
-                        currentImageCount === 0
+                        currentImageCount === 0 || downloading
                           ? 'bg-gray-100 dark:bg-gray-800 text-gray-400 dark:text-gray-500 cursor-not-allowed'
                           : 'bg-orange-500 hover:bg-orange-600 text-white shadow-sm hover:shadow-md'
                       }`}
                     >
-                      <Download size={18} />
-                      <span>{currentImageCount === 0 ? '请先上传图片' : '下载高清作品'}</span>
+                      {downloading ? (
+                        <>
+                          <div className="w-4 h-4 border-2 border-gray-400 border-t-transparent rounded-full animate-spin"></div>
+                          <span>导出中...</span>
+                        </>
+                      ) : (
+                        <>
+                          <Download size={18} />
+                          <span>{currentImageCount === 0 ? '请先上传图片' : '下载高清作品'}</span>
+                        </>
+                      )}
                     </button>
                   </div>
                   )}
@@ -597,33 +607,41 @@ export default function ControlSidebar({
                       <div className="flex gap-2">
                         <button
                           onClick={() => {
-                            if (downloadMode === 'content') return
-                            onBorderPositionChange?.('canvas')
+                            if (downloadMode !== 'content') {
+                              onBorderPositionChange?.('canvas')
+                            }
                           }}
                           disabled={downloadMode === 'content'}
-                          className={`flex-1 px-3 py-2 text-xs rounded-lg transition-all ${
-                            borderPosition === 'canvas' && downloadMode !== 'content'
+                          className={`flex-1 px-3 py-2 text-xs rounded-lg transition-all relative ${
+                            downloadMode === 'content'
+                              ? 'bg-gray-100 dark:bg-gray-700 text-gray-400 dark:text-gray-500 cursor-not-allowed opacity-50'
+                              : borderPosition === 'canvas'
                               ? 'bg-orange-500 text-white font-medium shadow-sm'
                               : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600'
-                          } ${downloadMode === 'content' ? 'opacity-50 cursor-not-allowed' : ''}`}
+                          }`}
+                          title={downloadMode === 'content' ? '图片区域下载方式时，边框位置必须与下载方式一致' : '画布边界'}
                         >
                           画布边界
                         </button>
                         <button
-                          onClick={() => {
-                            if (downloadMode === 'content') return
-                            onBorderPositionChange?.('content')
-                          }}
-                          disabled={downloadMode === 'content'}
+                          onClick={() => onBorderPositionChange?.('content')}
                           className={`flex-1 px-3 py-2 text-xs rounded-lg transition-all ${
                             borderPosition === 'content'
                               ? 'bg-orange-500 text-white font-medium shadow-sm'
                               : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600'
-                          } ${downloadMode === 'content' ? 'opacity-50 cursor-not-allowed' : ''}`}
+                          }`}
                         >
-                          图片区域
+                          图片边界
                         </button>
                       </div>
+                      {downloadMode === 'content' && (
+                        <div className="mt-2 px-2 py-1.5 rounded-md bg-amber-50 dark:bg-amber-900/30 border border-amber-200 dark:border-amber-700/50">
+                          <p className="text-xs text-amber-700 dark:text-amber-300 leading-relaxed flex items-start gap-1.5">
+                            <span className="flex-shrink-0">⚠️</span>
+                            <span>图片区域下载方式时，边框位置必须与下载方式一致，无法切换到画布边界</span>
+                          </p>
+                        </div>
+                      )}
                     </div>
                   </div>
                 </div>

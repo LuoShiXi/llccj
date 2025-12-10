@@ -1,4 +1,4 @@
-import { useEffect, useCallback, useRef } from "react"
+import { useEffect, useCallback, useRef, useMemo } from "react"
 import * as fabric from "fabric"
 import { setupPuzzlePiece } from "../utils/puzzlePieceUtils"
 
@@ -29,9 +29,35 @@ export function useImageManagement({
   loadedImagesRef,
   arrangeImagesInGrid,
 }) {
-  // 使用 ref 保存上一次的图片 URL 列表和 forceReloadImages，用于深度比较
-  const prevImageUrlsRef = useRef([])
+  // 使用 ref 保存上一次的图片 URL 列表的字符串化版本和数组，用于深度比较和顺序比较
+  const prevImageUrlsKeyRef = useRef('[]') // 初始化为空数组的字符串化版本，用于快速比较
+  const prevImageUrlsArrayRef = useRef([]) // 保存上一次的数组，用于顺序比较等操作
   const prevForceReloadImagesRef = useRef(forceReloadImages)
+
+  // 使用 useMemo 缓存 imageUrls，只有当 images 数组的 URL 真正变化时才重新计算
+  // 直接计算字符串化的 key，避免中间数组的引用变化
+  const imageUrlsKey = useMemo(() => {
+    const urls = images.map(img => {
+      if (typeof img === "string") {
+        return img
+      } else if (img && typeof img === "object") {
+        return img.url || img.src || ""
+      }
+      return ""
+    }).filter(url => url) // 过滤掉空字符串
+    
+    const key = JSON.stringify(urls)
+    return key
+  }, [images])
+  
+  // 从 key 解析回数组（如果需要）
+  const imageUrls = useMemo(() => {
+    try {
+      return JSON.parse(imageUrlsKey)
+    } catch {
+      return []
+    }
+  }, [imageUrlsKey])
 
   /**
    * 处理图片更新的副作用钩子
@@ -44,33 +70,19 @@ export function useImageManagement({
       return
     }
 
-    // 提取图片 URL（处理可能是字符串或对象的数组）
-    const imageUrls = images.map(img => {
-      if (typeof img === "string") {
-        return img
-      } else if (img && typeof img === "object") {
-        return img.url || img.src || ""
-      }
-      return ""
-    }).filter(url => url) // 过滤掉空字符串
-
-    // 深度比较：如果 URL 列表没有变化且没有强制重新加载，跳过更新
-    const prevUrls = prevImageUrlsRef.current
+    // 使用字符串化的方式比较，更稳定
+    const prevUrlsKey = prevImageUrlsKeyRef.current
+    const prevUrls = prevImageUrlsArrayRef.current // 保存上一次的数组，用于顺序比较
     const prevForceReload = prevForceReloadImagesRef.current
+    const currentUrlsKey = imageUrlsKey
     
-    // 更严格的比较：先比较长度，再逐个比较 URL
-    const urlsChanged = prevUrls.length !== imageUrls.length || 
-                        !prevUrls.every((url, index) => url === imageUrls[index]) ||
-                        !imageUrls.every((url, index) => url === prevUrls[index])
+    // 比较 URL 列表的字符串化版本
+    const urlsChanged = prevUrlsKey !== currentUrlsKey
     const forceReloadChanged = forceReloadImages !== prevForceReload
-    
-    // 额外检查：如果画布上已经有对象，且 URL 列表相同，绝对不要删除
-    const hasCanvasObjects = canvas.getObjects().length > 0
-    const urlsAreSame = !urlsChanged && !forceReloadChanged
     
     // 如果 URL 列表没有变化且没有强制重新加载，跳过更新
     // 这是关键：避免在用户操作时触发不必要的更新
-    if (urlsAreSame) {
+    if (!urlsChanged && !forceReloadChanged) {
       // 即使跳过更新，也要确保所有对象都可见（防止之前的问题残留）
       const allObjects = canvas.getObjects()
       allObjects.forEach(obj => {
@@ -81,9 +93,11 @@ export function useImageManagement({
       return
     }
     
+    
     // 更新 ref
     if (urlsChanged) {
-      prevImageUrlsRef.current = imageUrls
+      prevImageUrlsKeyRef.current = currentUrlsKey
+      prevImageUrlsArrayRef.current = [...imageUrls] // 保存数组的副本
     }
     if (forceReloadChanged) {
       prevForceReloadImagesRef.current = forceReloadImages
@@ -216,14 +230,51 @@ export function useImageManagement({
     // 生成需要添加的拼图块数据
     const piecesToAdd = allPieces.filter(piece => toAdd.includes(piece.imageId))
 
+    // 先检查并记录已存在的对象
+    const existingObjectsMap = new Map()
+    canvas.getObjects().forEach(obj => {
+      const pieceData = obj.get('pieceData')
+      if (pieceData && pieceData.imageId) {
+        existingObjectsMap.set(pieceData.imageId, obj)
+      }
+    })
+    
     // 遍历需要添加的拼图块，创建视觉元素
     const addPromises = piecesToAdd.map((piece) => {
+      // 检查画布上是否已经存在这个图片对象（通过 imageId 判断）
+      const existingObj = existingObjectsMap.get(piece.imageId)
+      
+      if (existingObj) {
+        return Promise.resolve(existingObj)
+      }
+      
       return fabric.FabricImage.fromURL(piece.imageUrl, { crossOrigin: "anonymous" })
         .then((fabricImg) => {
           // 检查是否已取消，防止添加过期的图片
           if (isCancelled) return null
 
           if (fabricImg && fabricImg.getElement()) {
+            // 关键修复：根据文档，Canvas 的物理分辨率必须等于或大于原图分辨率
+            // 在加载图片时，检查图片的原始尺寸，如果大于 Canvas 的物理分辨率，动态调整 Canvas 尺寸
+            const imgElement = fabricImg.getElement()
+            const originalWidth = imgElement ? (imgElement.naturalWidth || imgElement.width || fabricImg.width) : fabricImg.width
+            const originalHeight = imgElement ? (imgElement.naturalHeight || imgElement.height || fabricImg.height) : fabricImg.height
+            
+            // 关键修复：立即强制设置图片的 width/height 为原图尺寸，防止 Fabric.js 自动调整为 Canvas 尺寸
+            // 这必须在任何其他操作之前完成
+            if (fabricImg.width !== originalWidth || fabricImg.height !== originalHeight) {
+              // 直接赋值，不使用 set()，确保不被其他逻辑影响
+              fabricImg.width = originalWidth
+              fabricImg.height = originalHeight
+              fabricImg.scaleX = 1
+              fabricImg.scaleY = 1
+              fabricImg.setCoords()
+            }
+            
+            // 注意：画布尺寸应该根据屏幕计算，而不是根据图片大小
+            // 画布的物理分辨率和 CSS 显示尺寸都应该由 useCanvas 和 useCanvasSizeManager 管理
+            // 这里不再根据图片大小调整画布尺寸
+            
             setupPuzzlePiece({
               fabricObj: fabricImg,
               piece,
@@ -289,17 +340,12 @@ export function useImageManagement({
       isCancelled = true
     }
   }, [
-    fabricCanvasRef, 
-    images, // 只依赖 images 数组本身
+    // 只依赖真正会变化的值
+    imageUrlsKey, // 使用字符串化的 key，更稳定
     forceReloadImages,
-    // 注意：不将 generatePiecesFromImages, getCanvasSize, onImageDoubleClick 等函数作为依赖
-    // 因为这些函数可能在每次渲染时都创建新的引用，导致 useEffect 频繁触发
-    // 我们只在 useEffect 内部调用这些函数，通过其他方式确保它们是最新的
-    previewMode,
-    // positionedPiecesRef 和 loadedImagesRef 是 ref，引用不会变化，但为了完整性还是包含
-    positionedPiecesRef,
-    loadedImagesRef,
-    arrangeImagesInGrid,
+    // 注意：fabricCanvasRef, positionedPiecesRef, loadedImagesRef 是 ref，引用不会变化
+    // previewMode, arrangeImagesInGrid 等如果变化，会在 useEffect 内部通过比较逻辑处理
+    // 不将它们作为依赖，避免不必要的重复触发
   ])
 
   /**

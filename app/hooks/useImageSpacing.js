@@ -50,7 +50,6 @@ export function useImageSpacing(imageSpacing = 0, autoArrange = false, columns =
     const hasRotation = Math.abs(obj.angle || 0) > 0.01
     
     if (isActiveSelection && hasRotation) {
-      console.log('[applySpacingConstraint] Skipping rotated selection, type:', obj.type, 'constructor:', obj.constructor?.name, 'angle:', obj.angle)
       return null // 不应用任何约束
     }
     

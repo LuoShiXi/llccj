@@ -3,8 +3,8 @@ const nextConfig = {
   // 输出模式：standalone 用于独立部署
   output: 'standalone',
   
-  // 启用 React 严格模式
-  reactStrictMode: true,
+  // 关闭 React 严格模式（避免 useEffect 和 setState 回调被执行两次）
+  reactStrictMode: false,
   
   // 图片优化配置
   images: {

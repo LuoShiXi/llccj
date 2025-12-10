@@ -163,7 +163,7 @@ function PuzzleCanvas({
   downloadMode = 'canvas',
   borderWidth = 0,
   borderColor = '#d1d5db', // 默认浅灰色
-  borderPosition = 'canvas', // 边框位置：'canvas' | 'content'
+  borderPosition = 'content', // 边框位置：'canvas' | 'content'
   aspectRatio = "1:1",
   onAspectRatioChange: _onAspectRatioChange,
   aspectRatioOptions: _aspectRatioOptions = [],
@@ -564,9 +564,9 @@ function PuzzleCanvas({
   })
 
 
-  // 导出高分辨率图片的方法
-  const exportHighResImageCallback = useCallback((multiplier = exportResolution, mode = downloadMode) => {
-    return exportHighResImage({
+  // 导出高分辨率图片的方法（异步）
+  const exportHighResImageCallback = useCallback(async (multiplier = exportResolution, mode = downloadMode) => {
+    return await exportHighResImage({
       canvas: fabricCanvasRef.current,
       getCanvasSize,
       backgroundImageRef: backgroundImageRef,
@@ -576,8 +576,10 @@ function PuzzleCanvas({
       downloadMode: mode,
       borderWidth,
       borderColor,
+      borderPosition, // 传递边框位置
+      unrestrictedRatio, // 传递是否不限制比例
     })
-  }, [exportResolution, downloadMode, getCanvasSize, backgroundImageScale, backgroundImageOpacity, borderWidth, borderColor])
+  }, [exportResolution, downloadMode, getCanvasSize, backgroundImageScale, backgroundImageOpacity, borderWidth, borderColor, borderPosition, unrestrictedRatio])
 
   // 处理下载
   const handleDownload = useCallback(() => {

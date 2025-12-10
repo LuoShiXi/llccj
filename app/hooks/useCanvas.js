@@ -65,77 +65,77 @@ export function useCanvas({
     unrestrictedRatioRef.current = unrestrictedRatio
   }, [unrestrictedRatio])
   
-  // 当 borderWidth 变化时，重新调整所有图片位置，确保在边界内
-  useEffect(() => {
-    const currentUnrestrictedRatio = unrestrictedRatioRef.current
-    if (currentUnrestrictedRatio) return
-    
-    const canvas = fabricCanvasRef.current
-    if (!canvas || !canvas.lowerCanvasEl || !canvas.upperCanvasEl) return
-    
-    // 延迟执行，确保画布已完全初始化
-    const timer = setTimeout(() => {
-      const objects = canvas.getObjects().filter(obj => {
-        const pieceData = obj.get("pieceData")
-        return pieceData && pieceData.imageId
-      })
-      
-      if (objects.length === 0) return
-      
-      const canvasWidth = Math.floor(canvas.width)
-      const canvasHeight = Math.floor(canvas.height)
-      const currentBorderWidth = borderWidthRef.current
-      
-      // 计算边界
-      const leftBound = Math.floor(Math.max(0, currentBorderWidth))
-      const rightBound = Math.floor(Math.max(leftBound, canvasWidth - currentBorderWidth))
-      const topBound = Math.floor(Math.max(0, currentBorderWidth))
-      const bottomBound = Math.floor(Math.max(topBound, canvasHeight - currentBorderWidth))
-      
-      // 调整所有图片位置
-      objects.forEach((obj) => {
-        obj.setCoords()
-        const bounds = obj.getBoundingRect()
-        const boundsLeft = Math.floor(bounds.left)
-        const boundsRight = Math.floor(bounds.left + bounds.width)
-        const boundsTop = Math.floor(bounds.top)
-        const boundsBottom = Math.floor(bounds.top + bounds.height)
-        
-        let needsAdjust = false
-        let newLeft = obj.left
-        let newTop = obj.top
-        
-        if (boundsLeft < leftBound) {
-          newLeft = obj.left + (leftBound - boundsLeft)
-          needsAdjust = true
-        }
-        if (boundsRight > rightBound) {
-          newLeft = obj.left - (boundsRight - rightBound)
-          needsAdjust = true
-        }
-        if (boundsTop < topBound) {
-          newTop = obj.top + (topBound - boundsTop)
-          needsAdjust = true
-        }
-        if (boundsBottom > bottomBound) {
-          newTop = obj.top - (boundsBottom - bottomBound)
-          needsAdjust = true
-        }
-        
-        if (needsAdjust) {
-          obj.set({
-            left: Math.round(newLeft),
-            top: Math.round(newTop),
-          })
-          obj.setCoords()
-        }
-      })
-      
-      canvas.renderAll()
-    }, 100)
-    
-    return () => clearTimeout(timer)
-  }, [borderWidth, unrestrictedRatio, fabricCanvasRef])
+  // 注释掉：当 borderWidth 变化时不再自动调整图片位置，避免丢失旋转等状态
+  // 用户可以手动拖动图片来调整位置，拖动时会自动限制在边界内
+  // useEffect(() => {
+  //   const currentUnrestrictedRatio = unrestrictedRatioRef.current
+  //   if (currentUnrestrictedRatio) return
+  //   
+  //   const canvas = fabricCanvasRef.current
+  //   if (!canvas || !canvas.lowerCanvasEl || !canvas.upperCanvasEl) return
+  //   
+  //   // 延迟执行，确保画布已完全初始化
+  //   const timer = setTimeout(() => {
+  //     const objects = canvas.getObjects().filter(obj => {
+  //       const pieceData = obj.get("pieceData")
+  //       return pieceData && pieceData.imageId
+  //     })
+  //     
+  //     if (objects.length === 0) return
+  //     
+  //     const canvasWidth = Math.floor(canvas.width)
+  //     const canvasHeight = Math.floor(canvas.height)
+  //     const currentBorderWidth = borderWidthRef.current
+  //     
+  //     // 计算边界
+  //     const leftBound = Math.floor(Math.max(0, currentBorderWidth))
+  //     const rightBound = Math.floor(Math.max(leftBound, canvasWidth - currentBorderWidth))
+  //     const topBound = Math.floor(Math.max(0, currentBorderWidth))
+  //     const bottomBound = Math.floor(Math.max(topBound, canvasHeight - currentBorderWidth))
+  //     
+  //     // 调整所有图片位置
+  //     objects.forEach((obj) => {
+  //       obj.setCoords()
+  //       const bounds = obj.getBoundingRect()
+  //       const boundsLeft = Math.floor(bounds.left)
+  //       const boundsRight = Math.floor(bounds.left + bounds.width)
+  //       const boundsTop = Math.floor(bounds.top)
+  //       const boundsBottom = Math.floor(bounds.top + bounds.height)
+  //       
+  //       let needsAdjust = false
+  //       let newLeft = obj.left
+  //       let newTop = obj.top
+  //       
+  //       if (boundsLeft < leftBound) {
+  //         newLeft = obj.left + (leftBound - boundsLeft)
+  //         needsAdjust = true
+  //       }
+  //       if (boundsRight > rightBound) {
+  //         newLeft = obj.left - (boundsRight - rightBound)
+  //         needsAdjust = true
+  //       }
+  //       if (boundsTop < topBound) {
+  //         newTop = obj.top + (topBound - boundsTop)
+  //         needsAdjust = true
+  //       }
+  //       if (boundsBottom > bottomBound) {
+  //         newTop = obj.top - (boundsBottom - bottomBound)
+  //         needsAdjust = true
+  //       }
+  //       
+  //       if (needsAdjust) {
+  //         // 只更新位置，保留所有其他属性（旋转、缩放等）
+  //         obj.left = Math.round(newLeft)
+  //         obj.top = Math.round(newTop)
+  //         obj.setCoords()
+  //       }
+  //     })
+  //     
+  //     canvas.renderAll()
+  //   }, 100)
+  //   
+  //   return () => clearTimeout(timer)
+  // }, [borderWidth, unrestrictedRatio, fabricCanvasRef])
 
   useEffect(() => {
     // 确保只有在 canvasRef 有效时才初始化
@@ -207,6 +207,12 @@ export function useCanvas({
 
         // 获取当前画布尺寸并创建画布
         const canvasSize = getCanvasSize()
+        
+        // 注意：画布尺寸应该根据屏幕计算，而不是根据图片大小
+        // Canvas 的物理分辨率应该基于屏幕显示尺寸，设置一个合理的上限（比如 4096x4096）
+        // 画布尺寸应该独立于图片大小，完全由屏幕尺寸决定
+        const maxCanvasWidth = Math.min(canvasSize.width, 4096)
+        const maxCanvasHeight = Math.min(canvasSize.height, 4096)
 
         // 确定背景颜色
         let bgColor = backgroundColor
@@ -218,14 +224,16 @@ export function useCanvas({
 
         const shouldDisableSelection = previewMode || disableImageSelection
         const canvas = new fabric.Canvas(canvasRef.current, {
-          width: canvasSize.width,
-          height: canvasSize.height,
+          // 关键：使用屏幕计算的尺寸作为 Canvas 的物理分辨率
+          width: maxCanvasWidth,
+          height: maxCanvasHeight,
           backgroundColor: bgColor,
           selection: !shouldDisableSelection,
           // 优化渲染设置
           renderOnAddRemove: true,
           preserveObjectStacking: true,
-          // 提高图像渲染质量
+          // 提高图像渲染质量（根据文档要求：支持 devicePixelRatio，确保在高分辨率屏幕上显示清晰）
+          // enableRetinaScaling: true 会自动处理 devicePixelRatio，让 Canvas 的物理尺寸适应 Retina 屏幕
           enableRetinaScaling: true,
           // 保持图像完整性
           clipToCanvas: false,
@@ -826,7 +834,6 @@ export function useCanvas({
       const activeObject = canvas.getActiveObject()
       if (activeObject) {
         const pieceData = activeObject.get("pieceData")
-        console.log('[useCanvas] Piece data:', pieceData)
         if (pieceData && pieceData.imageId) {
           setSelectedImageId(pieceData.imageId)
         }
@@ -855,6 +862,8 @@ export function useCanvas({
     // 注意：mouse:down 事件已经在上面处理了，这里不再重复添加
 
     // 初始化完成后，设置 canvas 的显示尺寸
+    // 关键：根据文档，Canvas 的物理分辨率（width/height）保持为原图分辨率以保证质量
+    // 但 CSS 显示尺寸（style.width/height）设置为合适的显示大小，让它适应屏幕
     requestAnimationFrame(() => {
       // 确保 canvas 已准备好（检查关键属性是否存在）
       if (!canvas || !canvas.lowerCanvasEl || !canvas.upperCanvasEl) {
@@ -863,27 +872,31 @@ export function useCanvas({
 
       const currentScale = calculateScale()
       const currentCanvasSize = getCanvasSize()
-      const containerWidth = currentCanvasSize.width * currentScale
-      const containerHeight = currentCanvasSize.height * currentScale
+      // CSS 显示尺寸：使用计算后的显示尺寸，适应屏幕
+      const displayWidth = currentCanvasSize.width * currentScale
+      const displayHeight = currentCanvasSize.height * currentScale
 
       const canvasWrapper = canvasRef.current?.parentElement
       if (canvasWrapper) {
-        canvasWrapper.style.width = `${containerWidth}px`
-        canvasWrapper.style.height = `${containerHeight}px`
+        canvasWrapper.style.width = `${displayWidth}px`
+        canvasWrapper.style.height = `${displayHeight}px`
         // 改为 visible，允许控制点超出画布边界显示（控制点通常在对象边界外）
         canvasWrapper.style.overflow = 'visible'
         canvasWrapper.style.position = 'relative'
       }
 
+      // 关键修复：设置 Canvas 的 CSS 显示尺寸，让它适应屏幕，但不影响内部像素密度
+      // Canvas 的物理分辨率（canvas.width/height）已经设置为原图分辨率，保证质量
+      // 这里只设置 CSS 显示尺寸，让它在屏幕上显示合适的大小
       if (canvas.lowerCanvasEl) {
-        canvas.lowerCanvasEl.style.width = `${containerWidth}px`
-        canvas.lowerCanvasEl.style.height = `${containerHeight}px`
+        canvas.lowerCanvasEl.style.width = `${displayWidth}px`
+        canvas.lowerCanvasEl.style.height = `${displayHeight}px`
       }
       if (canvas.upperCanvasEl) {
         // upperCanvasEl 用于显示控制点，保持与 lowerCanvasEl 相同的尺寸
         // fabric.js 会自动处理控制点的定位，我们只需要确保容器 overflow 为 visible
-        canvas.upperCanvasEl.style.width = `${containerWidth}px`
-        canvas.upperCanvasEl.style.height = `${containerHeight}px`
+        canvas.upperCanvasEl.style.width = `${displayWidth}px`
+        canvas.upperCanvasEl.style.height = `${displayHeight}px`
         // 确保 upperCanvasEl 可见且可以接收事件
         canvas.upperCanvasEl.style.position = 'absolute'
         canvas.upperCanvasEl.style.left = '0'

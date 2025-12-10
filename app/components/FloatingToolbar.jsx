@@ -54,7 +54,7 @@ function FloatingToolbar({
   onBorderWidthChange,
   borderColor = '#d1d5db', // 默认浅灰色
   onBorderColorChange,
-  borderPosition = 'canvas', // 边框位置：'canvas' | 'content'
+  borderPosition = 'content', // 边框位置：'canvas' | 'content'
   onBorderPositionChange,
   
   // 画布比例设置
@@ -434,52 +434,57 @@ function FloatingToolbar({
                         <button
                           onClick={(e) => {
                             e.stopPropagation()
-                            if (downloadMode === 'content') return
-                            onBorderPositionChange?.('canvas')
+                            if (downloadMode !== 'content') {
+                              onBorderPositionChange?.('canvas')
+                            }
                           }}
                           onTouchEnd={(e) => {
                             e.stopPropagation()
-                            if (downloadMode === 'content') return
-                            onBorderPositionChange?.('canvas')
+                            if (downloadMode !== 'content') {
+                              onBorderPositionChange?.('canvas')
+                            }
                           }}
                           disabled={downloadMode === 'content'}
-                          className={`flex-1 px-3 py-1.5 text-xs rounded-lg transition-all touch-manipulation ${
-                            borderPosition === 'canvas' && downloadMode !== 'content'
+                          className={`flex-1 px-3 py-1.5 text-xs rounded-lg transition-all touch-manipulation relative ${
+                            downloadMode === 'content'
+                              ? 'bg-purple-50 dark:bg-purple-900/30 text-purple-400 dark:text-purple-500 cursor-not-allowed opacity-50'
+                              : borderPosition === 'canvas'
                               ? 'bg-purple-500 text-white font-medium'
                               : 'bg-purple-50 dark:bg-purple-900/30 text-purple-800 dark:text-purple-200 hover:bg-purple-100 dark:hover:bg-purple-900/50'
-                          } ${downloadMode === 'content' ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
-                          aria-label="画布边界"
+                          } ${downloadMode !== 'content' ? 'cursor-pointer' : ''}`}
+                          aria-label={downloadMode === 'content' ? '图片区域下载方式时，边框位置必须与下载方式一致' : '画布边界'}
                           aria-pressed={borderPosition === 'canvas'}
+                          title={downloadMode === 'content' ? '图片区域下载方式时，边框位置必须与下载方式一致' : '画布边界'}
                         >
                           画布边界
                         </button>
                         <button
                           onClick={(e) => {
                             e.stopPropagation()
-                            if (downloadMode === 'content') return
                             onBorderPositionChange?.('content')
                           }}
                           onTouchEnd={(e) => {
                             e.stopPropagation()
-                            if (downloadMode === 'content') return
                             onBorderPositionChange?.('content')
                           }}
-                          disabled={downloadMode === 'content'}
                           className={`flex-1 px-3 py-1.5 text-xs rounded-lg transition-all touch-manipulation ${
                             borderPosition === 'content'
                               ? 'bg-purple-500 text-white font-medium'
                               : 'bg-purple-50 dark:bg-purple-900/30 text-purple-800 dark:text-purple-200 hover:bg-purple-100 dark:hover:bg-purple-900/50'
-                          } ${downloadMode === 'content' ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
-                          aria-label="图片区域边界"
+                          } cursor-pointer`}
+                          aria-label="图片边界"
                           aria-pressed={borderPosition === 'content'}
                         >
-                          图片区域边界
+                          图片边界
                         </button>
                       </div>
                       {downloadMode === 'content' && (
-                        <p className="text-xs text-purple-700 dark:text-purple-300 bg-purple-100 dark:bg-purple-900/30 rounded px-2 py-1 mt-1">
-                          💡 下载方式为图片区域时，边框位置固定为图片区域边界
-                        </p>
+                        <div className="mt-2 px-2 py-1.5 rounded-md bg-amber-50 dark:bg-amber-900/30 border border-amber-200 dark:border-amber-700/50">
+                          <p className="text-xs text-amber-700 dark:text-amber-300 leading-relaxed flex items-start gap-1.5">
+                            <span className="flex-shrink-0">⚠️</span>
+                            <span>图片区域下载方式时，边框位置必须与下载方式一致，无法切换到画布边界</span>
+                          </p>
+                        </div>
                       )}
                     </div>
                   </div>

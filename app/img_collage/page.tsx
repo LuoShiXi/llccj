@@ -43,7 +43,7 @@ interface AspectRatioOption {
 }
 
 interface PuzzleCanvasRef {
-  exportHighResImage: (resolution: number, downloadMode: string) => string | null
+  exportHighResImage: (resolution: number, downloadMode: string) => Promise<string | null>
   updateImage: (index: number, oldUrl: string, newUrl: string, cropInfo?: any) => void
   selectedImageId: string | null
   clearSelection: () => void
@@ -92,12 +92,14 @@ export default function ImageCollagePage() {
   // 边框设置状态
   const [borderWidth, setBorderWidth] = useState(0) // 边框大小（0-50px）
   const [borderColor, setBorderColor] = useState('#d1d5db') // 边框颜色（浅灰色）
-  const [borderPosition, setBorderPosition] = useState('canvas') // 边框位置：'canvas' | 'content' - 画布边界 | 图片区域边界
+  const [borderPosition, setBorderPosition] = useState('content') // 边框位置：'canvas' | 'content' - 画布边界 | 图片区域边界
 
   // 画布比例状态（从PuzzleCanvas中移出，在这里管理）
   const [aspectRatio, setAspectRatio] = useState("1:1")
   // 不限制比例状态 - 初始值统一为false，避免hydration mismatch
   const [unrestrictedRatio, setUnrestrictedRatio] = useState(false)
+  // 下载状态
+  const [downloading, setDownloading] = useState(false)
 
   // 处理导航（已移除确认提示）
   const handleNavigation = useCallback((targetPath: string) => {
@@ -161,12 +163,22 @@ export default function ImageCollagePage() {
     return () => document.removeEventListener('visibilitychange', handleVisibilityChange)
   }, [isMobile])
 
-  // 当下载方式为图片区域时，自动将边框位置设置为图片区域边界
+  // 当下载方式变化时，同步边框位置（仅在 downloadMode 变化时同步一次）
+  // 使用 ref 跟踪上一次的 downloadMode，避免重复触发
+  const prevDownloadModeRef = useRef(downloadMode)
   useEffect(() => {
-    if (downloadMode === 'content' && borderPosition !== 'content') {
-      setBorderPosition('content')
+    // 只在 downloadMode 真正变化时同步（不监听 borderPosition，避免用户手动设置后被覆盖）
+    if (prevDownloadModeRef.current !== downloadMode) {
+      prevDownloadModeRef.current = downloadMode
+      // 当下载方式为图片区域时，自动将边框位置设置为图片区域边界
+      // 当下载方式为画布尺寸时，自动将边框位置设置为画布边界
+      if (downloadMode === 'content') {
+        setBorderPosition('content')
+      } else if (downloadMode === 'canvas') {
+        setBorderPosition('canvas')
+      }
     }
-  }, [downloadMode, borderPosition, setBorderPosition])
+  }, [downloadMode, setBorderPosition])
 
   // 使用画布位置计算 hook
   const {
@@ -491,27 +503,70 @@ export default function ImageCollagePage() {
     return oldUrls
   }, [newUrls])
 
-  const downloadImage = useCallback(() => {
+  const downloadImage = useCallback(async () => {
     if (!puzzleCanvasRef.current) {
-      console.error("PuzzleCanvas ref not available")
       return
     }
 
-    // Call the export function from PuzzleCanvas with selected resolution and download mode
-    const dataUrl = puzzleCanvasRef.current.exportHighResImage(exportResolution, downloadMode)
-
-    if (!dataUrl) {
-      console.error("Failed to export image")
-      return
+    if (downloading) {
+      return // 防止重复点击
     }
 
-    // Create download link
-    const link = document.createElement("a")
-    const modeText = downloadMode === 'content' ? '图片区域' : '画布尺寸'
-    link.download = `图片作品_${modeText}_${exportResolution}x_${Date.now()}.png`
-    link.href = dataUrl
-    link.click()
-  }, [exportResolution, downloadMode])
+    setDownloading(true)
+    
+    try {
+      // Call the export function from PuzzleCanvas with selected resolution and download mode
+      const dataUrl = await puzzleCanvasRef.current.exportHighResImage(exportResolution, downloadMode)
+
+      if (!dataUrl) {
+        alert("导出失败，请重试")
+        return
+      }
+
+      // 验证 dataURL 是否有效
+      if (!dataUrl.startsWith('data:image/')) {
+        alert("导出失败：图片数据无效")
+        return
+      }
+      
+      // Create download link
+      const link = document.createElement("a")
+      const modeText = downloadMode === 'content' ? '图片区域' : '画布尺寸'
+      const fileName = `图片作品_${modeText}_${exportResolution}x_${Date.now()}.png`
+      
+      // 设置下载属性
+      link.download = fileName
+      link.href = dataUrl
+      link.style.display = 'none'
+      
+      // 添加到 DOM
+      document.body.appendChild(link)
+      
+      // 使用 setTimeout 确保链接已添加到 DOM
+      await new Promise(resolve => setTimeout(resolve, 10))
+      
+      // 触发点击
+      link.click()
+      
+      // 清理
+      await new Promise(resolve => setTimeout(resolve, 100))
+      
+      try {
+        if (link.parentNode) {
+          document.body.removeChild(link)
+        }
+      } catch (cleanupError) {
+        // 清理失败，忽略错误
+      }
+      
+      // 释放 blob URL（如果需要的话）
+      // 注意：dataURL 不需要释放，只有 blob URL 才需要
+    } catch (error) {
+      alert(`导出失败：${error.message || '未知错误'}`)
+    } finally {
+      setDownloading(false)
+    }
+  }, [exportResolution, downloadMode, downloading])
 
   // 处理画布上图片双击事件
   const handleCanvasImageDoubleClick = useCallback((imageIdOrUrl: string, index: number) => {
@@ -686,7 +741,8 @@ export default function ImageCollagePage() {
           </p>
         </div>
         {/* 桌面端布局：flex-row - 左侧画布区，右侧固定侧边栏 */}
-        <div className="hidden lg:flex flex-1 min-h-0 flex-row overflow-hidden relative">
+        {!isMobile && (
+        <div className="flex flex-1 min-h-0 flex-row overflow-hidden relative">
           {/* 左侧：画布区域 */}
           <div ref={canvasContainerRef} className="flex-1 min-h-0 flex items-center justify-center overflow-hidden relative">
             {/* 画布 */}
@@ -842,6 +898,7 @@ export default function ImageCollagePage() {
                   downloadMode={downloadMode}
                   onDownloadModeChange={setDownloadMode}
             onDownload={downloadImage}
+            downloading={downloading}
                   borderWidth={borderWidth}
                   onBorderWidthChange={setBorderWidth}
                   borderColor={borderColor}
@@ -887,9 +944,11 @@ export default function ImageCollagePage() {
             </div>
           )}
         </div>
+        )}
 
         {/* 移动端布局：flex-col */}
-        <div className="lg:hidden flex-1 min-h-0 flex flex-col overflow-hidden relative">
+        {isMobile && (
+        <div className="flex flex-1 min-h-0 flex-col overflow-hidden relative">
           {/* 图片操作按钮 - 悬浮在画布右上角，圆形按钮 */}
             {selectedImageIdFromCanvas && (
               <div
@@ -1044,6 +1103,7 @@ export default function ImageCollagePage() {
                   downloadMode={downloadMode}
                   onDownloadModeChange={setDownloadMode}
                 onDownload={downloadImage}
+                downloading={downloading}
                   borderWidth={borderWidth}
                   onBorderWidthChange={setBorderWidth}
                   borderColor={borderColor}
@@ -1105,16 +1165,25 @@ export default function ImageCollagePage() {
             {/* 下载按钮 */}
             <button
               onClick={downloadImage}
-              disabled={images.length === 0}
+              disabled={images.length === 0 || downloading}
               className={`flex-shrink-0 px-4 py-2 rounded-lg transition-all flex items-center gap-2 ${
-                images.length === 0
+                images.length === 0 || downloading
                   ? 'bg-gray-100 dark:bg-gray-800 text-gray-400 dark:text-gray-500 cursor-not-allowed opacity-50'
                   : 'bg-green-500 hover:bg-green-600 text-white shadow-sm hover:shadow-md active:scale-95'
               }`}
               aria-label="下载图片"
             >
-              <Download size={18} />
-              <span className="text-sm font-medium">下载</span>
+              {downloading ? (
+                <>
+                  <div className="w-4 h-4 border-2 border-gray-400 border-t-transparent rounded-full animate-spin"></div>
+                  <span className="text-sm font-medium">导出中...</span>
+                </>
+              ) : (
+                <>
+                  <Download size={18} />
+                  <span className="text-sm font-medium">下载</span>
+                </>
+              )}
             </button>
 
             {/* 设置按钮 */}
@@ -1132,6 +1201,7 @@ export default function ImageCollagePage() {
             </button>
             </div>
         </div>
+        )}
 
         {/* 图片裁剪组件 - 懒加载 */}
         {cropperState.isOpen && (
