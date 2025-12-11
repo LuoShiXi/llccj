@@ -74,8 +74,10 @@ export default function ImageCollagePage() {
   const [autoArrange, setAutoArrange] = useState(false) // 自动排列开关
   const [columns, setColumns] = useState(3) // 自动排列时的列数
   const [rows, setRows] = useState<number | null>(null) // 自动排列时的行数（null 表示自动计算）
-  const puzzleCanvasRef = useRef<PuzzleCanvasRef | null>(null) // Add ref to access PuzzleCanvas export function
-  const canvasContainerRef = useRef<HTMLDivElement | null>(null) // 画布容器引用，用于计算位置
+  const puzzleCanvasRef = useRef<PuzzleCanvasRef | null>(null) // PC端画布引用
+  const mobilePuzzleCanvasRef = useRef<PuzzleCanvasRef | null>(null) // 移动端画布引用
+  const canvasContainerRef = useRef<HTMLDivElement | null>(null) // PC端画布容器引用，用于计算位置
+  const mobileCanvasContainerRef = useRef<HTMLDivElement | null>(null) // 移动端画布容器引用，用于计算位置
   // 缓存画布中的图片IDs（添加到画布上的图片）
   const canvasImageIdsRef = useRef(new Set())
   // 缓存图库中的所有图片IDs（所有上传的图片）
@@ -154,8 +156,9 @@ export default function ImageCollagePage() {
         // 清除选中状态
         setSelectedImageIdFromCanvas(null)
         // 清除画布选中状态
-        if (puzzleCanvasRef.current?.clearSelection) {
-          puzzleCanvasRef.current.clearSelection()
+        const currentCanvasRef = isMobile ? mobilePuzzleCanvasRef : puzzleCanvasRef
+        if (currentCanvasRef.current?.clearSelection) {
+          currentCanvasRef.current.clearSelection()
         }
       }
     }
@@ -190,7 +193,7 @@ export default function ImageCollagePage() {
     imageLibraryLeftMobile,
     canvasWidth,
   } = useCanvasPosition({
-    canvasContainerRef,
+    canvasContainerRef: isMobile ? mobileCanvasContainerRef : canvasContainerRef,
     isMobile,
     aspectRatio,
   }) as {
@@ -226,7 +229,7 @@ export default function ImageCollagePage() {
 
   // 使用图片上传和管理 hook
   const {
-    handleImageUpload,
+    handleImageUpload: _handleImageUpload,
     handleImageSelect,
     handleDeleteImage: _handleDeleteImage,
     handleDeleteImageByUrl,
@@ -258,6 +261,9 @@ export default function ImageCollagePage() {
     lastLimitAlertTimeRef: React.RefObject<number>
   }
 
+  // 直接使用原始的 handleImageUpload
+  const handleImageUpload = _handleImageUpload
+
 
   // 使用 ref 跟踪上一次处理的图片URL，避免重复弹窗
   const lastProcessedUrlsRef = useRef(new Set())
@@ -273,25 +279,101 @@ export default function ImageCollagePage() {
   // 同步更新图库图片IDs缓存
   useEffect(() => {
     libraryImageIdsRef.current = new Set(images.map((img: ImageItem) => img.id))
+  }, [images])
 
-    // 同时清理 selectedImageIds 中不存在的图片 ID
-    // 使用函数式更新，避免依赖 selectedImageIds，防止无限循环
-    const validImageIdsSet = libraryImageIdsRef.current
-    setSelectedImageIds((prevIds: string[]) => {
-      const validIds = prevIds.filter((id: string) => validImageIdsSet.has(id))
-
-      // 只有当有无效 ID 时才更新状态，避免无限循环
-      if (validIds.length === prevIds.length) {
-        // 没有无效 ID，只更新缓存，不触发状态更新
-        canvasImageIdsRef.current = new Set(validIds)
-        return prevIds // 返回原数组，避免触发重新渲染
+  // PC端：自动选中新上传的图片（单独处理，避免与移动端冲突）
+  const prevPcImageIdsRef = useRef<Set<string>>(new Set())
+  const pcInitializedRef = useRef(false)
+  useEffect(() => {
+    // 等待 isMounted 和 isMobile 正确设置后再执行
+    if (!isMounted) return
+    
+    if (isMobile) {
+      // 移动端时，重置PC端的初始化状态
+      if (pcInitializedRef.current) {
+        pcInitializedRef.current = false
+        prevPcImageIdsRef.current = new Set()
       }
+      return
+    }
 
-      // 有无效 ID，需要清理
-      canvasImageIdsRef.current = new Set(validIds)
-      return validIds
-    })
-  }, [images]) // 移除 selectedImageIds 依赖，避免无限循环
+    // PC端逻辑
+    const currentImageIds = new Set(images.map((img: ImageItem) => img.id))
+    
+    // 初始化：记录当前所有图片的ID（只在PC端且未初始化时执行）
+    if (!pcInitializedRef.current) {
+      prevPcImageIdsRef.current = currentImageIds
+      pcInitializedRef.current = true
+      // 初始化时不自动选中已有图片，只记录
+      return
+    }
+
+    const prevImageIds = prevPcImageIdsRef.current
+
+    // 检查是否有新图片上传（当前图片IDs中有不在上一次列表中的）
+    const newImageIds = Array.from(currentImageIds).filter(id => !prevImageIds.has(id))
+
+    if (newImageIds.length > 0) {
+      // 自动选中新上传的图片（使用 setTimeout 确保在状态更新后执行）
+      setTimeout(() => {
+        setSelectedImageIds((prevIds: string[]) => {
+          const existingIdsSet = new Set(prevIds)
+          const uniqueNewIds = newImageIds.filter(id => !existingIdsSet.has(id))
+          if (uniqueNewIds.length > 0) {
+            return [...prevIds, ...uniqueNewIds]
+          }
+          return prevIds
+        })
+      }, 0)
+    }
+
+    // 更新上一次的图片IDs
+    prevPcImageIdsRef.current = currentImageIds
+  }, [images, isMobile, isMounted, setSelectedImageIds])
+
+  // 移动端：自动选中新上传的图片（单独处理，避免与PC端冲突）
+  const prevMobileImageIdsRef = useRef<Set<string>>(new Set())
+  const mobileInitializedRef = useRef(false)
+  useEffect(() => {
+    // 等待 isMounted 和 isMobile 正确设置后再执行
+    if (!isMounted) return
+    
+    if (!isMobile) {
+      // PC端时，重置移动端的初始化状态
+      mobileInitializedRef.current = false
+      prevMobileImageIdsRef.current = new Set()
+      return
+    }
+
+    const currentImageIds = new Set(images.map((img: ImageItem) => img.id))
+    
+    // 初始化：记录当前所有图片的ID
+    if (!mobileInitializedRef.current) {
+      prevMobileImageIdsRef.current = currentImageIds
+      mobileInitializedRef.current = true
+      return
+    }
+
+    const prevImageIds = prevMobileImageIdsRef.current
+
+    // 检查是否有新图片上传（当前图片IDs中有不在上一次列表中的）
+    const newImageIds = Array.from(currentImageIds).filter(id => !prevImageIds.has(id))
+
+    if (newImageIds.length > 0) {
+      // 自动选中新上传的图片
+      setSelectedImageIds((prevIds: string[]) => {
+        const existingIdsSet = new Set(prevIds)
+        const uniqueNewIds = newImageIds.filter(id => !existingIdsSet.has(id))
+        if (uniqueNewIds.length > 0) {
+          return [...prevIds, ...uniqueNewIds]
+        }
+        return prevIds
+      })
+    }
+
+    // 更新上一次的图片IDs
+    prevMobileImageIdsRef.current = currentImageIds
+  }, [images, isMobile, isMounted, setSelectedImageIds])
 
   // 当 selectedImageIds 变化时，同步更新画布图片IDs缓存
   useEffect(() => {
@@ -378,8 +460,9 @@ export default function ImageCollagePage() {
       // 删除图片
       handleDeleteImageByIdFromHook(image.id)
       // 清除画布上的选中状态
-      if (puzzleCanvasRef.current?.clearSelection) {
-        puzzleCanvasRef.current.clearSelection()
+      const currentCanvasRef = isMobile ? mobilePuzzleCanvasRef : puzzleCanvasRef
+      if (currentCanvasRef.current?.clearSelection) {
+        currentCanvasRef.current.clearSelection()
       }
     } else {
       console.warn('handleDeleteImageById: image not found for id/url:', imageIdOrUrl)
@@ -405,8 +488,9 @@ export default function ImageCollagePage() {
     // 先清除 selectedImageIdFromCanvas 状态，避免触发自动收起逻辑
     setSelectedImageIdFromCanvas(null)
     // 清除画布选择
-    if (puzzleCanvasRef.current?.clearSelection) {
-      puzzleCanvasRef.current.clearSelection()
+    const currentCanvasRef = isMobile ? mobilePuzzleCanvasRef : puzzleCanvasRef
+    if (currentCanvasRef.current?.clearSelection) {
+      currentCanvasRef.current.clearSelection()
     }
     // 展开图库
     setIsImageLibraryCollapsed(false)
@@ -423,7 +507,8 @@ export default function ImageCollagePage() {
   useEffect(() => {
     // 使用轮询方式检查，因为 canvas 可能异步初始化
     const checkSelection = () => {
-      const currentId = puzzleCanvasRef.current?.selectedImageId || null
+      const currentCanvasRef = isMobile ? mobilePuzzleCanvasRef : puzzleCanvasRef
+      const currentId = currentCanvasRef.current?.selectedImageId || null
       setSelectedImageIdFromCanvas((prev: string | null) => {
         // 只有当值真正变化时才更新，避免不必要的重新渲染
         return currentId !== prev ? currentId : prev
@@ -437,7 +522,8 @@ export default function ImageCollagePage() {
     const intervalId = setInterval(checkSelection, 100)
 
     // 同时尝试设置事件监听（如果 canvas 已初始化）
-    const canvas = puzzleCanvasRef.current?.fabricCanvasRef?.current
+    const currentCanvasRef = isMobile ? mobilePuzzleCanvasRef : puzzleCanvasRef
+    const canvas = currentCanvasRef.current?.fabricCanvasRef?.current
     if (canvas) {
       const handleSelectionChange = () => {
         // 延迟检查，避免频繁更新
@@ -464,7 +550,7 @@ export default function ImageCollagePage() {
     return () => {
       clearInterval(intervalId)
     }
-  }, [])
+  }, [isMobile])
 
 
   // 使用 useRef 保存 selectedImageUrls，只有真正变化时才更新引用
@@ -505,7 +591,8 @@ export default function ImageCollagePage() {
   }, [newUrls])
 
   const downloadImage = useCallback(async () => {
-    if (!puzzleCanvasRef.current) {
+    const currentCanvasRef = isMobile ? mobilePuzzleCanvasRef : puzzleCanvasRef
+    if (!currentCanvasRef.current) {
       return
     }
 
@@ -516,8 +603,16 @@ export default function ImageCollagePage() {
     setDownloading(true)
     
     try {
+      // 确保画布完全渲染后再导出
+      const canvas = currentCanvasRef.current.fabricCanvasRef?.current
+      if (canvas) {
+        canvas.renderAll()
+        // 等待一帧，确保渲染完成
+        await new Promise(resolve => requestAnimationFrame(resolve))
+      }
+      
       // Call the export function from PuzzleCanvas with selected resolution and download mode
-      const dataUrl = await puzzleCanvasRef.current.exportHighResImage(exportResolution, downloadMode)
+      const dataUrl = await currentCanvasRef.current.exportHighResImage(exportResolution, downloadMode)
 
       if (!dataUrl) {
         alert("导出失败，请重试")
@@ -568,7 +663,7 @@ export default function ImageCollagePage() {
     } finally {
       setDownloading(false)
     }
-  }, [exportResolution, downloadMode, downloading])
+  }, [exportResolution, downloadMode, downloading, isMobile])
 
   // 处理画布上图片双击事件
   const handleCanvasImageDoubleClick = useCallback((imageIdOrUrl: string, index: number) => {
@@ -620,7 +715,8 @@ export default function ImageCollagePage() {
 
   // 处理裁剪完成
   const handleCropComplete = useCallback((croppedImageUrl: string, cropInfo: any) => {
-    if (cropperState.imageIndex !== null && puzzleCanvasRef.current && cropperState.imageSrc) {
+    const currentCanvasRef = isMobile ? mobilePuzzleCanvasRef : puzzleCanvasRef
+    if (cropperState.imageIndex !== null && currentCanvasRef.current && cropperState.imageSrc) {
       // 更新 selectedImageUrls 数组中的 URL
       const newUrls = [...selectedImageUrls]
       newUrls[cropperState.imageIndex] = croppedImageUrl
@@ -648,14 +744,14 @@ export default function ImageCollagePage() {
       }
 
       // 调用 PuzzleCanvas 的方法更新图片，传递裁剪信息和原始 imageSrc
-      puzzleCanvasRef.current.updateImage(
+      currentCanvasRef.current.updateImage(
         cropperState.imageIndex,
         cropperState.imageSrc, // 原始 URL（可能是 blob 或 data）
         croppedImageUrl,        // 新 URL（data URL）
         cropInfo
       )
     }
-  }, [cropperState, selectedImageUrls, selectedImageIds])
+  }, [cropperState, selectedImageUrls, selectedImageIds, isMobile])
 
   // 关闭裁剪器
   const handleCloseCropper = useCallback(() => {
@@ -668,10 +764,11 @@ export default function ImageCollagePage() {
 
   // 处理图片更新（用于滤镜组件）
   const handleImageUpdate = useCallback((imageIndex: number, oldUrl: string, newUrl: string) => {
-    if (puzzleCanvasRef.current?.updateImage) {
-      puzzleCanvasRef.current.updateImage(imageIndex, oldUrl, newUrl)
+    const currentCanvasRef = isMobile ? mobilePuzzleCanvasRef : puzzleCanvasRef
+    if (currentCanvasRef.current?.updateImage) {
+      currentCanvasRef.current.updateImage(imageIndex, oldUrl, newUrl)
     }
-  }, [])
+  }, [isMobile])
 
   // 结构化数据 (JSON-LD Schema)
   const structuredData = {
@@ -748,13 +845,14 @@ export default function ImageCollagePage() {
           </p>
         </div>
         {/* 桌面端布局：flex-row - 左侧画布区，右侧固定侧边栏 */}
-        {/* 使用 CSS 媒体查询控制显示，避免 hydration 闪烁 */}
-        <div className={`flex flex-1 min-h-0 flex-row overflow-hidden relative ${!isMounted ? 'hidden lg:flex' : !isMobile ? 'flex' : 'hidden'}`}>
+        {/* PC端专用：使用独立的CSS类，避免与移动端冲突 */}
+        {isMounted && !isMobile && (
+        <div className="flex flex-1 min-h-0 flex-row overflow-hidden relative">
           {/* 左侧：画布区域 */}
           <div ref={canvasContainerRef} className="flex-1 min-h-0 flex items-center justify-center overflow-hidden relative">
             {/* 画布 */}
             <PuzzleCanvas
-              ref={puzzleCanvasRef}
+              ref={isMobile ? mobilePuzzleCanvasRef : puzzleCanvasRef}
               images={selectedImageUrls}
               onImageDoubleClick={handleCanvasImageDoubleClick}
               maxImages={maxImages}
@@ -842,8 +940,9 @@ export default function ImageCollagePage() {
                       e.stopPropagation()
                       if (window.confirm('确定要删除这张图片吗？')) {
                         handleDeleteImageById(selectedImageIdFromCanvas)
-                        if (puzzleCanvasRef.current?.clearSelection) {
-                          puzzleCanvasRef.current.clearSelection()
+                        const currentCanvasRef = isMobile ? mobilePuzzleCanvasRef : puzzleCanvasRef
+                        if (currentCanvasRef.current?.clearSelection) {
+                          currentCanvasRef.current.clearSelection()
                         }
                       }
                     }}
@@ -863,7 +962,7 @@ export default function ImageCollagePage() {
             <FilterPanel
               selectedImageId={selectedImageIdFromCanvas}
               images={images}
-              puzzleCanvasRef={puzzleCanvasRef}
+              puzzleCanvasRef={isMobile ? mobilePuzzleCanvasRef : puzzleCanvasRef}
               selectedImageUrls={selectedImageUrls}
               selectedImageIds={selectedImageIds}
               onImageUpdate={handleImageUpdate}
@@ -951,11 +1050,12 @@ export default function ImageCollagePage() {
             </div>
           )}
         </div>
+        )}
 
         {/* 移动端布局：flex-col */}
-        {/* 使用 CSS 媒体查询控制显示，避免 hydration 闪烁 */}
-        {/* 始终使用 CSS 媒体查询控制，确保移动端始终显示 */}
-        <div className="flex flex-1 min-h-0 flex-col overflow-hidden relative lg:hidden">
+        {/* 移动端专用：使用独立的CSS类，避免与PC端冲突 */}
+        {isMounted && isMobile && (
+        <div className="flex flex-1 min-h-0 flex-col overflow-hidden relative">
           {/* 图片操作按钮 - 悬浮在画布右上角，圆形按钮 */}
             {selectedImageIdFromCanvas && (
               <div
@@ -1006,8 +1106,9 @@ export default function ImageCollagePage() {
                       e.stopPropagation()
                       if (window.confirm('确定要删除这张图片吗？')) {
                         handleDeleteImageById(selectedImageIdFromCanvas)
-                        if (puzzleCanvasRef.current?.clearSelection) {
-                          puzzleCanvasRef.current.clearSelection()
+                        const currentCanvasRef = isMobile ? mobilePuzzleCanvasRef : puzzleCanvasRef
+                        if (currentCanvasRef.current?.clearSelection) {
+                          currentCanvasRef.current.clearSelection()
                         }
                       }
                     }}
@@ -1024,9 +1125,9 @@ export default function ImageCollagePage() {
             )}
 
           {/* 画布区域 - 占据剩余空间（不受图片操作按钮影响） */}
-          <div ref={canvasContainerRef} className="flex-1 min-h-0 flex flex-col overflow-hidden relative">
+          <div ref={mobileCanvasContainerRef} className="flex-1 min-h-0 flex flex-col overflow-hidden relative">
             <PuzzleCanvas
-              ref={puzzleCanvasRef}
+              ref={isMobile ? mobilePuzzleCanvasRef : puzzleCanvasRef}
               images={selectedImageUrls}
               onImageDoubleClick={handleCanvasImageDoubleClick}
               maxImages={maxImages}
@@ -1065,7 +1166,7 @@ export default function ImageCollagePage() {
             <FilterPanel
               selectedImageId={selectedImageIdFromCanvas}
               images={images}
-              puzzleCanvasRef={puzzleCanvasRef}
+              puzzleCanvasRef={isMobile ? mobilePuzzleCanvasRef : puzzleCanvasRef}
               selectedImageUrls={selectedImageUrls}
               selectedImageIds={selectedImageIds}
               onImageUpdate={handleImageUpdate}
@@ -1209,6 +1310,7 @@ export default function ImageCollagePage() {
             </button>
           </div>
         </div>
+        )}
 
         {/* 图片裁剪组件 - 懒加载 */}
         {cropperState.isOpen && (

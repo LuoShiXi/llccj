@@ -34,51 +34,24 @@ export function useImageUpload({
   const lastUploadedImageIdsRef = useRef(new Set())
   const isInitializedRef = useRef(false)
 
-  // 监听 images 变化，自动选中新上传的图片
+  // 注意：自动选中新上传图片的逻辑已移到 page.tsx 中，分别处理PC端和移动端
+  // 这里只负责同步更新记录的ID集合
   useEffect(() => {
-    const currentCount = images.length
-    const prevCount = prevImagesCountRef.current
+    const currentImageIds = new Set(images.map(img => img.id))
     
     // 初始化：记录当前所有图片的ID
     if (!isInitializedRef.current) {
       images.forEach(img => lastUploadedImageIdsRef.current.add(img.id))
-      prevImagesCountRef.current = currentCount
+      prevImagesCountRef.current = images.length
       isInitializedRef.current = true
-      return
     }
-    
-    // 如果图片数量增加了，说明有新图片上传
-    if (currentCount > prevCount) {
-      // 找出新上传的图片ID（不在上一次记录的ID集合中）
-      const newImageIds = images
-        .filter(img => !lastUploadedImageIdsRef.current.has(img.id))
-        .map(img => img.id)
-      
-      if (newImageIds.length > 0) {
-        // 更新记录的ID集合
-        newImageIds.forEach(id => lastUploadedImageIdsRef.current.add(id))
-        
-        // 自动选中新上传的图片
-        setSelectedImageIds((prevIds) => {
-          const existingIdsSet = new Set(prevIds)
-          const uniqueNewIds = newImageIds.filter(id => !existingIdsSet.has(id))
-          if (uniqueNewIds.length > 0) {
-            return [...prevIds, ...uniqueNewIds]
-          }
-          return prevIds
-        })
-      }
-    }
-    
-    // 更新记录的图片数量
-    prevImagesCountRef.current = currentCount
     
     // 同步更新记录的ID集合（删除已不存在的图片ID）
-    const currentImageIds = new Set(images.map(img => img.id))
     lastUploadedImageIdsRef.current = new Set(
       Array.from(lastUploadedImageIdsRef.current).filter(id => currentImageIds.has(id))
     )
-  }, [images, setSelectedImageIds])
+    prevImagesCountRef.current = images.length
+  }, [images])
 
   // 上传图片处理函数
   const handleImageUpload = useCallback((event) => {
