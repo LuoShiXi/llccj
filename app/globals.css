@@ -289,3 +289,58 @@ body {
   animation: lightRay 30s ease-in-out infinite;
   animation-delay: -10s;
 }
+
+/* 统一的下拉框样式 - 优雅且现代 */
+select {
+  @apply appearance-none cursor-pointer;
+  background-image: url("data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14' fill='none'%3E%3Cpath d='M3.5 5.25L7 8.75L10.5 5.25' stroke='%23666' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  background-size: 14px 14px;
+  padding-right: 2.5rem;
+  transition: all 0.2s ease-in-out;
+}
+
+select:focus {
+  outline: none;
+}
+
+.dark select {
+  background-image: url("data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14' fill='none'%3E%3Cpath d='M3.5 5.25L7 8.75L10.5 5.25' stroke='%23999' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+/* 下拉框选项样式 */
+select option {
+  @apply bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100;
+  padding: 0.5rem;
+}
+
+/* 下拉框基础样式类 */
+.select-base {
+  @apply px-3 py-2 text-sm rounded-lg border transition-all duration-200;
+  @apply bg-white dark:bg-gray-800;
+  @apply border-gray-300 dark:border-gray-600;
+  @apply text-gray-900 dark:text-gray-100;
+  @apply hover:border-gray-400 dark:hover:border-gray-500;
+  @apply focus:outline-none focus:ring-2 focus:ring-orange-500/50 focus:border-orange-500;
+  @apply shadow-sm hover:shadow-md;
+}
+
+/* 小尺寸下拉框 */
+.select-sm {
+  @apply px-2 py-1.5 text-xs rounded-lg border transition-all duration-200;
+  @apply bg-white dark:bg-gray-800;
+  @apply border-gray-300 dark:border-gray-600;
+  @apply text-gray-900 dark:text-gray-100;
+  @apply hover:border-gray-400 dark:hover:border-gray-500;
+  @apply focus:outline-none focus:ring-2 focus:ring-orange-500/50 focus:border-orange-500;
+  @apply shadow-sm hover:shadow-md;
+  background-size: 12px 12px;
+  background-position: right 0.5rem center;
+  padding-right: 2rem;
+}
+
+/* 禁用状态 */
+select:disabled {
+  @apply opacity-50 cursor-not-allowed bg-gray-100 dark:bg-gray-900;
+}

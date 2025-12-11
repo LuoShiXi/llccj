@@ -62,7 +62,7 @@ export default function SettingsPanel({
   onBackgroundImageChange,
   onBackgroundImageScaleChange,
   onBackgroundImageOpacityChange,
-  exportResolution = 4,
+  exportResolution = 2, // 默认2x原图
   onExportResolutionChange,
   downloadMode = 'canvas',
   onDownloadModeChange,
@@ -600,12 +600,12 @@ export default function SettingsPanel({
                   onChange={(e) => {
                     onExportResolutionChange?.(Number(e.target.value))
                   }}
-                  className="w-full px-2 py-1.5 text-xs border border-orange-300 dark:border-orange-600 rounded-lg bg-white dark:bg-[#1f1f1f] text-orange-900 dark:text-orange-100 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                  className="select-sm w-full border-orange-300 dark:border-orange-600 text-orange-900 dark:text-orange-100 hover:border-orange-400 dark:hover:border-orange-600 focus:ring-orange-500/50 focus:border-orange-500"
                 >
-                  <option value={1}>标准 (1x)</option>
-                  <option value={2}>高清 (2x)</option>
-                  <option value={4}>超高清 (4x)</option>
-                  <option value={6}>超高清 (6x)</option>
+                  <option value={1}>1x 压缩</option>
+                  <option value={2}>2x 原图</option>
+                  <option value={3}>3x 高清</option>
+                  <option value={4}>4x 超高清</option>
                 </select>
               </div>
             </div>
@@ -1030,12 +1030,12 @@ export default function SettingsPanel({
                   onChange={(e) => {
                     onExportResolutionChange?.(Number(e.target.value))
                   }}
-                  className="w-full px-2 py-1.5 text-xs border border-orange-300 dark:border-orange-600 rounded-lg bg-white dark:bg-[#1f1f1f] text-orange-900 dark:text-orange-100 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                  className="select-sm w-full border-orange-300 dark:border-orange-600 text-orange-900 dark:text-orange-100 hover:border-orange-400 dark:hover:border-orange-600 focus:ring-orange-500/50 focus:border-orange-500"
                 >
-                  <option value={1}>标准 (1x)</option>
-                  <option value={2}>高清 (2x)</option>
-                  <option value={4}>超高清 (4x)</option>
-                  <option value={6}>超高清 (6x)</option>
+                  <option value={1}>1x 压缩</option>
+                  <option value={2}>2x 原图</option>
+                  <option value={3}>3x 高清</option>
+                  <option value={4}>4x 超高清</option>
                 </select>
               </div>
             </div>

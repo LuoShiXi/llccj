@@ -95,7 +95,7 @@ export function useBorder({
     let rafId = null
 
     /**
-     * 在画布级别绘制边框（使用 before:render 事件，确保在对象和控制点之前绘制，避免遮挡控制点）
+     * 在画布级别绘制边框（使用 after:render 事件，确保在背景和对象之后绘制，不被背景遮挡）
      */
     const drawBorder = (ctx) => {
       // 使用 ref 获取最新的值，确保始终使用最新的 borderPosition 和 unrestrictedRatio
@@ -216,7 +216,7 @@ export function useBorder({
       ctx.save()
       
       // 重置变换矩阵，使用绝对坐标（画布坐标系统）
-      // 在 before:render 中，我们需要重置变换以确保坐标正确
+      // 在 after:render 中，我们需要重置变换以确保坐标正确
       const vpt = canvas.viewportTransform
       if (vpt && (vpt[4] !== 0 || vpt[5] !== 0)) {
         // 如果有平移，需要调整坐标
@@ -280,10 +280,10 @@ export function useBorder({
       }
     }
 
-    // 监听画布的 before:render 事件，在画布级别绘制边框
-    // 使用 before:render 确保边框在对象和控制点之前绘制，避免遮挡控制点
-    // 注意：背景会在 before:render 之前绘制，所以边框不会被背景遮挡
-    const beforeRenderHandler = (opt) => {
+    // 监听画布的 after:render 事件，在画布级别绘制边框
+    // 关键修复：使用 after:render 确保边框在背景和对象之后绘制，不被背景遮挡
+    // 这样边框会在最上层，确保可见
+    const afterRenderHandler = (opt) => {
       // 检查是否在导出中（通过 canvas 上的标志）
       // 如果在导出中，跳过边框绘制，避免重复绘制
       if (canvas._isExporting) {
@@ -296,7 +296,7 @@ export function useBorder({
       if (currentBorderWidth > 0 && canvas) {
         try {
           const ctx = opt.ctx
-          // 在画布渲染前绘制边框（这样边框会在对象和控制点之前，不会遮挡控制点）
+          // 在画布渲染后绘制边框（这样边框会在背景和对象之后，确保不被遮挡）
           drawBorder(ctx)
         } catch (err) {
           console.error('[useBorder] Error drawing border:', err)
@@ -304,7 +304,7 @@ export function useBorder({
       }
     }
     
-    canvas.on('before:render', beforeRenderHandler)
+    canvas.on('after:render', afterRenderHandler)
 
     // 监听必要的事件（使用节流版本，避免过于频繁的更新）
     canvas.on('object:modified', handleCanvasChange)
@@ -338,7 +338,7 @@ export function useBorder({
         rafId = null
       }
 
-      canvas.off('before:render', beforeRenderHandler)
+      canvas.off('after:render', afterRenderHandler)
       canvas.off('object:modified', handleCanvasChange)
       canvas.off('object:moving', handleCanvasChange)
       canvas.off('object:added', handleCanvasChange)

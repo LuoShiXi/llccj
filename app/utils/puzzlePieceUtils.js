@@ -21,6 +21,7 @@ export function setupPuzzlePiece({
   onImageDoubleClick,
   positionedPiecesRef,
   loadedImagesRef,
+  unrestrictedRatio = false, // 是否不限制画布比例
 }) {
   if (!fabricObj || !piece || !canvas) return
 
@@ -126,9 +127,27 @@ export function setupPuzzlePiece({
       // 即使我们之前设置了 fabricObj.width/height = originalWidth/originalHeight，
       // 为了确保万无一失，我们直接使用 originalWidth/originalHeight 来计算
       
-      // 目标显示尺寸：使用 Canvas CSS 显示尺寸较小边的60%作为目标显示尺寸，确保图片显示合适的大小
+      // 目标显示尺寸：根据屏幕尺寸动态调整，确保图片显示合适的大小
       // 注意：这里使用 Canvas CSS 显示尺寸，因为图片的显示是在 Canvas 的 CSS 显示坐标系中
-      const targetDisplaySize = Math.min(effectiveCanvasWidth, effectiveCanvasHeight) * 0.3
+      // 使用 Tailwind 的 lg 断点（1024px）来区分移动端和桌面端，与 CSS 断点保持一致
+      const isMobile = typeof window !== 'undefined' && window.innerWidth < 1024
+      
+      let targetDisplaySize
+      if (isMobile && unrestrictedRatio) {
+        // 移动端不限制比例：画布占满容器，使用屏幕尺寸的较大比例，确保图片显示足够大
+        // 使用屏幕宽度或高度的较大值，确保图片在移动端显示足够大
+        const screenWidth = typeof window !== 'undefined' ? window.innerWidth : 800
+        const screenHeight = typeof window !== 'undefined' ? window.innerHeight : 600
+        // 使用屏幕较小边的70%，让图片在移动端显示更大
+        const screenMin = Math.min(screenWidth, screenHeight)
+        targetDisplaySize = screenMin * 0.7
+      } else if (isMobile) {
+        // 移动端限制比例：使用画布较小边的50%
+        targetDisplaySize = Math.min(effectiveCanvasWidth, effectiveCanvasHeight) * 0.5
+      } else {
+        // 桌面端：使用画布较小边的35%
+        targetDisplaySize = Math.min(effectiveCanvasWidth, effectiveCanvasHeight) * 0.35
+      }
       
       // 计算缩放比例，保持原图比例
       // 关键：使用 originalWidth/originalHeight（来自 naturalWidth/naturalHeight）来计算
@@ -143,8 +162,10 @@ export function setupPuzzlePiece({
       displayScaleY = displayScale
       
       
-      // 注意：虽然显示时缩小了，但 Canvas 的物理分辨率保持为原图分辨率
-      // 这样导出时仍然使用原图完整分辨率，质量不会降低
+      // 关键说明：画布的物理分辨率 = 显示尺寸（由 useCanvasSizeManager 设置）
+      // 这样边距计算基于显示尺寸，合理且直观
+      // 图片通过 scaleX/scaleY 缩小显示，保持原始宽高比
+      // 导出时从原始 URL 重新加载图片，使用完整分辨率绘制，确保导出质量
     }
     
     // 应用显示缩放和所有状态参数

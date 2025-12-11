@@ -49,7 +49,7 @@ export default function ControlSidebar({
   onRowsChange,
   
   // 下载设置
-  exportResolution = 4,
+  exportResolution = 2, // 默认2x原图
   onExportResolutionChange,
   downloadMode = 'canvas',
   onDownloadModeChange,
@@ -206,7 +206,7 @@ export default function ControlSidebar({
                       className={`w-full py-2.5 px-4 mt-2 rounded-lg transition-all flex items-center justify-center gap-2 text-sm font-medium ${
                         currentImageCount >= maxImages
                           ? 'bg-gray-100 dark:bg-gray-800 text-gray-400 dark:text-gray-500 cursor-not-allowed'
-                          : 'bg-orange-500 hover:bg-orange-600 text-white shadow-sm hover:shadow-md'
+                          : 'bg-blue-500 hover:bg-blue-600 text-white shadow-sm hover:shadow-md'
                       }`}
                     >
                       <Upload size={18} />
@@ -258,7 +258,7 @@ export default function ControlSidebar({
                           onClick={() => onDownloadModeChange?.('canvas')}
                           className={`flex-1 px-3 py-2 text-xs rounded-lg transition-all ${
                             downloadMode === 'canvas'
-                              ? 'bg-orange-500 text-white font-medium shadow-sm'
+                              ? 'bg-green-500 text-white font-medium shadow-sm'
                               : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600'
                           }`}
                         >
@@ -268,7 +268,7 @@ export default function ControlSidebar({
                           onClick={() => onDownloadModeChange?.('content')}
                           className={`flex-1 px-3 py-2 text-xs rounded-lg transition-all ${
                             downloadMode === 'content'
-                              ? 'bg-orange-500 text-white font-medium shadow-sm'
+                              ? 'bg-green-500 text-white font-medium shadow-sm'
                               : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600'
                           }`}
                         >
@@ -282,17 +282,27 @@ export default function ControlSidebar({
                   <div className="space-y-2">
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-medium text-gray-700 dark:text-gray-300">导出清晰度</span>
-                      <span className="text-xs font-semibold text-orange-500">{exportResolution}x</span>
+                      <span className="text-xs font-semibold text-green-600 dark:text-green-400">{exportResolution}x</span>
                     </div>
                     <select
                       value={exportResolution}
                       onChange={(e) => onExportResolutionChange?.(Number(e.target.value))}
-                      className="w-full px-3 py-2 text-xs rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent"
+                      className="select-sm w-full focus:ring-green-500/50 focus:border-green-500"
                     >
-                      <option value={1}>标准 (1x)</option>
-                      <option value={2}>高清 (2x)</option>
-                      <option value={4}>超高清 (4x)</option>
-                      <option value={6}>超高清 (6x)</option>
+                      <option value={1}>1x 压缩</option>
+                      {downloadMode === 'content' ? (
+                        <>
+                          <option value={2}>2x 原图</option>
+                          <option value={3}>3x 高清</option>
+                          <option value={4}>4x 超高清</option>
+                        </>
+                      ) : (
+                        <>
+                          <option value={2}>2x 原图</option>
+                          <option value={3}>3x 高清</option>
+                          <option value={4}>4x 超高清</option>
+                        </>
+                      )}
                     </select>
                   </div>
                   
@@ -305,7 +315,7 @@ export default function ControlSidebar({
                       className={`w-full py-2.5 px-4 rounded-lg transition-all flex items-center justify-center gap-2 text-sm font-semibold ${
                         currentImageCount === 0 || downloading
                           ? 'bg-gray-100 dark:bg-gray-800 text-gray-400 dark:text-gray-500 cursor-not-allowed'
-                          : 'bg-orange-500 hover:bg-orange-600 text-white shadow-sm hover:shadow-md'
+                          : 'bg-green-500 hover:bg-green-600 text-white shadow-sm hover:shadow-md'
                       }`}
                     >
                       {downloading ? (
@@ -366,7 +376,7 @@ export default function ControlSidebar({
                           }
                         }}
                         className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${
-                          unrestrictedRatio ? "bg-orange-500" : "bg-gray-300 dark:bg-gray-600"
+                          unrestrictedRatio ? "bg-purple-500 dark:bg-purple-600" : "bg-gray-300 dark:bg-gray-600"
                         }`}
                       >
                         <span className={`inline-block h-4 w-4 rounded-full transform bg-white transition-transform ${
@@ -382,7 +392,7 @@ export default function ControlSidebar({
                         value={aspectRatio}
                         onChange={(e) => onAspectRatioChange(e.target.value)}
                         disabled={unrestrictedRatio}
-                        className={`w-full px-3 py-2 text-xs rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent ${
+                        className={`select-sm w-full focus:ring-purple-500/50 focus:border-purple-500 ${
                           unrestrictedRatio ? 'opacity-50 cursor-not-allowed' : ''
                         }`}
                       >
@@ -597,7 +607,7 @@ export default function ControlSidebar({
                         type="text"
                         value={borderColor}
                         onChange={(e) => onBorderColorChange?.(e.target.value)}
-                        className="flex-1 px-2 py-1.5 text-xs rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent"
+                        className="flex-1 px-2 py-1.5 text-xs rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
                       />
                     </div>
                     
@@ -616,7 +626,7 @@ export default function ControlSidebar({
                             downloadMode === 'content'
                               ? 'bg-gray-100 dark:bg-gray-700 text-gray-400 dark:text-gray-500 cursor-not-allowed opacity-50'
                               : borderPosition === 'canvas'
-                              ? 'bg-orange-500 text-white font-medium shadow-sm'
+                              ? 'bg-purple-500 dark:bg-purple-600 text-white font-medium shadow-sm'
                               : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600'
                           }`}
                           title={downloadMode === 'content' ? '图片区域下载方式时，边框位置必须与下载方式一致' : '画布边界'}
@@ -627,7 +637,7 @@ export default function ControlSidebar({
                           onClick={() => onBorderPositionChange?.('content')}
                           className={`flex-1 px-3 py-2 text-xs rounded-lg transition-all ${
                             borderPosition === 'content'
-                              ? 'bg-orange-500 text-white font-medium shadow-sm'
+                              ? 'bg-purple-500 dark:bg-purple-600 text-white font-medium shadow-sm'
                               : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600'
                           }`}
                         >
@@ -710,7 +720,7 @@ export default function ControlSidebar({
                       <button
                         onClick={() => onAutoArrangeChange?.(!autoArrange)}
                         className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${
-                          autoArrange ? 'bg-orange-500' : 'bg-gray-300 dark:bg-gray-600'
+                          autoArrange ? 'bg-amber-500 dark:bg-amber-600' : 'bg-gray-300 dark:bg-gray-600'
                         }`}
                       >
                         <span className={`inline-block h-4 w-4 rounded-full transform bg-white transition-transform ${
@@ -758,7 +768,7 @@ export default function ControlSidebar({
                               onClick={() => onRowsChange?.(null)}
                               className={`px-2.5 py-1 text-xs rounded-lg transition-colors ${
                                 rows === null
-                                  ? 'bg-orange-500 text-white'
+                                  ? 'bg-amber-500 dark:bg-amber-600 text-white'
                                   : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600'
                               }`}
                             >

@@ -421,15 +421,12 @@ export function useImageSpacing(imageSpacing = 0, autoArrange = false, columns =
       // 确保图片可见
       obj.set('visible', true)
 
-      // 获取图片的实际显示尺寸
-      // arrangeIndex 对应 imagesToArrange 中的索引，也对应 imageSizes 中的索引
-      const actualWidth = arrangeIndex < imageSizes.length 
-        ? imageSizes[arrangeIndex].width 
-        : obj.getBoundingRect().width
-      const actualHeight = arrangeIndex < imageSizes.length 
-        ? imageSizes[arrangeIndex].height 
-        : obj.getBoundingRect().height
-
+      // 获取图片的实际显示尺寸和边界框
+      obj.setCoords()
+      const bounds = obj.getBoundingRect()
+      const actualWidth = bounds.width
+      const actualHeight = bounds.height
+      
       // 检查是否是最后一行，且最后一行图片数量不足
       const isLastRow = row === totalRows - 1
       const lastRowItemCount = imagesToArrange.length % numCols
@@ -458,9 +455,60 @@ export function useImageSpacing(imageSpacing = 0, autoArrange = false, columns =
         cellHeight = rowHeights[row]
       }
 
-      // 图片在单元格中居中
-      const actualLeft = cellLeft + (cellWidth - actualWidth) / 2
-      const actualTop = cellTop + (cellHeight - actualHeight) / 2
+      // 关键修复：使用边界框的左上角进行对齐，确保间距正确
+      // 图片在单元格中居中，但间距基于边界框之间的实际距离
+      // 计算目标边界框的左上角位置（在单元格中居中）
+      const targetBoundsLeft = cellLeft + (cellWidth - actualWidth) / 2
+      const targetBoundsTop = cellTop + (cellHeight - actualHeight) / 2
+      
+      // 计算当前边界框的左上角位置
+      const currentBoundsLeft = bounds.left
+      const currentBoundsTop = bounds.top
+      
+      // 计算边界框左上角需要移动的偏移量
+      const boundsOffsetX = targetBoundsLeft - currentBoundsLeft
+      const boundsOffsetY = targetBoundsTop - currentBoundsTop
+      
+      // 计算新的对象原点位置（保持边界框左上角对齐到目标位置）
+      // 需要计算边界框左上角相对于对象原点的偏移
+      const originX = obj.originX || 'left'
+      const originY = obj.originY || 'top'
+      
+      // 计算旋转中心相对于原点的偏移
+      const displayWidth = obj.width * (obj.scaleX || 1)
+      const displayHeight = obj.height * (obj.scaleY || 1)
+      
+      let originOffsetX = 0
+      let originOffsetY = 0
+      
+      if (originX === 'center') {
+        originOffsetX = displayWidth / 2
+      } else if (originX === 'right') {
+        originOffsetX = displayWidth
+      }
+      
+      if (originY === 'center') {
+        originOffsetY = displayHeight / 2
+      } else if (originY === 'bottom') {
+        originOffsetY = displayHeight
+      }
+      
+      // 计算当前对象中心点
+      const currentObjCenterX = (obj.left || 0) + originOffsetX
+      const currentObjCenterY = (obj.top || 0) + originOffsetY
+      
+      // 计算边界框左上角相对于对象中心的偏移（考虑旋转）
+      // 边界框左上角 = 对象中心 + (边界框左上角 - 对象中心)
+      const boundsLeftToObjCenterX = currentBoundsLeft - currentObjCenterX
+      const boundsTopToObjCenterY = currentBoundsTop - currentObjCenterY
+      
+      // 计算目标对象中心点（使边界框左上角对齐到目标位置）
+      const targetObjCenterX = targetBoundsLeft - boundsLeftToObjCenterX
+      const targetObjCenterY = targetBoundsTop - boundsTopToObjCenterY
+      
+      // 计算新的对象原点位置
+      const actualLeft = targetObjCenterX - originOffsetX
+      const actualTop = targetObjCenterY - originOffsetY
 
       // 更新图片位置
       obj.set({
@@ -502,91 +550,16 @@ export function useImageSpacing(imageSpacing = 0, autoArrange = false, columns =
       }
     })
 
-    // 计算所有可见图片的实际边界框，确保整体居中
-    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity
-    imagesToArrange.forEach((obj) => {
-      obj.setCoords()
-      const bounds = obj.getBoundingRect()
-      minX = Math.min(minX, bounds.left)
-      minY = Math.min(minY, bounds.top)
-      maxX = Math.max(maxX, bounds.left + bounds.width)
-      maxY = Math.max(maxY, bounds.top + bounds.height)
-    })
-
-    // 计算图片整体的实际尺寸
-    const actualGridWidth = maxX - minX
-    const actualGridHeight = maxY - minY
-
-    // 计算需要移动的偏移量，使整体在画布中居中
-    const targetCenterX = canvasWidth / 2
-    const targetCenterY = canvasHeight / 2
-    const currentCenterX = minX + actualGridWidth / 2
-    const currentCenterY = minY + actualGridHeight / 2
-    const offsetX = targetCenterX - currentCenterX
-    const offsetY = targetCenterY - currentCenterY
-
-    // 如果偏移量不为0，移动所有图片使整体居中
-    if (Math.abs(offsetX) > 0.1 || Math.abs(offsetY) > 0.1) {
-      objects.forEach((obj) => {
-        const pieceData = obj.get("pieceData")
-        if (pieceData && pieceData.imageId) {
-          obj.set({
-            left: obj.left + offsetX,
-            top: obj.top + offsetY,
-          })
-          obj.setCoords()
-
-          // 更新位置信息引用
-          if (loadedImagesRef && loadedImagesRef.current) {
-            if (loadedImagesRef.current[pieceData.imageId]) {
-              loadedImagesRef.current[pieceData.imageId].left = obj.left
-              loadedImagesRef.current[pieceData.imageId].top = obj.top
-            }
-          }
-
-          // 更新 positionedPiecesRef
-          if (positionedPiecesRef && positionedPiecesRef.current) {
-            const canvasSize = getCanvasSize()
-            const centerX = canvasSize.width / 2
-            const centerY = canvasSize.height / 2
-            const newOffsetX = obj.left - centerX
-            const newOffsetY = obj.top - centerY
-
-            positionedPiecesRef.current = {
-              ...positionedPiecesRef.current,
-              [pieceData.imageId]: {
-                offsetX: newOffsetX,
-                offsetY: newOffsetY,
-                scaleX: obj.scaleX,
-                scaleY: obj.scaleY,
-                angle: obj.angle || 0,
-              },
-            }
-          }
-        }
-      })
-    }
+    // 关键修复：不再重新计算边界框并调整位置
+    // 因为网格布局已经正确计算了间距和居中位置，重新调整会破坏间距
+    // 网格布局的 startX 和 startY 已经确保了整体居中，不需要再次调整
 
     // 渲染画布
     canvas.renderAll()
     
-    // 在移动图片后，重新计算边界框（因为图片位置可能已经改变）
-    // 强制更新所有对象的坐标
+    // 在移动图片后，强制更新所有对象的坐标
     objects.forEach((obj) => {
       obj.setCoords()
-    })
-    
-    // 重新计算边界框（使用已声明的变量，重新赋值）
-    minX = Infinity
-    minY = Infinity
-    maxX = -Infinity
-    maxY = -Infinity
-    objects.forEach((obj) => {
-      const bounds = obj.getBoundingRect()
-      minX = Math.min(minX, bounds.left)
-      minY = Math.min(minY, bounds.top)
-      maxX = Math.max(maxX, bounds.left + bounds.width)
-      maxY = Math.max(maxY, bounds.top + bounds.height)
     })
     
     // 触发 images:arranged 事件，确保画布尺寸更新逻辑能够执行

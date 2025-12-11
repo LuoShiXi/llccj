@@ -41,13 +41,13 @@ export default function CanvasToolbar({
           <select
             value={exportResolution}
             onChange={(e) => onExportResolutionChange && onExportResolutionChange(Number(e.target.value))}
-            className="px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-[#111111] text-gray-900 dark:text-gray-100 hover:border-gray-400 dark:hover:border-gray-500 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all flex-shrink-0"
+            className="select-sm flex-shrink-0 focus:ring-green-500/50 focus:border-green-500"
             title="选择导出清晰度"
           >
-            <option value={1}>标准 (1x)</option>
-            <option value={2}>高清 (2x)</option>
-            <option value={4}>超高清 (4x)</option>
-            <option value={6}>超高清 (6x)</option>
+            <option value={1}>1x 压缩</option>
+            <option value={2}>2x 原图</option>
+            <option value={3}>3x 高清</option>
+            <option value={4}>4x 超高清</option>
           </select>
           <Button
             onClick={onDownload}

@@ -59,11 +59,15 @@ export function useCanvasSizeManager({
       const requiredWidth = Math.floor(canvasSize.width)
       const requiredHeight = Math.floor(canvasSize.height)
 
-      // 更新 fabric canvas 尺寸
+      // 关键架构：画布物理分辨率 = 显示尺寸
+      // 这样边距计算基于显示尺寸，合理且直观
+      // 图片通过 scaleX/scaleY 缩小显示，保持原始宽高比
+      // 导出时从原始 URL 重新加载图片，使用完整分辨率绘制，确保导出质量
       canvas.setWidth(requiredWidth)
       canvas.setHeight(requiredHeight)
       
       // 更新 canvas wrapper 尺寸（.puzzle-canvas-container）
+      if (!canvasRef.current) return
       const canvasWrapper = canvasRef.current.parentElement
       if (canvasWrapper) {
         canvasWrapper.style.width = `${requiredWidth}px`
@@ -98,6 +102,8 @@ export function useCanvasSizeManager({
 
       if (objects.length > 0 && borderWidthRef.current > 0) {
         const currentBorderWidth = borderWidthRef.current
+        // 边距计算基于画布显示尺寸（requiredWidth/requiredHeight），而不是图片物理尺寸
+        // 这样边距在屏幕上显示的大小是合理的
         const leftBound = Math.max(0, currentBorderWidth)
         const rightBound = Math.max(leftBound, requiredWidth - currentBorderWidth)
         const topBound = Math.max(0, currentBorderWidth)
@@ -194,6 +200,7 @@ export function useCanvasSizeManager({
 
     const updateCanvasSize = () => {
       if (!canvas || !canvas.lowerCanvasEl || !canvas.upperCanvasEl) return
+      if (!canvasRef.current) return
 
       // 不限制比例时，获取父容器的实际尺寸
       const parentContainer = canvasRef.current?.parentElement?.parentElement

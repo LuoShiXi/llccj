@@ -28,6 +28,7 @@ export function useImageManagement({
   positionedPiecesRef,
   loadedImagesRef,
   arrangeImagesInGrid,
+  unrestrictedRatio = false, // 是否不限制画布比例
 }) {
   // 使用 ref 保存上一次的图片 URL 列表的字符串化版本和数组，用于深度比较和顺序比较
   const prevImageUrlsKeyRef = useRef('[]') // 初始化为空数组的字符串化版本，用于快速比较
@@ -284,6 +285,7 @@ export function useImageManagement({
               onImageDoubleClick,
               positionedPiecesRef,
               loadedImagesRef,
+              unrestrictedRatio,
             })
             return fabricImg
           }

@@ -86,7 +86,7 @@ export default function ImageCollagePage() {
   const [backgroundImageScale, setBackgroundImageScale] = useState(1.0) // 背景图片缩放比例（0.1-3.0）
   const [backgroundImageOpacity, setBackgroundImageOpacity] = useState(1.0) // 背景图片透明度（0-1）
   // 清晰度选择状态
-  const [exportResolution, setExportResolution] = useState(4) // 默认4x超高清
+  const [exportResolution, setExportResolution] = useState(2) // 默认2x原图
   // 下载方式状态
   const [downloadMode, setDownloadMode] = useState('content') // 'canvas' | 'content' - 按画布尺寸或按图片区域，默认图片区域
   // 边框设置状态
@@ -122,7 +122,8 @@ export default function ImageCollagePage() {
   // 使用useEffect在客户端挂载后检测设备类型，避免hydration mismatch
   useEffect(() => {
     const checkMobile = () => {
-      const mobile = window.innerWidth < 768
+      if (typeof window === 'undefined') return
+      const mobile = window.innerWidth < 1024 // 使用1024px作为断点，与Tailwind的lg断点一致
       setIsMobile(mobile)
 
       // 如果切换到移动端，且当前比例不支持，则切换到1:1，并启用不限制比例
@@ -562,7 +563,8 @@ export default function ImageCollagePage() {
       // 释放 blob URL（如果需要的话）
       // 注意：dataURL 不需要释放，只有 blob URL 才需要
     } catch (error) {
-      alert(`导出失败：${error.message || '未知错误'}`)
+      const errorMessage = error instanceof Error ? error.message : '未知错误'
+      alert(`导出失败：${errorMessage}`)
     } finally {
       setDownloading(false)
     }
@@ -689,16 +691,21 @@ export default function ImageCollagePage() {
     },
     "featureList": [
       "免费在线图片编辑",
-      "图片拼接",
+      "多图拼接（最多36张）",
       "拖拽移动图片",
       "缩放调整大小",
       "旋转角度",
       "双击裁剪",
       "照片滤镜（12种风格）",
-      "磁性吸附对齐",
+      "磁性吸附对齐（可调节距离）",
+      "图片间距设置（0-20px）",
+      "自动网格排列（可设置行列）",
       "自定义背景颜色",
-      "自定义背景图片",
-      "多倍清晰度导出",
+      "自定义背景图片（可调节缩放和透明度）",
+      "边框设置（宽度、颜色、位置可选）",
+      "画布比例调整（多种预设，支持不限制比例）",
+      "多倍清晰度导出（1x/2x/3x/4x）",
+      "下载方式选择（按画布尺寸或按图片区域）",
       "100%安全不上传服务器",
       "纯前端HTML5 Canvas处理"
     ],
@@ -728,21 +735,21 @@ export default function ImageCollagePage() {
         {/* SEO: 页面说明文字 - 对搜索引擎可见，视觉上隐藏 */}
         <div className="sr-only">
           <p>
-            免费在线图片编辑工具，专业的图片编辑软件。支持多张图片自由拼接、拖拽调整位置、旋转缩放、智能裁剪、照片滤镜等功能。无论您是想制作长图、九宫格拼图，还是创意图片合成，这款在线图片编辑工具都能满足您的需求。
+            免费在线图片编辑工具，专业的图片编辑软件。支持最多36张图片自由拼接、拖拽调整位置、旋转缩放、图片在线裁剪、12种照片滤镜等功能。无论您是想制作长图、九宫格拼图，还是创意图片合成，这款在线图片编辑工具都能满足您的需求。
           </p>
           <p>
             我们的图片编辑工具采用纯前端 HTML5 Canvas 技术，所有图片处理都在本地完成，100% 安全不上传服务器，保护您的隐私。支持 JPG、PNG 等多种图片格式，无需注册即可使用，手机和电脑都能流畅操作。
           </p>
           <p>
-            图片编辑工具核心功能包括：图片上传、画布比例调整、旋转缩放、背景设置、边框添加、自由排列、图片裁剪、照片滤镜（12种风格）、高清导出等。支持拖拽移动，让图片拼接更加精准。提供12种专业照片滤镜效果，包括复古暖色、柔和蓝调、高对比、清新绿调、黑白、复古低保真、柔和灰调、暖调复古、暖色增强、冷调青绿、强对比、柔和暖色等风格，让照片更具艺术感。自定义背景颜色和背景图片，为您的作品增添个性化元素。
+            图片编辑工具核心功能包括：图片上传（最多36张）、画布比例调整（支持多种预设比例，可自定义不限制比例）、旋转缩放、磁性吸附对齐（可调节吸附距离）、图片间距设置（0-20px）、自动网格排列（可设置行列数）、背景设置（自定义背景颜色和背景图片，支持缩放和透明度调节）、边框添加（可设置宽度、颜色和位置：画布边界或图片区域边界）、图片裁剪、照片滤镜（12种专业风格：复古暖色、柔和蓝调、高对比、清新绿调、黑白、复古低保真、柔和灰调、暖调复古、暖色增强、冷调青绿、强对比、柔和暖色）、多倍清晰度导出（1x/2x/3x/4x）、下载方式选择（按画布尺寸或按图片区域）等。支持拖拽移动，让图片拼接更加精准。
           </p>
           <p>
             编辑完成后，可导出高清无水印图片，满足各种使用场景。无论是制作社交媒体配图、产品展示图，还是个人创意作品，这款免费图片编辑工具都能帮您快速完成。
           </p>
         </div>
         {/* 桌面端布局：flex-row - 左侧画布区，右侧固定侧边栏 */}
-        {!isMobile && (
-        <div className="flex flex-1 min-h-0 flex-row overflow-hidden relative">
+        {/* 使用 CSS 媒体查询控制显示，避免 hydration 闪烁 */}
+        <div className={`flex flex-1 min-h-0 flex-row overflow-hidden relative ${!isMounted ? 'hidden lg:flex' : !isMobile ? 'flex' : 'hidden'}`}>
           {/* 左侧：画布区域 */}
           <div ref={canvasContainerRef} className="flex-1 min-h-0 flex items-center justify-center overflow-hidden relative">
             {/* 画布 */}
@@ -944,11 +951,11 @@ export default function ImageCollagePage() {
             </div>
           )}
         </div>
-        )}
 
         {/* 移动端布局：flex-col */}
-        {isMobile && (
-        <div className="flex flex-1 min-h-0 flex-col overflow-hidden relative">
+        {/* 使用 CSS 媒体查询控制显示，避免 hydration 闪烁 */}
+        {/* 始终使用 CSS 媒体查询控制，确保移动端始终显示 */}
+        <div className="flex flex-1 min-h-0 flex-col overflow-hidden relative lg:hidden">
           {/* 图片操作按钮 - 悬浮在画布右上角，圆形按钮 */}
             {selectedImageIdFromCanvas && (
               <div
@@ -1017,7 +1024,7 @@ export default function ImageCollagePage() {
             )}
 
           {/* 画布区域 - 占据剩余空间（不受图片操作按钮影响） */}
-          <div className="flex-1 min-h-0 flex flex-col overflow-hidden relative" suppressHydrationWarning>
+          <div ref={canvasContainerRef} className="flex-1 min-h-0 flex flex-col overflow-hidden relative">
             <PuzzleCanvas
               ref={puzzleCanvasRef}
               images={selectedImageUrls}
@@ -1072,10 +1079,10 @@ export default function ImageCollagePage() {
               isMobile={true}
             />
 
-
             {/* 移动端控制面板 - 从右侧滑入 */}
+            {/* 在 hydration 完成前隐藏，避免闪烁 */}
             <div className={`fixed top-14 right-0 bottom-0 z-[60] transition-transform duration-300 ${
-              isMobileSidebarExpanded ? 'translate-x-0' : 'translate-x-full'
+              !isMounted ? 'hidden' : isMobileSidebarExpanded ? 'translate-x-0' : 'translate-x-full'
             }`}>
               <ControlSidebar
                   backgroundColor={backgroundColor}
@@ -1122,10 +1129,11 @@ export default function ImageCollagePage() {
                 showToggleButton={false} // 移动端不显示内部展开/收起按钮
                 showDownloadButton={false} // 移动端下载按钮在底部工具栏
               />
-          </div>
+            </div>
 
             {/* 遮罩层 - 当控制面板展开时显示 */}
-            {isMobileSidebarExpanded && (
+            {/* 在 hydration 完成前隐藏，避免闪烁 */}
+            {isMounted && isMobileSidebarExpanded && (
               <div 
                 className="fixed inset-0 bg-black/30 z-[55] lg:hidden"
                 onClick={() => setIsMobileSidebarExpanded(false)}
@@ -1199,9 +1207,8 @@ export default function ImageCollagePage() {
               <Settings size={18} />
               <span className="text-sm font-medium">设置</span>
             </button>
-            </div>
+          </div>
         </div>
-        )}
 
         {/* 图片裁剪组件 - 懒加载 */}
         {cropperState.isOpen && (

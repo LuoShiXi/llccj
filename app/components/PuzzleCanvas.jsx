@@ -158,7 +158,7 @@ function PuzzleCanvas({
   onImageUpload: _onImageUpload,
   fileInputRef: _fileInputRef,
   onImagesExceedLimit: _onImagesExceedLimit,
-  exportResolution = 4,
+  exportResolution = 2, // 默认2x原图
   onExportResolutionChange,
   downloadMode = 'canvas',
   borderWidth = 0,
@@ -561,18 +561,19 @@ function PuzzleCanvas({
     positionedPiecesRef,
     loadedImagesRef,
     arrangeImagesInGrid,
+    unrestrictedRatio,
   })
 
 
   // 导出高分辨率图片的方法（异步）
-  const exportHighResImageCallback = useCallback(async (multiplier = exportResolution, mode = downloadMode) => {
+  const exportHighResImageCallback = useCallback(async (exportScale = exportResolution, mode = downloadMode) => {
     return await exportHighResImage({
       canvas: fabricCanvasRef.current,
       getCanvasSize,
       backgroundImageRef: backgroundImageRef,
       backgroundImageScale,
       backgroundImageOpacity,
-      multiplier,
+      exportScale,
       downloadMode: mode,
       borderWidth,
       borderColor,

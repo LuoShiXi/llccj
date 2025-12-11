@@ -85,7 +85,7 @@ export default function About() {
               <div className="grid sm:grid-cols-2 gap-4">
                 {[
                   { icon: ImageIcon, title: '图片上传与管理', desc: '支持多张图片同时上传，JPG、PNG 等格式全覆盖，最多支持36张图片同时处理' },
-                  { icon: Camera, title: '图片裁剪', desc: '任意比例裁剪，保持原清晰度，精准裁剪所需部分' },
+                  { icon: Camera, title: '图片裁剪', desc: '在线图片裁剪工具，保持原清晰度，精准裁剪所需部分' },
                   { icon: Sparkles, title: '照片滤镜', desc: '12种专业滤镜效果，一键应用，让照片更具艺术感' },
                   { icon: Palette, title: '背景与边框', desc: '自定义背景颜色、背景图片、边框样式，打造专属视觉' },
                   { icon: Zap, title: '旋转与缩放', desc: '自由旋转、缩放调整，精确控制每张图片的显示效果' },
