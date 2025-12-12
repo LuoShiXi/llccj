@@ -77,6 +77,8 @@ export default function RootLayout({
         {/* 百度验证码 */}
         <meta name="baidu-site-verification" content="codeva-KvTPGPM6Gy" />
         <meta name="baidu-site-verification" content="codeva-vWO9f5OdHi" />
+        {/* 360站点验证 */}
+        <meta name="360-site-verification" content="faf215d11319f6e76d6afa7bb9548a6d" />
         {/* 移动端优化：iOS Safari 配置 */}
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />
         <meta name="apple-touch-fullscreen" content="no" />
