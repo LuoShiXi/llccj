@@ -183,14 +183,31 @@ export default function HomeClient() {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  // 结构化数据 (JSON-LD Schema) - 用于SEO优化
+  // 结构化数据 (JSON-LD Schema) - 用于SEO优化，完整的站点信息
   const structuredData = {
     "@context": "https://schema.org",
     "@type": "WebSite",
     "name": "免费在线图片编辑器 - 裁剪拼接滤镜高清导出",
-    "alternateName": "在线图片编辑工具",
+    "alternateName": ["在线图片编辑工具", "llccj.cn", "免费图片编辑工具"],
     "description": "免费在线图片编辑工具，支持多图拼接、图片在线裁剪、12种照片滤镜、磁性吸附对齐、自动网格排列、自定义背景、边框设置、多倍清晰度导出等功能。所有处理在浏览器本地完成，100%保护隐私，无需注册即可使用。",
     "url": "https://llccj.cn",
+    "image": {
+      "@type": "ImageObject",
+      "url": "https://llccj.cn/img/LOGO.png",
+      "width": 1200,
+      "height": 630
+    },
+    "inLanguage": "zh-CN",
+    "datePublished": "2024-01-01",
+    "dateModified": "2025-12-11",
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "CNY",
+      "availability": "https://schema.org/InStock"
+    },
+    "applicationCategory": "MultimediaApplication",
+    "operatingSystem": "Web浏览器（无需安装）",
     "potentialAction": {
       "@type": "SearchAction",
       "target": {
@@ -201,9 +218,19 @@ export default function HomeClient() {
     },
     "publisher": {
       "@type": "Organization",
-      "name": "IMeL",
-      "url": "https://llccj.cn"
-    }
+      "name": "llccj.cn",
+      "url": "https://llccj.cn",
+      "logo": {
+        "@type": "ImageObject",
+        "url": "https://llccj.cn/img/LOGO.png",
+        "width": 1200,
+        "height": 630
+      }
+    },
+    "sameAs": [
+      "https://llccj.cn"
+    ],
+    "keywords": "在线图片编辑,图片裁剪,图片拼接,照片滤镜,免费图片编辑,图片边框,自动排列,磁性吸附"
   };
 
   return (

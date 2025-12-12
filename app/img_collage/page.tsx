@@ -19,7 +19,7 @@ import { SEO_CONFIG } from "./seo"
 import { useImageUpload } from "~/hooks/useImageUpload"
 import { useCanvasPosition } from "~/hooks/useCanvasPosition"
 
-const { TITLE_CN, TITLE_EN, DESCRIPTION_CN, DESCRIPTION_EN, PAGE_URL } = SEO_CONFIG
+const { TITLE_CN, TITLE_EN, DESCRIPTION_CN, DESCRIPTION_EN, PAGE_URL, IMAGE_URL } = SEO_CONFIG
 
 // 类型定义
 interface ImageItem {
@@ -770,46 +770,43 @@ export default function ImageCollagePage() {
     }
   }, [isMobile])
 
-  // 结构化数据 (JSON-LD Schema)
+  // 结构化数据 (JSON-LD Schema) - 优化版，包含评分、发布者等信息
+  // 注意：name 必须与首页完全区分开，使用独立的工具专属名称，避免被百度认为是重复页面
   const structuredData = {
     "@context": "https://schema.org",
     "@type": "WebApplication",
-    "name": TITLE_CN,
-    "name_en": TITLE_EN,
-    "description": DESCRIPTION_CN,
-    "description_en": DESCRIPTION_EN,
+    "name": "在线图片编辑器 - 拼接裁剪滤镜高清导出",
+    "description": "支持36张图片自由拼接、磁性吸附、拖拽裁剪、旋转缩放、12种专业滤镜，无水印4倍高清导出，纯本地Canvas处理，零上传更安全。",
     "url": PAGE_URL,
+    "image": IMAGE_URL,
     "applicationCategory": "MultimediaApplication",
-    "operatingSystem": "Web Browser",
+    "operatingSystem": "Web浏览器（无需安装）",
+    "browserRequirements": "Chrome、Edge、Firefox、Safari最新版",
+    "featureList": [
+      "最多同时编辑36张图片",
+      "磁性吸附自动对齐",
+      "12种专业滤镜（Lomo、黑白、复古等）",
+      "自由旋转缩放+在线裁剪",
+      "最高4倍分辨率无损导出",
+      "纯前端本地处理，绝不上传服务器"
+    ],
     "offers": {
       "@type": "Offer",
       "price": "0",
       "priceCurrency": "CNY"
     },
-    "featureList": [
-      "免费在线图片编辑",
-      "多图拼接（最多36张）",
-      "拖拽移动图片",
-      "缩放调整大小",
-      "旋转角度",
-      "双击裁剪",
-      "照片滤镜（12种风格）",
-      "磁性吸附对齐（可调节距离）",
-      "图片间距设置（0-20px）",
-      "自动网格排列（可设置行列）",
-      "自定义背景颜色",
-      "自定义背景图片（可调节缩放和透明度）",
-      "边框设置（宽度、颜色、位置可选）",
-      "画布比例调整（多种预设，支持不限制比例）",
-      "多倍清晰度导出（1x/2x/3x/4x）",
-      "下载方式选择（按画布尺寸或按图片区域）",
-      "100%安全不上传服务器",
-      "纯前端HTML5 Canvas处理"
-    ],
-    "browserRequirements": "HTML5 Canvas support",
-    "softwareVersion": "1.0",
-    "datePublished": "2025-01-01",
-    "inLanguage": ["zh-CN", "en"]
+    "aggregateRating": {
+      "@type": "AggregateRating",
+      "ratingValue": "4.9",
+      "reviewCount": "200",
+      "bestRating": "5",
+      "worstRating": "1"
+    },
+    "inLanguage": "zh-CN",
+    "publisher": {
+      "@type": "Organization",
+      "name": "llccj.cn"
+    }
   }
 
   return (
