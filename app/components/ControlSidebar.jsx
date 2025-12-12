@@ -170,10 +170,12 @@ export default function ControlSidebar({
                 <button
                   onClick={() => toggleSection('upload')}
                   className="w-full px-4 py-3.5 flex items-center justify-between hover:bg-blue-50/50 dark:hover:bg-blue-900/20 transition-colors border-b border-blue-100 dark:border-blue-800/50"
+                  aria-label={expandedSections.upload ? "收起上传图片设置" : "展开上传图片设置"}
+                  aria-expanded={expandedSections.upload}
                 >
                   <div className="flex items-center gap-3">
                     <div className="p-1.5 rounded-lg bg-blue-100 dark:bg-blue-900/50">
-                      <Upload size={16} className="text-blue-600 dark:text-blue-400" />
+                      <Upload size={16} className="text-blue-600 dark:text-blue-400" aria-hidden="true" />
                     </div>
                     <div className="flex items-center gap-2">
                       <span className="text-sm font-semibold text-gray-900 dark:text-gray-100">上传图片</span>
@@ -183,9 +185,9 @@ export default function ControlSidebar({
                     </div>
                   </div>
                   {expandedSections.upload ? (
-                    <ChevronUp size={16} className="text-blue-600 dark:text-blue-400" />
+                    <ChevronUp size={16} className="text-blue-600 dark:text-blue-400" aria-hidden="true" />
                   ) : (
-                    <ChevronDown size={16} className="text-blue-600 dark:text-blue-400" />
+                    <ChevronDown size={16} className="text-blue-600 dark:text-blue-400" aria-hidden="true" />
                   )}
                 </button>
                 
@@ -209,7 +211,7 @@ export default function ControlSidebar({
                           : 'bg-blue-500 hover:bg-blue-600 text-white shadow-sm hover:shadow-md'
                       }`}
                     >
-                      <Upload size={18} />
+                      <Upload size={18} aria-hidden="true" />
                       <span>{currentImageCount >= maxImages ? '已达上限' : '选择图片'}</span>
                     </button>
                     
@@ -233,17 +235,19 @@ export default function ControlSidebar({
               <button
                 onClick={() => toggleSection('download')}
                 className="w-full px-4 py-3.5 flex items-center justify-between hover:bg-green-50/50 dark:hover:bg-green-900/20 transition-colors border-b border-green-100 dark:border-green-800/50"
+                aria-label={expandedSections.download ? "收起下载设置" : "展开下载设置"}
+                aria-expanded={expandedSections.download}
               >
                 <div className="flex items-center gap-3">
                   <div className="p-1.5 rounded-lg bg-green-100 dark:bg-green-900/50">
-                    <Download size={16} className="text-green-600 dark:text-green-400" />
+                    <Download size={16} className="text-green-600 dark:text-green-400" aria-hidden="true" />
                   </div>
                   <span className="text-sm font-semibold text-gray-900 dark:text-gray-100">下载</span>
                 </div>
                 {expandedSections.download ? (
-                  <ChevronUp size={16} className="text-green-600 dark:text-green-400" />
+                  <ChevronUp size={16} className="text-green-600 dark:text-green-400" aria-hidden="true" />
                 ) : (
-                  <ChevronDown size={16} className="text-green-600 dark:text-green-400" />
+                  <ChevronDown size={16} className="text-green-600 dark:text-green-400" aria-hidden="true" />
                 )}
               </button>
               
@@ -348,17 +352,19 @@ export default function ControlSidebar({
                 <button
                   onClick={() => toggleSection('ratio')}
                   className="w-full px-4 py-3 flex items-center justify-between hover:bg-purple-50/50 dark:hover:bg-purple-900/20 transition-colors"
+                  aria-label={expandedSections.ratio ? "收起画布比例设置" : "展开画布比例设置"}
+                  aria-expanded={expandedSections.ratio}
                 >
                   <div className="flex items-center gap-3">
                     <div className="p-1.5 rounded-lg bg-purple-100 dark:bg-purple-900/50">
-                      <Maximize2 size={16} className="text-purple-600 dark:text-purple-400" />
+                      <Maximize2 size={16} className="text-purple-600 dark:text-purple-400" aria-hidden="true" />
                     </div>
                     <span className="text-sm font-semibold text-gray-900 dark:text-gray-100">画布比例</span>
                   </div>
                   {expandedSections.ratio ? (
-                    <ChevronUp size={16} className="text-purple-600 dark:text-purple-400" />
+                    <ChevronUp size={16} className="text-purple-600 dark:text-purple-400" aria-hidden="true" />
                   ) : (
-                    <ChevronDown size={16} className="text-purple-600 dark:text-purple-400" />
+                    <ChevronDown size={16} className="text-purple-600 dark:text-purple-400" aria-hidden="true" />
                   )}
                 </button>
                 
@@ -416,17 +422,19 @@ export default function ControlSidebar({
               <button
                 onClick={() => toggleSection('background')}
                 className="w-full px-4 py-3 flex items-center justify-between hover:bg-purple-50/50 dark:hover:bg-purple-900/20 transition-colors"
+                aria-label={expandedSections.background ? "收起画布背景设置" : "展开画布背景设置"}
+                aria-expanded={expandedSections.background}
               >
                 <div className="flex items-center gap-3">
                   <div className="p-1.5 rounded-lg bg-purple-100 dark:bg-purple-900/50">
-                    <Palette size={16} className="text-purple-600 dark:text-purple-400" />
+                    <Palette size={16} className="text-purple-600 dark:text-purple-400" aria-hidden="true" />
                   </div>
                   <span className="text-sm font-semibold text-gray-900 dark:text-gray-100">画布背景</span>
                 </div>
                 {expandedSections.background ? (
-                  <ChevronUp size={16} className="text-purple-600 dark:text-purple-400" />
+                  <ChevronUp size={16} className="text-purple-600 dark:text-purple-400" aria-hidden="true" />
                 ) : (
-                  <ChevronDown size={16} className="text-purple-600 dark:text-purple-400" />
+                  <ChevronDown size={16} className="text-purple-600 dark:text-purple-400" aria-hidden="true" />
                 )}
               </button>
               
@@ -565,17 +573,19 @@ export default function ControlSidebar({
               <button
                 onClick={() => toggleSection('border')}
                 className="w-full px-4 py-3 flex items-center justify-between hover:bg-purple-50/50 dark:hover:bg-purple-900/20 transition-colors"
+                aria-label={expandedSections.border ? "收起边框设置" : "展开边框设置"}
+                aria-expanded={expandedSections.border}
               >
                 <div className="flex items-center gap-3">
                   <div className="p-1.5 rounded-lg bg-purple-100 dark:bg-purple-900/50 flex items-center justify-center">
-                    <div className="w-3 h-3 rounded border-2 border-purple-600 dark:border-purple-400" />
+                    <div className="w-3 h-3 rounded border-2 border-purple-600 dark:border-purple-400" aria-hidden="true" />
                   </div>
                   <span className="text-sm font-semibold text-gray-900 dark:text-gray-100">边框设置</span>
                 </div>
                 {expandedSections.border ? (
-                  <ChevronUp size={16} className="text-purple-600 dark:text-purple-400" />
+                  <ChevronUp size={16} className="text-purple-600 dark:text-purple-400" aria-hidden="true" />
                 ) : (
-                  <ChevronDown size={16} className="text-purple-600 dark:text-purple-400" />
+                  <ChevronDown size={16} className="text-purple-600 dark:text-purple-400" aria-hidden="true" />
                 )}
               </button>
               
@@ -674,18 +684,20 @@ export default function ControlSidebar({
                 <button
                   onClick={() => toggleSection('arrange')}
                   className="w-full px-4 py-3 flex items-center justify-between hover:bg-amber-50/50 dark:hover:bg-amber-900/20 transition-colors"
+                  aria-label={expandedSections.arrange ? "收起排列和间距设置" : "展开排列和间距设置"}
+                  aria-expanded={expandedSections.arrange}
                 >
                   <div className="flex items-center gap-3">
                     <div className="p-1.5 rounded-lg bg-amber-100 dark:bg-amber-900/50 flex items-center gap-1">
-                      <Grid3x3 size={14} className="text-amber-600 dark:text-amber-400" />
-                      <MoveHorizontal size={14} className="text-amber-600 dark:text-amber-400" />
+                      <Grid3x3 size={14} className="text-amber-600 dark:text-amber-400" aria-hidden="true" />
+                      <MoveHorizontal size={14} className="text-amber-600 dark:text-amber-400" aria-hidden="true" />
                     </div>
                     <span className="text-sm font-semibold text-gray-900 dark:text-gray-100">排列&间距</span>
                   </div>
                   {expandedSections.arrange ? (
-                    <ChevronUp size={16} className="text-amber-600 dark:text-amber-400" />
+                    <ChevronUp size={16} className="text-amber-600 dark:text-amber-400" aria-hidden="true" />
                   ) : (
-                    <ChevronDown size={16} className="text-amber-600 dark:text-amber-400" />
+                    <ChevronDown size={16} className="text-amber-600 dark:text-amber-400" aria-hidden="true" />
                   )}
                 </button>
                 

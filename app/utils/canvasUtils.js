@@ -402,19 +402,11 @@ export async function exportHighResImage({
         
         // 关键修复：导出内容区域尺寸计算
         // 使用 actualScale 计算尺寸，按比例缩小，不截断内容
-        let exportContentWidth, exportContentHeight
-        
-        if (actualScale === 1) {
-          // actualScale = 1：内容区域应该能够容纳原始尺寸的图片
-          // contentWidth 和 contentHeight 已经是通过 globalMinScale 放大后的原始尺寸边界框
-          // 所以直接使用这个尺寸即可
-          exportContentWidth = contentWidth
-          exportContentHeight = contentHeight
-        } else {
-          // actualScale != 1：内容区域会按照 actualScale 缩放（按比例缩小或放大）
-          exportContentWidth = contentWidth * actualScale
-          exportContentHeight = contentHeight * actualScale
-        }
+        // 所有倍率使用统一的公式，保持内容区域与图片的相对大小关系
+        // contentWidth 和 contentHeight 已经是通过 globalMinScale 放大后的原始尺寸边界框
+        // 导出尺寸 = 原始尺寸边界框 * actualScale
+        const exportContentWidth = contentWidth * actualScale
+        const exportContentHeight = contentHeight * actualScale
         
         // 保存全局 minScale，供后续图片绘制使用
         // 确保所有图片使用相同的缩放比例，保持相对位置和大小关系
@@ -571,13 +563,16 @@ export async function exportHighResImage({
             const canvasDisplayWidth = obj.width * (obj.scaleX || 1)
             const canvasDisplayHeight = obj.height * (obj.scaleY || 1)
             
-            // 2. 导出尺寸 = 原始尺寸 * exportScale（直接使用原始尺寸，确保不会变小）
-            //    关键：图片要保证原始尺寸，所以使用原始尺寸 * exportScale
-            //    例如：原始尺寸 3000x2000，exportScale=1，导出尺寸 = 3000x2000（1:1）
-            //    例如：原始尺寸 3000x2000，exportScale=4，导出尺寸 = 12000x8000（4倍）
-            //    这样确保导出图片至少等于原始图片尺寸（当 exportScale >= 1 时）
-            const finalDisplayWidth = finalOriginalWidth * exportMultiplier
-            const finalDisplayHeight = finalOriginalHeight * exportMultiplier
+            // 2. 导出尺寸计算
+            //    使用 actualScale 计算尺寸，按比例缩小，不截断内容
+            //    关键修复：所有倍率使用统一的公式，保持图片之间的相对大小关系
+            //    例如：显示尺寸 294x155（缩小了10倍），globalMinScale=0.1，exportMultiplier=1
+            //    导出尺寸 = 294 * (1/0.1) * 1 = 294 * 10 * 1 = 2940（恢复到原始尺寸）
+            const displayWidth = obj.width * (obj.scaleX || 1)
+            const displayHeight = obj.height * (obj.scaleY || 1)
+            // 始终按照 exportMultiplier 缩放，保持图片相对大小关系
+            const finalDisplayWidth = displayWidth * (1 / globalMinScaleForExport) * exportMultiplier
+            const finalDisplayHeight = displayHeight * (1 / globalMinScaleForExport) * exportMultiplier
             
             // 4. 计算在导出 canvas 上的位置
             //    关键修复：在显示尺寸上计算边界框，然后放大到原始尺寸
@@ -628,7 +623,8 @@ export async function exportHighResImage({
             const originalCenterY = originalTop + originOffsetY
             
             // 3. 将原始尺寸坐标系的位置转换为导出画布坐标系
-            //    导出画布坐标系 = (原始位置 - contentMinX) * exportScale
+            //    关键修复：所有倍率使用统一的公式，保持位置计算一致
+            //    导出画布坐标系 = (原始位置 - contentMinX) * exportMultiplier
             const exportLeft = (originalLeft - contentMinX) * exportMultiplier
             const exportTop = (originalTop - contentMinY) * exportMultiplier
             const exportCenterX = (originalCenterX - contentMinX) * exportMultiplier
@@ -774,22 +770,14 @@ export async function exportHighResImage({
             
             // 2. 导出尺寸计算
             //    使用 actualScale 计算尺寸，按比例缩小，不截断内容
-            let finalDisplayWidth, finalDisplayHeight
-            
-            if (exportMultiplier === 1) {
-              // actualScale = 1：直接使用原始尺寸，不缩放
-              finalDisplayWidth = finalOriginalWidth
-              finalDisplayHeight = finalOriginalHeight
-            } else {
-              // actualScale != 1：使用显示尺寸缩放，始终按比例缩小，不截断内容
-              //    例如：显示尺寸 294x155（缩小了10倍），globalMinScale=0.1，actualScale=0.5
-              //    导出尺寸 = 294 * (1/0.1) * 0.5 = 294 * 10 * 0.5 = 1470（缩小到50%）
-              const displayWidth = obj.width * (obj.scaleX || 1)
-              const displayHeight = obj.height * (obj.scaleY || 1)
-              // 始终按照 actualScale 缩放，即使小于原始尺寸也要按比例缩小
-              finalDisplayWidth = displayWidth * (1 / globalMinScaleForExport) * exportMultiplier
-              finalDisplayHeight = displayHeight * (1 / globalMinScaleForExport) * exportMultiplier
-            }
+            //    关键修复：所有倍率使用统一的公式，保持图片之间的相对大小关系
+            //    例如：显示尺寸 294x155（缩小了10倍），globalMinScale=0.1，exportMultiplier=1
+            //    导出尺寸 = 294 * (1/0.1) * 1 = 294 * 10 * 1 = 2940（恢复到原始尺寸）
+            const displayWidth = obj.width * (obj.scaleX || 1)
+            const displayHeight = obj.height * (obj.scaleY || 1)
+            // 始终按照 exportMultiplier 缩放，保持图片相对大小关系
+            const finalDisplayWidth = displayWidth * (1 / globalMinScaleForExport) * exportMultiplier
+            const finalDisplayHeight = displayHeight * (1 / globalMinScaleForExport) * exportMultiplier
             
             // 4. 计算在导出 canvas 上的位置
             //    关键修复：使用统一的 globalMinScale，保持图片之间的相对位置和大小关系
@@ -818,47 +806,25 @@ export async function exportHighResImage({
               originOffsetY = finalDisplayHeight
             }
             
-            let exportLeft, exportTop, exportCenterX, exportCenterY, exportX, exportY
+            // 关键修复：所有倍率使用统一的公式，保持位置计算一致
+            // 1. 将显示位置转换为原始尺寸坐标系（使用统一的 globalMinScale）
+            const originalLeft = (obj.left || 0) / globalMinScaleForExport
+            const originalTop = (obj.top || 0) / globalMinScaleForExport
             
-            if (exportMultiplier === 1) {
-              // actualScale = 1：使用原始尺寸坐标系
-              // 将显示位置转换为原始尺寸坐标系（使用统一的 globalMinScale）
-              const originalLeft = (obj.left || 0) / globalMinScaleForExport
-              const originalTop = (obj.top || 0) / globalMinScaleForExport
-              
-              const originalCenterX = originalLeft + originOffsetX
-              const originalCenterY = originalTop + originOffsetY
-              
-              // 将原始尺寸坐标系的位置转换为导出画布坐标系
-              // 当 actualScale = 1 时，不需要再乘以 actualScale
-              exportLeft = originalLeft - contentMinX
-              exportTop = originalTop - contentMinY
-              exportCenterX = originalCenterX - contentMinX
-              exportCenterY = originalCenterY - contentMinY
-              exportX = exportLeft
-              exportY = exportTop
-            } else {
-              // actualScale != 1：使用统一的 globalMinScale 来转换位置和大小
-              // 这样所有图片都会按照相同的比例缩放，保持它们之间的相对关系
-              // 1. 将显示位置转换为原始尺寸坐标系（使用统一的 globalMinScale）
-              const originalLeft = (obj.left || 0) / globalMinScaleForExport
-              const originalTop = (obj.top || 0) / globalMinScaleForExport
-              
-              const originalCenterX = originalLeft + originOffsetX
-              const originalCenterY = originalTop + originOffsetY
-              
-              // 2. 将原始尺寸坐标系的位置转换为导出画布坐标系
-              //    导出画布坐标系 = (原始位置 - contentMinX) * actualScale
-              exportLeft = (originalLeft - contentMinX) * exportMultiplier
-              exportTop = (originalTop - contentMinY) * exportMultiplier
-              exportCenterX = (originalCenterX - contentMinX) * exportMultiplier
-              exportCenterY = (originalCenterY - contentMinY) * exportMultiplier
-              
-              // 3. 计算图片在导出画布上的位置
-              //    与画布区域导出保持一致：从原点开始绘制，旋转中心是 exportCenterX
-              exportX = exportLeft
-              exportY = exportTop
-            }
+            const originalCenterX = originalLeft + originOffsetX
+            const originalCenterY = originalTop + originOffsetY
+            
+            // 2. 将原始尺寸坐标系的位置转换为导出画布坐标系
+            //    导出画布坐标系 = (原始位置 - contentMinX) * exportMultiplier
+            const exportLeft = (originalLeft - contentMinX) * exportMultiplier
+            const exportTop = (originalTop - contentMinY) * exportMultiplier
+            const exportCenterX = (originalCenterX - contentMinX) * exportMultiplier
+            const exportCenterY = (originalCenterY - contentMinY) * exportMultiplier
+            
+            // 3. 计算图片在导出画布上的位置
+            //    与画布区域导出保持一致：从原点开始绘制，旋转中心是 exportCenterX
+            const exportX = exportLeft
+            const exportY = exportTop
             
             // 计算在裁剪 canvas 上的位置（相对于内容区域）
             // 裁剪 canvas 的坐标系 = 导出画布坐标系，所以直接使用 exportX 和 exportY

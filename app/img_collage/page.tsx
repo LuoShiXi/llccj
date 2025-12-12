@@ -1263,7 +1263,7 @@ export default function ImageCollagePage() {
                   ref={fileInputRef}
                   disabled={images.length >= maxImages}
                 />
-                <Upload size={18} />
+                <Upload size={18} aria-hidden="true" />
                 <span className="text-sm font-medium">上传</span>
               </label>
             )}
@@ -1286,7 +1286,7 @@ export default function ImageCollagePage() {
                 </>
               ) : (
                 <>
-                  <Download size={18} />
+                  <Download size={18} aria-hidden="true" />
                   <span className="text-sm font-medium">下载</span>
                 </>
               )}
@@ -1302,7 +1302,7 @@ export default function ImageCollagePage() {
               }`}
               aria-label={isMobileSidebarExpanded ? "收起设置" : "展开设置"}
             >
-              <Settings size={18} />
+              <Settings size={18} aria-hidden="true" />
               <span className="text-sm font-medium">设置</span>
             </button>
           </div>
