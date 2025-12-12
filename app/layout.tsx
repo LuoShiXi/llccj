@@ -1,4 +1,4 @@
-import type { Metadata } from 'next'
+import type { Metadata, Viewport } from 'next'
 import BaiduAutoPush from '~/components/BaiduAutoPush'
 import BaiduPageView from '~/components/BaiduPageView'
 import './globals.css'
@@ -25,11 +25,6 @@ export const metadata: Metadata = {
   keywords: keywords,
   authors: [{ name: "IMeL" }],
   robots: "index, follow",
-  viewport: {
-    width: 'device-width',
-    initialScale: 1,
-    maximumScale: 5,
-  },
   openGraph: {
     type: "website",
     url: "https://llccj.cn/",
@@ -62,6 +57,13 @@ export const metadata: Metadata = {
     // 移动端格式检测：禁止自动识别电话号码和邮箱，提升用户体验
     "format-detection": "telephone=no,email=no",
   },
+}
+
+// 单独导出 viewport（Next.js 13+ 要求）
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  maximumScale: 5,
 }
 
 export default function RootLayout({
@@ -102,8 +104,8 @@ export default function RootLayout({
                   return;
                 }
                 
-                // 检查是否已经加载过 hm.js 脚本
-                var existingScript = document.querySelector('script[src*="hm.baidu.com/hm.js"]');
+                // 检查是否已经加载过 hm.js 脚本（支持代理路径和原始路径）
+                var existingScript = document.querySelector('script[src*="hm.js?b9d4737f2a36ae19629211465ce7f596"]');
                 if (existingScript) {
                   console.log('[BaiduAnalytics] hm.js 脚本已存在，跳过加载');
                   window.__BAIDU_ANALYTICS_LOADED__ = true;
@@ -116,7 +118,9 @@ export default function RootLayout({
                 
                 (function() {
                   var hm = document.createElement("script");
-                  hm.src = "https://hm.baidu.com/hm.js?b9d4737f2a36ae19629211465ce7f596";
+                  // 使用代理路径，避免被广告拦截器拦截
+                  // 通过 next.config.js 的 rewrite 将 /baidu/* 代理到 https://hm.baidu.com/*
+                  hm.src = "/baidu/hm.js?b9d4737f2a36ae19629211465ce7f596";
                   hm.async = true;
                   
                   // 添加加载成功和失败的回调

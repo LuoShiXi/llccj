@@ -39,7 +39,9 @@ export default function BaiduAnalytics() {
 
       ; (function () {
         const hm = document.createElement("script")
-        hm.src = `https://hm.baidu.com/hm.js?${BAIDU_ANALYTICS_ID}`
+        // 使用代理路径，避免被广告拦截器拦截
+        // 通过 next.config.js 的 rewrite 将 /baidu/* 代理到 https://hm.baidu.com/*
+        hm.src = `/baidu/hm.js?${BAIDU_ANALYTICS_ID}`
         hm.async = true // 异步加载，不阻塞渲染
 
         const s = document.getElementsByTagName("script")[0]

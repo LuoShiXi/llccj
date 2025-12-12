@@ -45,6 +45,16 @@ const nextConfig = {
     return [];
   },
   
+  // 代理配置：将百度统计请求代理到自己的域名，避免被广告拦截器拦截
+  async rewrites() {
+    return [
+      {
+        source: '/baidu/:path*',
+        destination: 'https://hm.baidu.com/:path*', // 转发到百度统计
+      },
+    ];
+  },
+  
   // 自定义 headers
   async headers() {
     return [
