@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from 'next'
 import BaiduAutoPush from '~/components/BaiduAutoPush'
-import BaiduPageView from '~/components/BaiduPageView'
 import './globals.css'
 const logo = '/img/LOGO.png'
 
@@ -82,74 +81,11 @@ export default function RootLayout({
         {/* 移动端优化：iOS Safari 配置 */}
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />
         <meta name="apple-touch-fullscreen" content="no" />
-        {/* 百度统计脚本 - 使用内联script避免重复加载 */}
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `
-              (function() {
-                // 防止重复执行（React StrictMode 会双重渲染）
-                if (window.__BAIDU_ANALYTICS_LOADED__) {
-                  console.log('[BaiduAnalytics] 脚本已加载，跳过重复加载');
-                  return;
-                }
-                
-                var isLocal = 
-                  window.location.hostname === 'localhost' || 
-                  window.location.hostname === '127.0.0.1' ||
-                  window.location.hostname === '[::1]' ||
-                  window.location.hostname.startsWith('192.168.') ||
-                  window.location.hostname.startsWith('10.') ||
-                  window.location.hostname.startsWith('172.');
-                
-                if (isLocal) {
-                  console.log('[BaiduAnalytics] 本地环境，已禁用百度统计');
-                  return;
-                }
-                
-                // 检查是否已经加载过 hm.js 脚本（支持代理路径和原始路径）
-                var existingScript = document.querySelector('script[src*="hm.js?b9d4737f2a36ae19629211465ce7f596"]');
-                if (existingScript) {
-                  console.log('[BaiduAnalytics] hm.js 脚本已存在，跳过加载');
-                  window.__BAIDU_ANALYTICS_LOADED__ = true;
-                  return;
-                }
-                
-                // 初始化 _hmt 数组（必须在脚本加载前初始化）
-                window._hmt = window._hmt || [];
-                console.log('[BaiduAnalytics] 初始化 _hmt 数组');
-                
-                (function() {
-                  var hm = document.createElement("script");
-                  // 使用代理路径，避免被广告拦截器拦截
-                  // 通过 next.config.js 的 rewrite 将 /baidu/* 代理到 https://hm.baidu.com/*
-                  hm.src = "/baidu/hm.js?b9d4737f2a36ae19629211465ce7f596";
-                  hm.async = true;
-                  
-                  // 添加加载成功和失败的回调
-                  hm.onload = function() {
-                    window.__BAIDU_ANALYTICS_LOADED__ = true;
-                    console.log('[BaiduAnalytics] ✅ hm.js 加载成功');
-                    if (window._hmt && Array.isArray(window._hmt)) {
-                      console.log('[BaiduAnalytics] _hmt 已就绪，可以发送统计');
-                    }
-                  };
-                  
-                  hm.onerror = function() {
-                    console.error('[BaiduAnalytics] ❌ hm.js 加载失败，请检查网络或 CORS 设置');
-                  };
-                  
-                  var s = document.getElementsByTagName("script")[0];
-                  s.parentNode.insertBefore(hm, s);
-                  console.log('[BaiduAnalytics] 开始加载 hm.js');
-                })();
-              })();
-            `,
-          }}
-        />
+        {/* Cloudflare Web Analytics */}
+        <script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "8f137dce0a2e426ba6b824c8f60a3d2d"}'></script>
       </head>
       <body>
         {children}
-        <BaiduPageView />
         <BaiduAutoPush />
       </body>
     </html>
