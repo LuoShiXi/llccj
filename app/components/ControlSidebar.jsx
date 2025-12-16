@@ -158,10 +158,17 @@ export default function ControlSidebar({
         }`}
       >        {/* 滚动内容区 - 只在展开时显示 */}
         {isSidebarExpanded && (
-          <div className="flex-1 overflow-y-auto overflow-x-hidden custom-scrollbar" style={{
-            scrollbarWidth: 'thin',
-            scrollbarColor: 'rgba(156, 163, 175, 0.5) transparent'
-          }}>
+          <div 
+            className="flex-1 overflow-y-auto overflow-x-hidden custom-scrollbar" 
+            style={{
+              scrollbarWidth: 'thin',
+              scrollbarColor: 'rgba(156, 163, 175, 0.5) transparent',
+              // 移动端：为底部工具栏和safe-area预留空间
+              paddingBottom: typeof window !== 'undefined' && window.innerWidth < 1024 
+                ? 'calc(60px + env(safe-area-inset-bottom))' 
+                : '1rem',
+            }}
+          >
             <div className="p-4 space-y-4">
           
             {/* 上传图片 - 主要操作区域（仅PC端显示） */}

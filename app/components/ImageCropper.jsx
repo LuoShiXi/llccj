@@ -107,68 +107,92 @@ export default function ImageCropper({ imageSrc, isOpen, onClose, onCropComplete
     const canvas = canvasRef.current
     const ctx = canvas.getContext("2d")
     
+    // 获取设备像素比，用于高 DPI 显示
+    const dpr = window.devicePixelRatio || 1
+    
+    // 设置 canvas 的实际像素尺寸（考虑设备像素比）
+    const displayWidth = canvasSize.width
+    const displayHeight = canvasSize.height
+    const actualWidth = displayWidth * dpr
+    const actualHeight = displayHeight * dpr
+    
+    // 只有当尺寸变化时才更新 canvas 尺寸，避免频繁重设
+    if (canvas.width !== actualWidth || canvas.height !== actualHeight) {
+      canvas.width = actualWidth
+      canvas.height = actualHeight
+      // 设置 CSS 尺寸为显示尺寸
+      canvas.style.width = `${displayWidth}px`
+      canvas.style.height = `${displayHeight}px`
+    }
+    
+    // 重置 transform，避免累积
+    ctx.setTransform(1, 0, 0, 1, 0, 0)
+    
     // 设置高质量渲染
     ctx.imageSmoothingEnabled = true
     ctx.imageSmoothingQuality = "high"
     
-    // 清空画布
-    ctx.clearRect(0, 0, canvas.width, canvas.height)
+    // 清空画布（使用实际像素尺寸）
+    ctx.clearRect(0, 0, actualWidth, actualHeight)
     
     // 绘制图片（带缩放和位移）
     // 关键修改：使用 scale 来计算图片绘制尺寸，而不是使用 canvasSize
     // 画布尺寸固定为 baseDisplaySize，图片尺寸根据 scale 变化
-    const scaledWidth = Math.floor(baseDisplaySize.width * scale)
-    const scaledHeight = Math.floor(baseDisplaySize.height * scale)
-    const x = imagePos.x
-    const y = imagePos.y
+    // 所有坐标和尺寸都需要乘以 dpr 以匹配高分辨率 canvas
+    const scaledWidth = Math.floor(baseDisplaySize.width * scale * dpr)
+    const scaledHeight = Math.floor(baseDisplaySize.height * scale * dpr)
+    const x = imagePos.x * dpr
+    const y = imagePos.y * dpr
     
-    // 先绘制完整图片（图片尺寸根据 scale 缩放）
+    // 先绘制完整图片（图片尺寸根据 scale 缩放，坐标乘以 dpr）
+    // 使用高质量图像平滑
     ctx.drawImage(image, x, y, scaledWidth, scaledHeight)
     
     // 绘制遮罩（分四个区域，避免覆盖裁剪区域）
+    // 所有坐标和尺寸都需要乘以 dpr
     ctx.fillStyle = "rgba(0, 0, 0, 0.5)"
     
     // 上方遮罩
     if (crop.y > 0) {
-      ctx.fillRect(0, 0, canvas.width, crop.y)
+      ctx.fillRect(0, 0, actualWidth, crop.y * dpr)
     }
     
     // 下方遮罩
-    if (crop.y + crop.height < canvas.height) {
-      ctx.fillRect(0, crop.y + crop.height, canvas.width, canvas.height - crop.y - crop.height)
+    if (crop.y + crop.height < displayHeight) {
+      ctx.fillRect(0, (crop.y + crop.height) * dpr, actualWidth, (displayHeight - crop.y - crop.height) * dpr)
     }
     
     // 左侧遮罩
     if (crop.x > 0) {
-      ctx.fillRect(0, crop.y, crop.x, crop.height)
+      ctx.fillRect(0, crop.y * dpr, crop.x * dpr, crop.height * dpr)
     }
     
     // 右侧遮罩
-    if (crop.x + crop.width < canvas.width) {
-      ctx.fillRect(crop.x + crop.width, crop.y, canvas.width - crop.x - crop.width, crop.height)
+    if (crop.x + crop.width < displayWidth) {
+      ctx.fillRect((crop.x + crop.width) * dpr, crop.y * dpr, (displayWidth - crop.x - crop.width) * dpr, crop.height * dpr)
     }
     
     // 绘制裁剪框边框 - 优化样式
     ctx.strokeStyle = "#3b82f6"
-    ctx.lineWidth = 2.5
+    ctx.lineWidth = 2.5 * dpr
     ctx.shadowColor = "rgba(59, 130, 246, 0.5)"
-    ctx.shadowBlur = 4
-    ctx.strokeRect(crop.x, crop.y, crop.width, crop.height)
+    ctx.shadowBlur = 4 * dpr
+    ctx.strokeRect(crop.x * dpr, crop.y * dpr, crop.width * dpr, crop.height * dpr)
     ctx.shadowBlur = 0
     
     // 绘制网格线 - 优化样式
     ctx.strokeStyle = "rgba(59, 130, 246, 0.4)"
-    ctx.lineWidth = 1
-    ctx.setLineDash([4, 4])
+    ctx.lineWidth = 1 * dpr
+    ctx.setLineDash([4 * dpr, 4 * dpr])
     ctx.beginPath()
-    ctx.moveTo(crop.x + crop.width / 3, crop.y)
-    ctx.lineTo(crop.x + crop.width / 3, crop.y + crop.height)
-    ctx.moveTo(crop.x + (crop.width * 2) / 3, crop.y)
-    ctx.lineTo(crop.x + (crop.width * 2) / 3, crop.y + crop.height)
-    ctx.moveTo(crop.x, crop.y + crop.height / 3)
-    ctx.lineTo(crop.x + crop.width, crop.y + crop.height / 3)
-    ctx.moveTo(crop.x, crop.y + (crop.height * 2) / 3)
-    ctx.lineTo(crop.x + crop.width, crop.y + (crop.height * 2) / 3)
+    ctx.moveTo((crop.x + crop.width / 3) * dpr, crop.y * dpr)
+    ctx.lineTo((crop.x + crop.width / 3) * dpr, (crop.y + crop.height) * dpr)
+    ctx.moveTo((crop.x + (crop.width * 2) / 3) * dpr, crop.y * dpr)
+    ctx.lineTo((crop.x + (crop.width * 2) / 3) * dpr, (crop.y + crop.height) * dpr)
+    ctx.moveTo(crop.x * dpr, (crop.y + crop.height / 3) * dpr)
+    ctx.lineTo((crop.x + crop.width) * dpr, (crop.y + crop.height / 3) * dpr)
+    ctx.moveTo(crop.x * dpr, (crop.y + (crop.height * 2) / 3) * dpr)
+    ctx.lineTo((crop.x + crop.width) * dpr, (crop.y + (crop.height * 2) / 3) * dpr)
     ctx.stroke()
     ctx.setLineDash([])
     
@@ -186,17 +210,17 @@ export default function ImageCropper({ imageSrc, isOpen, onClose, onCropComplete
     
     // 检测是否为移动设备，增大控制点尺寸
     const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)
-    const handleRadius = isMobile ? 10 : 7
+    const handleRadius = (isMobile ? 10 : 7) * dpr
     
     handles.forEach((handle) => {
       // 外圈 - 蓝色边框
       ctx.fillStyle = "#fff"
       ctx.strokeStyle = "#3b82f6"
-      ctx.lineWidth = 2.5
+      ctx.lineWidth = 2.5 * dpr
       ctx.shadowColor = "rgba(59, 130, 246, 0.4)"
-      ctx.shadowBlur = 3
+      ctx.shadowBlur = 3 * dpr
       ctx.beginPath()
-      ctx.arc(handle.x, handle.y, handleRadius, 0, Math.PI * 2)
+      ctx.arc(handle.x * dpr, handle.y * dpr, handleRadius, 0, Math.PI * 2)
       ctx.fill()
       ctx.stroke()
       ctx.shadowBlur = 0
@@ -204,7 +228,7 @@ export default function ImageCropper({ imageSrc, isOpen, onClose, onCropComplete
       // 内圈 - 蓝色填充
       ctx.fillStyle = "#3b82f6"
       ctx.beginPath()
-      ctx.arc(handle.x, handle.y, handleRadius * 0.5, 0, Math.PI * 2)
+      ctx.arc(handle.x * dpr, handle.y * dpr, handleRadius * 0.5, 0, Math.PI * 2)
       ctx.fill()
     })
   }, [image, crop, canvasSize, scale, imagePos, baseDisplaySize])
@@ -561,14 +585,14 @@ export default function ImageCropper({ imageSrc, isOpen, onClose, onCropComplete
         <div className="flex-1 overflow-hidden p-4 md:p-6 bg-gradient-to-br from-gray-50 to-gray-100/50 dark:from-[#1a1a1a] dark:to-[#202020] flex items-center justify-center relative">
           <canvas
             ref={canvasRef}
-            width={canvasSize.width}
-            height={canvasSize.height}
             className="cursor-move border-2 border-gray-300/80 dark:border-gray-600/80 touch-none shadow-2xl rounded-lg"
             style={{
               imageRendering: "high-quality",
               WebkitFontSmoothing: "antialiased",
               touchAction: "none",
-              backgroundColor: "#f9fafb"
+              backgroundColor: "#f9fafb",
+              width: `${canvasSize.width}px`,
+              height: `${canvasSize.height}px`
             }}
             onMouseDown={handleMouseDown}
             onMouseMove={handleMouseMove}

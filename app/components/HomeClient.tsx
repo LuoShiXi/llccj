@@ -19,7 +19,10 @@ import {
   Maximize2,
   Square,
   ImageIcon,
-  BookOpen
+  BookOpen,
+  Smartphone,
+  Hand,
+  CheckCircle2
 } from "lucide-react";
 import { Button } from "~/components/ui/Button";
 const logo = '/img/LOGO.png';
@@ -419,6 +422,212 @@ export default function HomeClient() {
                   </div>
                 );
               })}
+            </div>
+          </div>
+        </section>
+
+        {/* 移动端支持说明 */}
+        <section className="py-20 sm:py-32 px-4 bg-white">
+          <div className="container mx-auto max-w-6xl">
+            <div className="text-center mb-12 sm:mb-16">
+              <div className="inline-flex items-center justify-center w-16 h-16 sm:w-20 sm:h-20 rounded-2xl mb-6" style={{ backgroundColor: 'rgba(59, 130, 246, 0.1)' }}>
+                <Smartphone size={40} className="sm:w-12 sm:h-12" style={{ color: '#3b82f6' }} aria-hidden="true" />
+              </div>
+              <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold mb-4" style={{ color: theme.text.primary }}>
+                完美支持移动端
+              </h2>
+              <p className="text-lg sm:text-xl max-w-2xl mx-auto" style={{ color: theme.text.secondary }}>
+                专为移动设备优化，在手机和平板上也能享受完整的编辑体验
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8 mb-12">
+              {/* 触摸操作优化 */}
+              <div className="p-6 sm:p-8 rounded-2xl border" style={{ backgroundColor: theme.background.card, borderColor: theme.border.default }}>
+                <div className="flex items-center gap-3 mb-4">
+                  <div className="w-10 h-10 rounded-lg flex items-center justify-center" style={{ backgroundColor: 'rgba(16, 185, 129, 0.1)' }}>
+                    <Hand size={24} style={{ color: '#10b981' }} aria-hidden="true" />
+                  </div>
+                  <h3 className="text-xl sm:text-2xl font-bold" style={{ color: theme.text.primary }}>触摸操作优化</h3>
+                </div>
+                <ul className="space-y-3">
+                  <li className="flex items-start gap-3">
+                    <CheckCircle2 size={20} className="mt-0.5 flex-shrink-0" style={{ color: '#10b981' }} aria-hidden="true" />
+                    <span className="text-sm sm:text-base leading-relaxed" style={{ color: theme.text.secondary }}>
+                      支持触摸拖拽、缩放、旋转，操作流畅自然，响应速度快
+                    </span>
+                  </li>
+                  <li className="flex items-start gap-3">
+                    <CheckCircle2 size={20} className="mt-0.5 flex-shrink-0" style={{ color: '#10b981' }} aria-hidden="true" />
+                    <span className="text-sm sm:text-base leading-relaxed" style={{ color: theme.text.secondary }}>
+                      裁剪功能支持触摸手势，8个控制点适配移动端触摸区域
+                    </span>
+                  </li>
+                  <li className="flex items-start gap-3">
+                    <CheckCircle2 size={20} className="mt-0.5 flex-shrink-0" style={{ color: '#10b981' }} aria-hidden="true" />
+                    <span className="text-sm sm:text-base leading-relaxed" style={{ color: theme.text.secondary }}>
+                      图片上传支持多选，从相册批量选择图片，操作便捷
+                    </span>
+                  </li>
+                </ul>
+              </div>
+
+              {/* 界面适配 */}
+              <div className="p-6 sm:p-8 rounded-2xl border" style={{ backgroundColor: theme.background.card, borderColor: theme.border.default }}>
+                <div className="flex items-center gap-3 mb-4">
+                  <div className="w-10 h-10 rounded-lg flex items-center justify-center" style={{ backgroundColor: 'rgba(139, 92, 246, 0.1)' }}>
+                    <Maximize2 size={24} style={{ color: '#8b5cf6' }} aria-hidden="true" />
+                  </div>
+                  <h3 className="text-xl sm:text-2xl font-bold" style={{ color: theme.text.primary }}>界面完美适配</h3>
+                </div>
+                <ul className="space-y-3">
+                  <li className="flex items-start gap-3">
+                    <CheckCircle2 size={20} className="mt-0.5 flex-shrink-0" style={{ color: '#8b5cf6' }} aria-hidden="true" />
+                    <span className="text-sm sm:text-base leading-relaxed" style={{ color: theme.text.secondary }}>
+                      响应式设计，自动适配不同屏幕尺寸（手机、平板、桌面）
+                    </span>
+                  </li>
+                  <li className="flex items-start gap-3">
+                    <CheckCircle2 size={20} className="mt-0.5 flex-shrink-0" style={{ color: '#8b5cf6' }} aria-hidden="true" />
+                    <span className="text-sm sm:text-base leading-relaxed" style={{ color: theme.text.secondary }}>
+                      移动端底部操作栏优化，支持安全区域适配，不被系统UI遮挡
+                    </span>
+                  </li>
+                  <li className="flex items-start gap-3">
+                    <CheckCircle2 size={20} className="mt-0.5 flex-shrink-0" style={{ color: '#8b5cf6' }} aria-hidden="true" />
+                    <span className="text-sm sm:text-base leading-relaxed" style={{ color: theme.text.secondary }}>
+                      工具栏和面板针对移动端优化，按钮大小和间距更适合触摸操作
+                    </span>
+                  </li>
+                </ul>
+              </div>
+
+              {/* 性能优化 */}
+              <div className="p-6 sm:p-8 rounded-2xl border" style={{ backgroundColor: theme.background.card, borderColor: theme.border.default }}>
+                <div className="flex items-center gap-3 mb-4">
+                  <div className="w-10 h-10 rounded-lg flex items-center justify-center" style={{ backgroundColor: 'rgba(245, 158, 11, 0.1)' }}>
+                    <Zap size={24} style={{ color: '#f59e0b' }} aria-hidden="true" />
+                  </div>
+                  <h3 className="text-xl sm:text-2xl font-bold" style={{ color: theme.text.primary }}>性能优化</h3>
+                </div>
+                <ul className="space-y-3">
+                  <li className="flex items-start gap-3">
+                    <CheckCircle2 size={20} className="mt-0.5 flex-shrink-0" style={{ color: '#f59e0b' }} aria-hidden="true" />
+                    <span className="text-sm sm:text-base leading-relaxed" style={{ color: theme.text.secondary }}>
+                      智能性能检测，根据设备性能自动调整渲染效果
+                    </span>
+                  </li>
+                  <li className="flex items-start gap-3">
+                    <CheckCircle2 size={20} className="mt-0.5 flex-shrink-0" style={{ color: '#f59e0b' }} aria-hidden="true" />
+                    <span className="text-sm sm:text-base leading-relaxed" style={{ color: theme.text.secondary }}>
+                      高 DPI 屏幕支持，在 Retina 等高分辨率屏幕上显示清晰锐利
+                    </span>
+                  </li>
+                  <li className="flex items-start gap-3">
+                    <CheckCircle2 size={20} className="mt-0.5 flex-shrink-0" style={{ color: '#f59e0b' }} aria-hidden="true" />
+                    <span className="text-sm sm:text-base leading-relaxed" style={{ color: theme.text.secondary }}>
+                      图片处理在本地完成，不占用服务器资源，移动端也能快速响应
+                    </span>
+                  </li>
+                </ul>
+              </div>
+
+              {/* 功能完整支持 */}
+              <div className="p-6 sm:p-8 rounded-2xl border" style={{ backgroundColor: theme.background.card, borderColor: theme.border.default }}>
+                <div className="flex items-center gap-3 mb-4">
+                  <div className="w-10 h-10 rounded-lg flex items-center justify-center" style={{ backgroundColor: 'rgba(236, 72, 153, 0.1)' }}>
+                    <Layers size={24} style={{ color: '#ec4899' }} aria-hidden="true" />
+                  </div>
+                  <h3 className="text-xl sm:text-2xl font-bold" style={{ color: theme.text.primary }}>功能完整支持</h3>
+                </div>
+                <ul className="space-y-3">
+                  <li className="flex items-start gap-3">
+                    <CheckCircle2 size={20} className="mt-0.5 flex-shrink-0" style={{ color: '#ec4899' }} aria-hidden="true" />
+                    <span className="text-sm sm:text-base leading-relaxed" style={{ color: theme.text.secondary }}>
+                      移动端支持1-6列自动排列（PC端1-10列），满足不同布局需求
+                    </span>
+                  </li>
+                  <li className="flex items-start gap-3">
+                    <CheckCircle2 size={20} className="mt-0.5 flex-shrink-0" style={{ color: '#ec4899' }} aria-hidden="true" />
+                    <span className="text-sm sm:text-base leading-relaxed" style={{ color: theme.text.secondary }}>
+                      所有功能在移动端完整可用：裁剪、滤镜、拼接、导出等
+                    </span>
+                  </li>
+                  <li className="flex items-start gap-3">
+                    <CheckCircle2 size={20} className="mt-0.5 flex-shrink-0" style={{ color: '#ec4899' }} aria-hidden="true" />
+                    <span className="text-sm sm:text-base leading-relaxed" style={{ color: theme.text.secondary }}>
+                      移动端界面针对小屏幕优化，操作按钮和面板布局更紧凑合理
+                    </span>
+                  </li>
+                </ul>
+              </div>
+            </div>
+
+            {/* 浏览器兼容性说明 */}
+            <div className="mt-12 p-6 sm:p-8 rounded-2xl border" style={{ backgroundColor: theme.background.card, borderColor: theme.border.default }}>
+              <h3 className="text-xl sm:text-2xl font-bold mb-4" style={{ color: theme.text.primary }}>浏览器兼容性</h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <p className="text-sm sm:text-base font-medium mb-2" style={{ color: theme.text.secondary }}>移动端浏览器：</p>
+                  <ul className="space-y-1.5">
+                    <li className="flex items-center gap-2 text-sm" style={{ color: theme.text.tertiary }}>
+                      <CheckCircle2 size={16} style={{ color: '#10b981' }} aria-hidden="true" />
+                      <span>iOS Safari（iOS 12+）</span>
+                    </li>
+                    <li className="flex items-center gap-2 text-sm" style={{ color: theme.text.tertiary }}>
+                      <CheckCircle2 size={16} style={{ color: '#10b981' }} aria-hidden="true" />
+                      <span>Chrome（Android）</span>
+                    </li>
+                    <li className="flex items-center gap-2 text-sm" style={{ color: theme.text.tertiary }}>
+                      <CheckCircle2 size={16} style={{ color: '#10b981' }} aria-hidden="true" />
+                      <span>微信内置浏览器</span>
+                    </li>
+                    <li className="flex items-center gap-2 text-sm" style={{ color: theme.text.tertiary }}>
+                      <CheckCircle2 size={16} style={{ color: '#10b981' }} aria-hidden="true" />
+                      <span>其他现代移动浏览器</span>
+                    </li>
+                  </ul>
+                </div>
+                <div>
+                  <p className="text-sm sm:text-base font-medium mb-2" style={{ color: theme.text.secondary }}>桌面端浏览器：</p>
+                  <ul className="space-y-1.5">
+                    <li className="flex items-center gap-2 text-sm" style={{ color: theme.text.tertiary }}>
+                      <CheckCircle2 size={16} style={{ color: '#10b981' }} aria-hidden="true" />
+                      <span>Chrome / Edge（推荐）</span>
+                    </li>
+                    <li className="flex items-center gap-2 text-sm" style={{ color: theme.text.tertiary }}>
+                      <CheckCircle2 size={16} style={{ color: '#10b981' }} aria-hidden="true" />
+                      <span>Firefox</span>
+                    </li>
+                    <li className="flex items-center gap-2 text-sm" style={{ color: theme.text.tertiary }}>
+                      <CheckCircle2 size={16} style={{ color: '#10b981' }} aria-hidden="true" />
+                      <span>Safari（macOS）</span>
+                    </li>
+                    <li className="flex items-center gap-2 text-sm" style={{ color: theme.text.tertiary }}>
+                      <CheckCircle2 size={16} style={{ color: '#10b981' }} aria-hidden="true" />
+                      <span>Opera</span>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+
+            {/* 使用提示 */}
+            <div className="mt-8 p-6 sm:p-8 rounded-2xl" style={{ backgroundColor: 'rgba(59, 130, 246, 0.05)', border: '1px solid rgba(59, 130, 246, 0.2)' }}>
+              <div className="flex items-start gap-4">
+                <div className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0" style={{ backgroundColor: 'rgba(59, 130, 246, 0.1)' }}>
+                  <Zap size={20} style={{ color: '#3b82f6' }} aria-hidden="true" />
+                </div>
+                <div>
+                  <h4 className="text-base sm:text-lg font-semibold mb-2" style={{ color: theme.text.primary }}>移动端使用提示</h4>
+                  <ul className="space-y-2 text-sm sm:text-base" style={{ color: theme.text.secondary }}>
+                    <li>• 建议使用最新版本的浏览器以获得最佳体验</li>
+                    <li>• 首次使用建议允许浏览器访问相册权限，方便上传图片</li>
+                    <li>• 处理大尺寸图片时，建议在WiFi环境下使用，避免消耗过多流量</li>
+                    <li>• 所有图片处理都在本地完成，不会上传到服务器，保护您的隐私安全</li>
+                  </ul>
+                </div>
+              </div>
             </div>
           </div>
         </section>

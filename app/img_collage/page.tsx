@@ -167,6 +167,28 @@ export default function ImageCollagePage() {
     return () => document.removeEventListener('visibilitychange', handleVisibilityChange)
   }, [isMobile])
 
+  // 移动端：当设置面板打开时，禁止主页面滚动，防止滑动冲突
+  useEffect(() => {
+    if (!isMounted || !isMobile) return
+
+    if (isMobileSidebarExpanded) {
+      // 禁止主页面滚动
+      document.body.style.overflow = 'hidden'
+      // 同时禁止触摸滚动
+      document.body.style.touchAction = 'none'
+    } else {
+      // 恢复主页面滚动
+      document.body.style.overflow = ''
+      document.body.style.touchAction = ''
+    }
+
+    return () => {
+      // 清理：确保在组件卸载时恢复滚动
+      document.body.style.overflow = ''
+      document.body.style.touchAction = ''
+    }
+  }, [isMobileSidebarExpanded, isMounted, isMobile])
+
   // 当下载方式变化时，同步边框位置（仅在 downloadMode 变化时同步一次）
   // 使用 ref 跟踪上一次的 downloadMode，避免重复触发
   const prevDownloadModeRef = useRef(downloadMode)
@@ -1191,9 +1213,14 @@ export default function ImageCollagePage() {
 
             {/* 移动端控制面板 - 从右侧滑入 */}
             {/* 在 hydration 完成前隐藏，避免闪烁 */}
-            <div className={`fixed top-14 right-0 bottom-0 z-[60] transition-transform duration-300 ${
+            <div className={`fixed top-14 right-0 bottom-0 z-[110] transition-transform duration-300 ${
               !isMounted ? 'hidden' : isMobileSidebarExpanded ? 'translate-x-0' : 'translate-x-full'
-            }`}>
+            }`}
+            style={{
+              // 为底部工具栏预留空间
+              paddingBottom: 'calc(60px + env(safe-area-inset-bottom))',
+            }}
+            >
               <ControlSidebar
                   backgroundColor={backgroundColor}
                   backgroundImage={backgroundImage as any}
@@ -1245,7 +1272,7 @@ export default function ImageCollagePage() {
             {/* 在 hydration 完成前隐藏，避免闪烁 */}
             {isMounted && isMobileSidebarExpanded && (
               <div 
-                className="fixed inset-0 bg-black/30 z-[55] lg:hidden"
+                className="fixed inset-0 bg-black/30 z-[105] lg:hidden"
                 onClick={() => setIsMobileSidebarExpanded(false)}
               />
             )}

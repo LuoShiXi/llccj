@@ -17,10 +17,23 @@ interface ChangelogItem {
 
 const changelog: ChangelogItem[] = [
   {
+    version: "2.0.2",
+    date: "2025-12-12",
+    icon: Scissors,
+    highlight: true,
+    features: [],
+    improvements: [
+      "修复裁剪弹窗中图片像素失真问题：通过高 DPI（设备像素比）支持，大幅提升裁剪时图片显示清晰度，特别是在高分辨率屏幕上",
+      "修复裁剪时缩放和拖动导致图片不可见的问题：优化 canvas 绘制逻辑，确保图片位置和缩放状态正确显示",
+      "修复移动端底部工作栏被遮挡问题：优化弹窗底部安全区域适配，确保在 iOS Safari 等移动浏览器中底部操作栏完全可见",
+      "优化裁剪器渲染性能：采用高质量图像平滑算法，在保持清晰度的同时确保操作流畅"
+    ]
+  },
+  {
     version: "2.0.1",
     date: "2025-12-11",
     icon: Zap,
-    highlight: true,
+    highlight: false,
     features: [
       "支持原图直出：优化导出流程，支持直接导出原始清晰度图片"
     ],
