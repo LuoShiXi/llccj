@@ -517,14 +517,21 @@ export default function ImageCropper({ imageSrc, isOpen, onClose, onCropComplete
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center backdrop-blur-sm"
+      className="fixed inset-0 z-[150] flex items-center justify-center backdrop-blur-sm"
       onClick={(e) => e.target === e.currentTarget && handleClose()}
       style={{ 
         touchAction: "none",
         backgroundColor: "rgba(0, 0, 0, 0.75)"
       }}
     >
-      <div className="relative w-[95vw] h-[95vh] max-w-7xl max-h-[90vh] bg-gradient-to-br from-white to-gray-50 dark:from-[#1a1a1a] dark:to-[#252525] rounded-2xl shadow-2xl flex flex-col overflow-hidden border border-gray-200/50 dark:border-gray-700/50">
+      <div 
+        className="relative w-[95vw] h-[95vh] max-w-7xl max-h-[90vh] bg-gradient-to-br from-white to-gray-50 dark:from-[#1a1a1a] dark:to-[#252525] rounded-2xl shadow-2xl flex flex-col overflow-hidden border border-gray-200/50 dark:border-gray-700/50"
+        style={{
+          // iOS Safari 优化：确保弹窗底部不被遮挡
+          maxHeight: 'calc(90vh - env(safe-area-inset-bottom))',
+          height: 'calc(95vh - env(safe-area-inset-bottom))',
+        }}
+      >
         {/* 头部工具栏 - 优化配色 */}
         <div className="flex items-center justify-between px-5 py-3.5 border-b border-gray-200/80 dark:border-gray-700/80 bg-white/80 dark:bg-[#1a1a1a]/80 backdrop-blur-sm">
           <div className="flex items-center gap-3">
@@ -610,7 +617,12 @@ export default function ImageCropper({ imageSrc, isOpen, onClose, onCropComplete
         </div>
 
         {/* 底部操作栏 - 优化配色 */}
-        <div className="flex items-center gap-2 px-3 py-3 border-t border-gray-200/80 dark:border-gray-700/80 bg-white/80 dark:bg-[#1a1a1a]/80 backdrop-blur-sm overflow-x-auto">
+        <div 
+          className="flex items-center gap-2 px-3 py-3 border-t border-gray-200/80 dark:border-gray-700/80 bg-white/80 dark:bg-[#1a1a1a]/80 backdrop-blur-sm overflow-x-auto"
+          style={{
+            paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))',
+          }}
+        >
           {/* 移动端：所有按钮在一行显示 */}
           {typeof window !== 'undefined' && /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) ? (
             <>

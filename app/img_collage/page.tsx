@@ -1122,7 +1122,19 @@ export default function ImageCollagePage() {
             )}
 
           {/* 画布区域 - 占据剩余空间（不受图片操作按钮影响） */}
-          <div ref={mobileCanvasContainerRef} className="flex-1 min-h-0 flex flex-col overflow-hidden relative">
+          <div 
+            ref={mobileCanvasContainerRef} 
+            className="flex-1 min-h-0 flex flex-col overflow-hidden relative"
+            style={{
+              // iOS Safari 优化：允许在画布容器区域进行垂直滚动
+              // 这样用户可以在画布外的区域进行页面滚动
+              touchAction: 'pan-y pinch-zoom',
+              // 确保容器不会阻止滚动
+              WebkitOverflowScrolling: 'touch',
+              // 为底部工具栏预留空间（工具栏高度约 60px + safe-area）
+              paddingBottom: 'calc(60px + env(safe-area-inset-bottom))',
+            }}
+          >
             <PuzzleCanvas
               ref={isMobile ? mobilePuzzleCanvasRef : puzzleCanvasRef}
               images={selectedImageUrls}
@@ -1239,12 +1251,22 @@ export default function ImageCollagePage() {
             )}
           </div>
 
-          {/* 底部工具栏 - 包含上传按钮、下载按钮和设置按钮 */}
-          <div className="w-full bg-white/95 dark:bg-gray-900/95 backdrop-blur-md border-t border-gray-200/50 dark:border-gray-700/50 flex items-center justify-center gap-3 px-4 py-2 flex-shrink-0 z-40">
+        </div>
+        )}
+
+        {/* 移动端底部工具栏 - 移到布局容器外，确保始终可见 */}
+        {isMounted && isMobile && (
+          <div 
+            className="lg:hidden fixed left-0 right-0 bottom-0 w-full bg-white/95 dark:bg-gray-900/95 backdrop-blur-md border-t border-gray-200/50 dark:border-gray-700/50 flex items-center justify-center gap-3 px-4 py-2 z-[100]"
+            style={{
+              paddingBottom: 'max(0.5rem, env(safe-area-inset-bottom))',
+              paddingTop: '0.5rem',
+            }}
+          >
             {/* 上传按钮 */}
             {handleImageUpload && fileInputRef && (
               <label 
-                className={`flex-shrink-0 px-4 py-2 rounded-lg transition-all flex items-center gap-2 ${
+                className={`shrink-0 px-4 py-2 rounded-lg transition-all flex items-center gap-2 ${
                   images.length >= maxImages
                     ? 'bg-gray-100 dark:bg-gray-800 text-gray-400 dark:text-gray-500 cursor-not-allowed opacity-50'
                     : 'bg-orange-500 hover:bg-orange-600 text-white shadow-sm hover:shadow-md cursor-pointer active:scale-95'
@@ -1272,7 +1294,7 @@ export default function ImageCollagePage() {
             <button
               onClick={downloadImage}
               disabled={images.length === 0 || downloading}
-              className={`flex-shrink-0 px-4 py-2 rounded-lg transition-all flex items-center gap-2 ${
+              className={`shrink-0 px-4 py-2 rounded-lg transition-all flex items-center gap-2 ${
                 images.length === 0 || downloading
                   ? 'bg-gray-100 dark:bg-gray-800 text-gray-400 dark:text-gray-500 cursor-not-allowed opacity-50'
                   : 'bg-green-500 hover:bg-green-600 text-white shadow-sm hover:shadow-md active:scale-95'
@@ -1295,7 +1317,7 @@ export default function ImageCollagePage() {
             {/* 设置按钮 */}
             <button
               onClick={() => setIsMobileSidebarExpanded(!isMobileSidebarExpanded)}
-              className={`flex-shrink-0 px-4 py-2 rounded-lg transition-all flex items-center gap-2 ${
+              className={`shrink-0 px-4 py-2 rounded-lg transition-all flex items-center gap-2 ${
                 isMobileSidebarExpanded
                   ? 'bg-orange-500 text-white'
                   : 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700'
@@ -1306,7 +1328,6 @@ export default function ImageCollagePage() {
               <span className="text-sm font-medium">设置</span>
             </button>
           </div>
-        </div>
         )}
 
         {/* 图片裁剪组件 - 懒加载 */}

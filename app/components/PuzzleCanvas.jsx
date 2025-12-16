@@ -186,6 +186,8 @@ function PuzzleCanvas({
   const containerRef = useRef(null)
   // 网格背景层引用
   const gridBackgroundRef = useRef(null)
+  // 移动端检测
+  const [isMobile, setIsMobile] = useState(false)
   // 当前选中的图片ID（用于显示操作面板）
   const [selectedImageId, setSelectedImageId] = useState(null)
   // 提示信息显示状态
@@ -207,6 +209,19 @@ function PuzzleCanvas({
   // 标记组件已在客户端挂载（用于避免 hydration mismatch）
   useEffect(() => {
     setIsMounted(true)
+  }, [])
+
+  // 检测移动端设备
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    
+    const checkMobile = () => {
+      setIsMobile(window.innerWidth < 768)
+    }
+    
+    checkMobile()
+    window.addEventListener('resize', checkMobile)
+    return () => window.removeEventListener('resize', checkMobile)
   }, [])
   
   // 客户端 hydration 后更新容器尺寸
@@ -892,6 +907,9 @@ function PuzzleCanvas({
           padding: '0',
           margin: '0',
           boxSizing: 'border-box',
+          // 移动端：允许垂直滚动，但保持画布本身的交互
+          // 这样可以在画布外的区域进行页面滚动
+          touchAction: isMobile ? 'pan-y pinch-zoom' : 'auto',
           // 不限制比例时的样式
           ...(unrestrictedRatio ? {
             overflow: 'hidden',

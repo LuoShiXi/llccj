@@ -58,6 +58,19 @@ const features = [
     imagePosition: 'right'
   },
   {
+    icon: ZoomIn,
+    title: "图片缩放与旋转",
+    desc: "灵活的图片变换工具，支持自由缩放和旋转操作。选中图片后可通过拖拽控制点调整大小，支持任意角度旋转，精确控制图片的方向和尺寸。操作流畅自然，满足各种拼图需求。",
+    details: [
+      "支持拖拽缩放：选中图片后拖拽四角控制点即可调整大小，操作直观流畅",
+      "自由旋转功能：支持任意角度旋转，精确控制图片方向，满足多角度拼图需要",
+      "保持图片比例：缩放时自动保持原图宽高比，避免图片变形",
+      "实时预览效果：缩放和旋转操作实时显示，所见即所得",
+      "支持多图操作：可同时选中多张图片进行统一的缩放和旋转操作"
+    ],
+    imagePosition: 'left'
+  },
+  {
     icon: Sparkles,
     title: "12种专业滤镜",
     desc: "提供12种专业照片滤镜效果，包括复古暖色、柔和蓝调、高对比、清新绿调、黑白、复古低保真、柔和灰调、暖调复古、暖色增强、冷调青绿、强对比、柔和暖色等风格。一键应用，实时预览，可随时恢复原图。",
@@ -128,6 +141,7 @@ export default function HomeClient() {
   const getFeatureColors = [
     { iconColor: '#3b82f6', iconBg: 'rgba(59, 130, 246, 0.1)', textColor: '#1e40af' },
     { iconColor: '#10b981', iconBg: 'rgba(16, 185, 129, 0.1)', textColor: '#065f46' },
+    { iconColor: '#f59e0b', iconBg: 'rgba(245, 158, 11, 0.1)', textColor: '#92400e' },
     { iconColor: '#8b5cf6', iconBg: 'rgba(139, 92, 246, 0.1)', textColor: '#5b21b6' },
     { iconColor: '#ec4899', iconBg: 'rgba(236, 72, 153, 0.1)', textColor: '#9f1239' },
     { iconColor: '#06b6d4', iconBg: 'rgba(6, 182, 212, 0.1)', textColor: '#164e63' },
