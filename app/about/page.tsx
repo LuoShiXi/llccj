@@ -210,20 +210,6 @@ export default function About() {
               </div>
             </div>
 
-            {/* 免责声明 */}
-            <div className="p-6 sm:p-8 rounded-2xl backdrop-blur-sm border-2" style={{
-              backgroundColor: 'rgba(255, 255, 255, 0.6)',
-              borderColor: theme.border.strong,
-            }}>
-              <h2 className="text-xl font-bold mb-3" style={{ color: theme.text.primary }}>免责声明</h2>
-              <p className="text-sm sm:text-base leading-relaxed mb-3" style={{ color: theme.text.secondary }}>
-                本网站提供的照片滤镜功能使用通用的图像处理算法实现，所有滤镜算法均为独立开发，不涉及任何第三方知识产权。滤镜名称均为通用描述性名称（如"复古暖色"、"柔和蓝调"等），与任何第三方品牌、商标或服务无关。
-              </p>
-              <p className="text-sm sm:text-base leading-relaxed" style={{ color: theme.text.secondary }}>
-                本工具仅提供技术功能，不构成对任何第三方产品或服务的模仿或关联。用户使用本工具产生的任何内容，均由用户自行承担责任。
-              </p>
-            </div>
-
             {/* 联系方式 */}
             <div className="text-center space-y-6">
               <h2 className="text-2xl font-bold" style={{ color: theme.text.primary }}>联系我们</h2>

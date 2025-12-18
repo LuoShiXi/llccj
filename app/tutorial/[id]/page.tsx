@@ -319,7 +319,7 @@ export default function TutorialDetailPage({ params }: { params: Promise<{ id: s
                   </Link>
                   <Link
                     href="/img_collage"
-                    className="inline-flex items-center gap-2 px-6 py-3 rounded-lg transition-all font-medium"
+                    className="inline-flex items-center gap-2 px-6 py-3 rounded-lg transition-all font-medium dark:bg-blue-600 dark:hover:bg-blue-700"
                     style={{
                       backgroundColor: theme.button.primary,
                       color: theme.button.primaryText,

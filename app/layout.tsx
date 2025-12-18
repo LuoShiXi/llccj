@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next'
 import BaiduAutoPush from '~/components/BaiduAutoPush'
+import CloudflareAnalytics from '~/components/CloudflareAnalytics'
 import './globals.css'
 const logo = '/img/LOGO.png'
 
@@ -81,12 +82,11 @@ export default function RootLayout({
         {/* 移动端优化：iOS Safari 配置 */}
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />
         <meta name="apple-touch-fullscreen" content="no" />
-        {/* Cloudflare Web Analytics */}
-        <script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "8f137dce0a2e426ba6b824c8f60a3d2d"}'></script>
       </head>
       <body>
         {children}
         <BaiduAutoPush />
+        <CloudflareAnalytics />
       </body>
     </html>
   )

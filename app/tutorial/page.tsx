@@ -161,7 +161,7 @@ export default function Tutorial() {
               <div className="text-center pt-8">
                 <Link
                   href="/img_collage"
-                  className="inline-flex items-center gap-2 px-8 py-4 rounded-lg transition-all font-medium"
+                  className="inline-flex items-center gap-2 px-8 py-4 rounded-lg transition-all font-medium dark:bg-blue-600 dark:hover:bg-blue-700"
                   style={{
                     backgroundColor: theme.button.primary,
                     color: theme.button.primaryText,

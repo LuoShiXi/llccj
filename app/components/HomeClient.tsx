@@ -261,7 +261,7 @@ export default function HomeClient() {
       />
       {/* PC端：统一的顶部导航栏 */}
       <GlobalHeader />
-      
+
       {/* 内容层 */}
       <div className="relative z-10 min-h-screen">
         {/* 移动端头部已统一使用GlobalHeader */}
@@ -286,7 +286,7 @@ export default function HomeClient() {
               <p className="text-lg sm:text-xl max-w-2xl mx-auto leading-relaxed" style={{ color: theme.text.tertiary }}>
                 专业图片编辑工具，所有处理在浏览器本地完成，100% 保护您的隐私
               </p>
-              
+
               {/* 核心优势 */}
               <div className="flex flex-wrap items-center justify-center gap-6 sm:gap-8 pt-6">
                 {advantages.map((advantage, index) => {
@@ -300,12 +300,12 @@ export default function HomeClient() {
                 })}
               </div>
             </div>
-            
+
             {/* CTA 按钮 */}
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-6">
               <a
                 href="/img_collage"
-                className="w-full sm:w-auto px-10 sm:px-12 py-5 sm:py-6 text-lg sm:text-xl rounded-lg transition-all font-bold shadow-lg hover:shadow-xl touch-manipulation text-center transform hover:scale-105"
+                className="w-full sm:w-auto px-10 sm:px-12 py-5 sm:py-6 text-lg sm:text-xl rounded-lg transition-all font-bold shadow-lg hover:shadow-xl touch-manipulation text-center transform hover:scale-105 dark:bg-blue-600 dark:hover:bg-blue-700"
                 style={{
                   backgroundColor: theme.button.primary,
                   color: theme.button.primaryText,
@@ -370,54 +370,134 @@ export default function HomeClient() {
                 专业工具，简单易用，让每一张图片都成为艺术品
               </p>
             </div>
-            <div className="space-y-16 sm:space-y-20">
+            <div className="space-y-6 sm:space-y-8 lg:space-y-16">
               {features.map((feature, i) => {
                 const Icon = feature.icon;
                 const colorScheme = getFeatureColors[i % getFeatureColors.length];
-                
+
                 return (
                   <div
                     key={i}
-                    className="max-w-4xl mx-auto"
+                    className="w-full"
                   >
-                    {/* 文字内容区域 */}
-                    <div className="space-y-5 sm:space-y-6">
-                      <div className="flex items-center gap-3">
+                    {/* 移动端：卡片样式 */}
+                    <div
+                      className="lg:hidden p-6 sm:p-8 rounded-2xl border transition-all hover:shadow-lg"
+                      style={{
+                        backgroundColor: theme.background.card,
+                        borderColor: theme.border.default,
+                        boxShadow: '0 1px 3px 0 rgba(0, 0, 0, 0.05), 0 1px 2px 0 rgba(0, 0, 0, 0.03)',
+                      }}
+                      onMouseEnter={(e) => {
+                        e.currentTarget.style.borderColor = colorScheme.iconColor;
+                        e.currentTarget.style.boxShadow = '0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)';
+                      }}
+                      onMouseLeave={(e) => {
+                        e.currentTarget.style.borderColor = theme.border.default;
+                        e.currentTarget.style.boxShadow = '0 1px 3px 0 rgba(0, 0, 0, 0.05), 0 1px 2px 0 rgba(0, 0, 0, 0.03)';
+                      }}
+                    >
+                      <div className="space-y-5 sm:space-y-6">
+                        <div className="flex items-center gap-3 sm:gap-4">
+                          <div
+                            className="w-12 h-12 sm:w-14 sm:h-14 rounded-xl flex items-center justify-center shrink-0 transition-transform hover:scale-110"
+                            style={{
+                              backgroundColor: colorScheme.iconBg,
+                            }}
+                          >
+                            <Icon
+                              size={28}
+                              className="sm:w-8 sm:h-8"
+                              style={{ color: colorScheme.iconColor }}
+                              aria-hidden="true"
+                            />
+                          </div>
+                          <h3 className="text-xl sm:text-2xl md:text-3xl font-bold leading-tight" style={{ color: theme.text.primary }}>
+                            {feature.title}
+                          </h3>
+                        </div>
+
+                        <p className="text-base sm:text-lg leading-relaxed mb-2" style={{ color: theme.text.secondary }}>
+                          {feature.desc}
+                        </p>
+
+                        <ul className="space-y-3 sm:space-y-4">
+                          {feature.details.map((detail, idx) => (
+                            <li key={idx} className="flex items-start gap-3">
+                              <div
+                                className="w-1.5 h-1.5 rounded-full mt-2.5 shrink-0"
+                                style={{ backgroundColor: colorScheme.iconColor }}
+                              />
+                              <span className="text-sm sm:text-base leading-relaxed" style={{ color: theme.text.tertiary }}>
+                                {detail}
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    </div>
+
+                    {/* PC端：左右布局，更宽 */}
+                    <div
+                      className="hidden lg:flex items-start gap-8 xl:gap-12 p-8 xl:p-12 rounded-3xl border transition-all hover:shadow-xl"
+                      style={{
+                        backgroundColor: theme.background.card,
+                        borderColor: theme.border.default,
+                        boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)',
+                        flexDirection: feature.imagePosition === 'right' ? 'row-reverse' : 'row',
+                      }}
+                      onMouseEnter={(e) => {
+                        e.currentTarget.style.borderColor = colorScheme.iconColor;
+                        e.currentTarget.style.boxShadow = '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)';
+                        e.currentTarget.style.transform = 'translateY(-2px)';
+                      }}
+                      onMouseLeave={(e) => {
+                        e.currentTarget.style.borderColor = theme.border.default;
+                        e.currentTarget.style.boxShadow = '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)';
+                        e.currentTarget.style.transform = 'translateY(0)';
+                      }}
+                    >
+                      {/* 左侧：图标和标题区域 */}
+                      <div className="flex-shrink-0">
                         <div
-                          className="w-12 h-12 sm:w-14 sm:h-14 rounded-xl flex items-center justify-center flex-shrink-0"
+                          className="w-20 h-20 xl:w-24 xl:h-24 rounded-2xl flex items-center justify-center transition-transform hover:scale-110"
                           style={{
                             backgroundColor: colorScheme.iconBg,
                           }}
                         >
                           <Icon
-                            size={28}
-                            className="sm:w-8 sm:h-8"
+                            size={48}
+                            className="xl:w-14 xl:h-14"
                             style={{ color: colorScheme.iconColor }}
                             aria-hidden="true"
                           />
                         </div>
-                        <h3 className="text-2xl sm:text-3xl md:text-4xl font-bold leading-tight" style={{ color: theme.text.primary }}>
+                      </div>
+
+                      {/* 右侧：内容区域 */}
+                      <div className="flex-1 space-y-6">
+                        <h3 className="text-3xl xl:text-4xl font-bold leading-tight" style={{ color: theme.text.primary }}>
                           {feature.title}
                         </h3>
-                      </div>
-                      
-                      <p className="text-base sm:text-lg leading-relaxed mb-2" style={{ color: theme.text.secondary }}>
-                        {feature.desc}
-                      </p>
 
-                      <ul className="space-y-3 sm:space-y-4">
-                        {feature.details.map((detail, idx) => (
-                          <li key={idx} className="flex items-start gap-3">
-                            <div
-                              className="w-1.5 h-1.5 rounded-full mt-2.5 flex-shrink-0"
-                              style={{ backgroundColor: colorScheme.iconColor }}
-                            />
-                            <span className="text-sm sm:text-base leading-relaxed" style={{ color: theme.text.tertiary }}>
-                              {detail}
-                            </span>
-                          </li>
-                        ))}
-                      </ul>
+                        <p className="text-lg xl:text-xl leading-relaxed" style={{ color: theme.text.secondary }}>
+                          {feature.desc}
+                        </p>
+
+                        <ul className="space-y-4">
+                          {feature.details.map((detail, idx) => (
+                            <li key={idx} className="flex items-start gap-4">
+                              <div
+                                className="w-2 h-2 rounded-full mt-2.5 shrink-0"
+                                style={{ backgroundColor: colorScheme.iconColor }}
+                              />
+                              <span className="text-base xl:text-lg leading-relaxed" style={{ color: theme.text.tertiary }}>
+                                {detail}
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
                     </div>
                   </div>
                 );

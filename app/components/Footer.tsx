@@ -1,58 +1,200 @@
 // app/components/Footer.tsx
+import { lightTheme } from "~/theme/homeTheme";
+
 export default function Footer() {
   const currentYear = new Date().getFullYear()
+  const theme = lightTheme;
 
   return (
-    <footer className="w-full mt-auto bg-white border-t border-gray-200">
-      <div className="flex flex-col items-center py-8 sm:py-12 gap-6">
-        {/* 内链导航 */}
-        <nav className="flex flex-wrap items-center justify-center gap-6 sm:gap-8 text-sm">
-          <a
-            href="/"
-            className="text-gray-600 hover:text-gray-900 transition-colors"
-          >
-            首页
-          </a>
-          <a
-            href="/img_collage"
-            className="text-gray-600 hover:text-gray-900 transition-colors"
-          >
-            开始编辑
-          </a>
-          <a
-            href="/about"
-            className="text-gray-600 hover:text-gray-900 transition-colors"
-          >
-            关于我们
-          </a>
-          <a
-            href="/changelog"
-            className="text-gray-600 hover:text-gray-900 transition-colors"
-          >
-            更新日志
-          </a>
-        </nav>
+    <footer className="w-full mt-auto bg-gray-50 border-t" style={{ borderColor: theme.border.default }}>
+      <div className="flex flex-col">
+        {/* 顶部：分块内容，网格布局 */}
+        <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 lg:py-20">
+          <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-8 sm:gap-10 lg:gap-16">
+            {/* 导航链接块 */}
+            <div className="flex flex-col">
+              <h3
+                className="text-base sm:text-base lg:text-lg font-bold mb-4 sm:mb-5 pb-2 border-b"
+                style={{
+                  color: theme.text.primary,
+                  borderColor: theme.border.default
+                }}
+              >
+                导航
+              </h3>
+              <nav className="flex flex-col gap-3 sm:gap-3.5">
+                <a
+                  href="/"
+                  className="text-sm sm:text-base transition-colors duration-200 touch-manipulation"
+                  style={{ color: theme.text.tertiary }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.color = theme.gradient.from;
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.color = theme.text.tertiary;
+                  }}
+                >
+                  首页
+                </a>
+                <a
+                  href="/img_collage"
+                  className="text-sm sm:text-base transition-colors duration-200 touch-manipulation"
+                  style={{ color: theme.text.tertiary }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.color = theme.gradient.from;
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.color = theme.text.tertiary;
+                  }}
+                >
+                  开始编辑
+                </a>
+                <a
+                  href="/changelog"
+                  className="text-sm sm:text-base transition-colors duration-200 touch-manipulation"
+                  style={{ color: theme.text.tertiary }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.color = theme.gradient.from;
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.color = theme.text.tertiary;
+                  }}
+                >
+                  更新日志
+                </a>
+              </nav>
+            </div>
 
-        <div className="flex flex-col items-center gap-3">
-          <div className="flex flex-row flex-nowrap gap-2 text-sm text-gray-600">
-            <span>Copyright ©&nbsp;{currentYear}&nbsp;</span>
-            <a
-              href="#"
-              className="hover:text-gray-900 transition-colors"
-            >
-              IMeL
-            </a>
-            <span className="max-sm:hidden">版权所有</span>
+            {/* 关于我们块 */}
+            <div className="flex flex-col">
+              <h3
+                className="text-base sm:text-base lg:text-lg font-bold mb-4 sm:mb-5 pb-2 border-b"
+                style={{
+                  color: theme.text.primary,
+                  borderColor: theme.border.default
+                }}
+              >
+                关于
+              </h3>
+              <div className="flex flex-col gap-3 sm:gap-3.5">
+                <a
+                  href="/about"
+                  className="text-sm sm:text-base transition-colors duration-200 touch-manipulation"
+                  style={{ color: theme.text.tertiary }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.color = theme.gradient.from;
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.color = theme.text.tertiary;
+                  }}
+                >
+                  关于我们
+                </a>
+                <a
+                  href="/disclaimer"
+                  className="text-sm sm:text-base transition-colors duration-200 touch-manipulation"
+                  style={{ color: theme.text.tertiary }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.color = theme.gradient.from;
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.color = theme.text.tertiary;
+                  }}
+                >
+                  免责声明
+                </a>
+              </div>
+            </div>
+
+            {/* 友情链接块 */}
+            <div className="flex flex-col col-span-2 sm:col-span-2 lg:col-span-1">
+              <h3
+                className="text-base sm:text-base lg:text-lg font-bold mb-4 sm:mb-5 pb-2 border-b"
+                style={{
+                  color: theme.text.primary,
+                  borderColor: theme.border.default
+                }}
+              >
+                友情链接
+              </h3>
+              <nav className="flex flex-col gap-3 sm:gap-3.5" aria-label="友情链接">
+                <a
+                  href="https://tinypng.com/"
+                  target="_blank"
+                  rel="nofollow noopener noreferrer"
+                  title="TinyPNG - 智能图片压缩工具"
+                  className="text-sm sm:text-base transition-colors duration-200 touch-manipulation"
+                  style={{ color: theme.text.tertiary }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.color = theme.gradient.from;
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.color = theme.text.tertiary;
+                  }}
+                >
+                  TinyPNG
+                </a>
+                <a
+                  href="https://www.iloveimg.com/"
+                  target="_blank"
+                  rel="nofollow noopener noreferrer"
+                  title="iLoveIMG - 在线图片编辑工具"
+                  className="text-sm sm:text-base transition-colors duration-200 touch-manipulation"
+                  style={{ color: theme.text.tertiary }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.color = theme.gradient.from;
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.color = theme.text.tertiary;
+                  }}
+                >
+                  iLoveIMG
+                </a>
+              </nav>
+            </div>
           </div>
-          <span className="text-sm text-gray-500">
-            <a target="_blank" rel="noopener noreferrer" href="https://beian.miit.gov.cn/" className="hover:text-gray-700 transition-colors">
-              粤ICP备2025381904号-1
-            </a>
-          </span>
-          <div className="text-xs text-center max-w-2xl px-4 mt-2 text-gray-500 leading-relaxed">
-            <p>
-              免责声明：本网站提供的照片滤镜功能使用通用的图像处理算法实现，所有滤镜算法均为独立开发，不涉及任何第三方知识产权。滤镜名称均为通用描述性名称，与任何第三方品牌、商标或服务无关。
-            </p>
+        </div>
+
+        {/* 分隔线 */}
+        <div className="border-t" style={{ borderColor: theme.border.default }}></div>
+
+        {/* 底部：备案和声明 */}
+        <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+          <div className="flex flex-col items-center gap-3 sm:gap-4">
+            <div className="flex flex-row flex-wrap items-center justify-center gap-2 text-sm sm:text-base" style={{ color: theme.text.tertiary }}>
+              <span>Copyright ©&nbsp;{currentYear}&nbsp;</span>
+              <a
+                href="#"
+                className="transition-colors duration-200 font-medium"
+                style={{ color: theme.text.tertiary }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.color = theme.gradient.from;
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.color = theme.text.tertiary;
+                }}
+              >
+                IMeL
+              </a>
+              <span className="max-sm:hidden">版权所有</span>
+            </div>
+            <span className="text-sm sm:text-base" style={{ color: theme.text.muted }}>
+              <a
+                target="_blank"
+                rel="noopener noreferrer"
+                href="https://beian.miit.gov.cn/"
+                className="transition-colors duration-200 hover:underline"
+                style={{ color: theme.text.muted }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.color = theme.text.secondary;
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.color = theme.text.muted;
+                }}
+              >
+                粤ICP备2025381904号-1
+              </a>
+            </span>
           </div>
         </div>
       </div>
