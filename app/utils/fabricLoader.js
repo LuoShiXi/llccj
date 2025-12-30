@@ -24,6 +24,9 @@ export async function loadFabric() {
   // 开始加载
   loadingPromise = import('fabric').then((module) => {
     fabricModule = module
+    if (typeof window !== 'undefined') {
+      window.fabric = module
+    }
     return module
   })
 

@@ -15,8 +15,12 @@ function getContentBounds(canvas) {
   let hasImages = false
 
   allObjects.forEach((obj) => {
-    const pieceData = obj.get("pieceData")
-    if (pieceData && obj.visible !== false && obj.opacity > 0) {
+    const isImage = (obj.type === 'image' || obj.pieceData)
+    const isText = (obj.type === 'text' || obj.type === 'i-text' || obj.objectType === 'text' ||
+      (obj.get && obj.get('objectType') === 'text') ||
+      obj.type?.toLowerCase().includes('text'))
+
+    if ((isImage || isText) && obj.visible !== false && obj.opacity > 0) {
       hasImages = true
       obj.setCoords()
       const bounds = obj.getBoundingRect()
@@ -95,7 +99,7 @@ function drawBorderOnCanvas(ctx, {
       const originalY = y
       const originalW = w
       const originalH = h
-      
+
       if (x < 0) {
         w += x  // 减少宽度
         x = 0
@@ -112,7 +116,7 @@ function drawBorderOnCanvas(ctx, {
       }
       w = Math.max(0, w)
       h = Math.max(0, h)
-      
+
       // 如果边框位置被调整到 (0, 0) 且尺寸被大幅裁剪，说明内容边界在画布外部
       // 在这种情况下，不应该绘制边框，避免在左上角绘制一个不完整的边框
       if ((originalX < 0 || originalY < 0) && (w < originalW * 0.8 || h < originalH * 0.8)) {
@@ -213,11 +217,11 @@ export async function exportHighResImage({
     4: 2,
   }
   const actualScale = scaleMapping[exportScale] || exportScale // 如果不在映射中，使用原值作为后备
-  
+
   // 保存当前选中的对象，以便导出后恢复（在 try 块外部声明，以便在 finally 中也能访问）
   let activeObject = null
   let originalSelectionState = null
-  
+
   try {
     if (!canvas) {
       return null
@@ -227,12 +231,12 @@ export async function exportHighResImage({
     // Fabric.js 的 enableRetinaScaling 会自动将 canvas 物理分辨率放大到 逻辑尺寸 * DPR
     // 如果用户希望导出逻辑尺寸的图片，需要抵消 DPR 的影响
     const dpr = typeof window !== 'undefined' ? (window.devicePixelRatio || 1) : 1
-    
+
     // 检查 Fabric.js canvas 是否启用了 Retina 缩放
     // 如果启用了，canvas 的物理分辨率 = 逻辑尺寸 * DPR
     // 我们需要在导出时考虑这个因素
     const isRetinaEnabled = canvas.enableRetinaScaling !== false // 默认为 true
-    
+
     // 保存当前选中的对象，以便导出后恢复
     activeObject = canvas.getActiveObject()
 
@@ -244,95 +248,97 @@ export async function exportHighResImage({
         hasControls: activeObject.hasControls,
         hasRotatingPoint: activeObject.hasRotatingPoint,
       }
-      
+
       // 隐藏选中框和控制点，但不触发事件
       activeObject.hasBorders = false
-      activeObject.hasControls = false  
+      activeObject.hasControls = false
       activeObject.hasRotatingPoint = false
     }
-    
+
     // 直接渲染当前画布状态，不做任何修改
     canvas.renderAll()
-    
+
     // 异步等待确保渲染完成
     await new Promise(resolve => setTimeout(resolve, 50))
-    
-  // 如果按内容区域下载，需要计算图片边界
-  if (downloadMode === 'content') {
-    const allObjects = canvas.getObjects()
-    
-        // 先计算所有图片对象的边界框（不包含边框）
-        // 关键修复：需要同时计算显示尺寸边界（用于位置）和原始尺寸边界（用于导出尺寸）
-        let imageMinX = Infinity, imageMinY = Infinity, imageMaxX = -Infinity, imageMaxY = -Infinity
-        let hasImages = false
-        
-        // 关键修复：先找出所有图片的最小缩放比例（缩小最多的）
-        // 使用统一的 minScale 来保持图片之间的相对位置和大小关系
-        let globalMinScale = 1
-        allObjects.forEach((obj) => {
-          const pieceData = obj.get("pieceData")
-          if (pieceData && obj.visible !== false && obj.opacity > 0) {
-            const scaleX = obj.scaleX || 1
-            const scaleY = obj.scaleY || 1
-            const minScale = Math.max(Math.min(scaleX, scaleY), 0.001)
-            globalMinScale = Math.min(globalMinScale, minScale)
-          }
-        })
 
-        allObjects.forEach((obj) => {
-            // 只计算图片对象的边界
-            const pieceData = obj.get("pieceData")
-            if (pieceData && obj.visible !== false && obj.opacity > 0) {
-              hasImages = true
-              
-              // 关键修复：在显示尺寸上计算边界框，然后使用统一的 minScale 放大到原始尺寸
-              // 1. 在显示尺寸上计算边界框（考虑旋转）
-              obj.setCoords()
-              const displayBounds = obj.getBoundingRect()
-              
-              // 安全检查：确保边界框有效
-              if (!displayBounds || 
-                  !isFinite(displayBounds.left) || !isFinite(displayBounds.top) ||
-                  !isFinite(displayBounds.width) || !isFinite(displayBounds.height) ||
-                  displayBounds.width <= 0 || displayBounds.height <= 0) {
-                console.warn('[导出警告] 图片边界框无效，跳过', {
-                  imageId: pieceData.imageId,
-                  displayBounds,
-                })
-                return
-              }
-              
-              // 2. 使用统一的 minScale 将显示尺寸的边界框放大到原始尺寸的边界框
-              //    关键：所有图片使用相同的 minScale，保持相对位置和大小关系
-              //    原始边界框 = 显示边界框 / globalMinScale
-              const originalBoundsLeft = displayBounds.left / globalMinScale
-              const originalBoundsTop = displayBounds.top / globalMinScale
-              const originalBoundsRight = (displayBounds.left + displayBounds.width) / globalMinScale
-              const originalBoundsBottom = (displayBounds.top + displayBounds.height) / globalMinScale
-              
-              // 安全检查：确保原始边界框有效
-              if (!isFinite(originalBoundsLeft) || !isFinite(originalBoundsTop) ||
-                  !isFinite(originalBoundsRight) || !isFinite(originalBoundsBottom)) {
-                console.warn('[导出警告] 原始边界框无效，跳过', {
-                  imageId: pieceData.imageId,
-                  originalBoundsLeft,
-                  originalBoundsTop,
-                  originalBoundsRight,
-                  originalBoundsBottom,
-                  globalMinScale,
-                  displayBounds,
-                })
-                return
-              }
-              
-              // 3. 合并所有图片的原始尺寸边界框
-              imageMinX = Math.min(imageMinX, originalBoundsLeft)
-              imageMinY = Math.min(imageMinY, originalBoundsTop)
-              imageMaxX = Math.max(imageMaxX, originalBoundsRight)
-              imageMaxY = Math.max(imageMaxY, originalBoundsBottom)
-            }
-          })
-      
+    // 如果按内容区域下载，需要计算图片边界
+    if (downloadMode === 'content') {
+      const allObjects = canvas.getObjects()
+
+      // 先计算所有图片对象的边界框（不包含边框）
+      // 关键修复：需要同时计算显示尺寸边界（用于位置）和原始尺寸边界（用于导出尺寸）
+      let imageMinX = Infinity, imageMinY = Infinity, imageMaxX = -Infinity, imageMaxY = -Infinity
+      let hasImages = false
+
+      // 关键修复：先找出所有图片的最小缩放比例（缩小最多的）
+      // 使用统一的 minScale 来保持图片之间的相对位置和大小关系
+      let globalMinScale = 1
+      allObjects.forEach((obj) => {
+        const isImage = (obj.type === 'image' || obj.pieceData)
+        if (isImage && obj.visible !== false && obj.opacity > 0) {
+          const scaleX = obj.scaleX || 1
+          const scaleY = obj.scaleY || 1
+          const minScale = Math.max(Math.min(scaleX, scaleY), 0.001)
+          globalMinScale = Math.min(globalMinScale, minScale)
+        }
+      })
+
+      allObjects.forEach((obj) => {
+        // 只计算图片对象的边界，忽略文字
+        // 这样导出区域只由图片决定，文字如果在区域外会被裁剪
+        const isImage = (obj.type === 'image' || obj.pieceData)
+
+        if (isImage && obj.visible !== false && obj.opacity > 0) {
+          hasImages = true // 标记有需要绘制的内容
+
+          // 关键修复：在显示尺寸上计算边界框，然后使用统一的 minScale 放大到原始尺寸
+          // 1. 在显示尺寸上计算边界框（考虑旋转）
+          obj.setCoords()
+          const displayBounds = obj.getBoundingRect()
+
+          // 安全检查：确保边界框有效
+          if (!displayBounds ||
+            !isFinite(displayBounds.left) || !isFinite(displayBounds.top) ||
+            !isFinite(displayBounds.width) || !isFinite(displayBounds.height) ||
+            displayBounds.width <= 0 || displayBounds.height <= 0) {
+            console.warn('[导出警告] 图片边界框无效，跳过', {
+              type: obj.type,
+              displayBounds,
+            })
+            return
+          }
+
+          // 2. 使用统一的 minScale 将显示尺寸的边界框放大到原始尺寸的边界框
+          //    关键：所有图片使用相同的 minScale，保持相对位置和大小关系
+          //    原始边界框 = 显示边界框 / globalMinScale
+          const originalBoundsLeft = displayBounds.left / globalMinScale
+          const originalBoundsTop = displayBounds.top / globalMinScale
+          const originalBoundsRight = (displayBounds.left + displayBounds.width) / globalMinScale
+          const originalBoundsBottom = (displayBounds.top + displayBounds.height) / globalMinScale
+
+          // 安全检查：确保原始边界框有效
+          if (!isFinite(originalBoundsLeft) || !isFinite(originalBoundsTop) ||
+            !isFinite(originalBoundsRight) || !isFinite(originalBoundsBottom)) {
+            console.warn('[导出警告] 原始边界框无效，跳过', {
+              type: obj.type,
+              originalBoundsLeft,
+              originalBoundsTop,
+              originalBoundsRight,
+              originalBoundsBottom,
+              globalMinScale,
+              displayBounds,
+            })
+            return
+          }
+
+          // 3. 合并所有图片的原始尺寸边界框
+          imageMinX = Math.min(imageMinX, originalBoundsLeft)
+          imageMinY = Math.min(imageMinY, originalBoundsTop)
+          imageMaxX = Math.max(imageMaxX, originalBoundsRight)
+          imageMaxY = Math.max(imageMaxY, originalBoundsBottom)
+        }
+      })
+
       // 注意：边框是通过 after:render 事件绘制的，不在 canvas.getObjects() 中
       // 所以内容区域就是图片的边界，不需要额外扩展
       // 边框会在导出时单独绘制
@@ -342,8 +348,8 @@ export async function exportHighResImage({
         downloadMode = 'canvas'
       } else {
         // 安全检查：确保边界框已正确计算
-        if (imageMinX === Infinity || imageMinY === Infinity || 
-            imageMaxX === -Infinity || imageMaxY === -Infinity) {
+        if (imageMinX === Infinity || imageMinY === Infinity ||
+          imageMaxX === -Infinity || imageMaxY === -Infinity) {
           console.error('[导出错误] 边界框未正确计算', {
             imageMinX,
             imageMinY,
@@ -353,7 +359,7 @@ export async function exportHighResImage({
           })
           throw new Error('边界框未正确计算，无法导出')
         }
-        
+
         // 计算内容区域（不包含边框，因为边框是通过 after:render 绘制的，不在对象列表中）
         // 内容区域就是图片的边界
         const contentMinX = imageMinX
@@ -362,7 +368,7 @@ export async function exportHighResImage({
         const contentMaxY = imageMaxY
         const contentWidth = contentMaxX - contentMinX
         const contentHeight = contentMaxY - contentMinY
-        
+
         // 安全检查：确保内容区域尺寸有效
         if (contentWidth <= 0 || contentHeight <= 0 || !isFinite(contentWidth) || !isFinite(contentHeight)) {
           console.error('[导出错误] 内容区域尺寸无效', {
@@ -380,7 +386,7 @@ export async function exportHighResImage({
           })
           throw new Error(`内容区域尺寸无效，无法导出: width=${contentWidth}, height=${contentHeight}`)
         }
-        
+
         // 计算内容边界（用于边框绘制）
         const contentBounds = {
           minX: contentMinX,
@@ -388,18 +394,18 @@ export async function exportHighResImage({
           width: contentWidth,
           height: contentHeight,
         }
-        
+
         // 不修改原始 canvas，而是先导出整个高分辨率画布，再裁剪内容区域
         // 这样可以保持与画布下载相同的高分辨率处理逻辑
-        
+
         // 先使用与画布下载完全相同的方法导出整个画布（高分辨率）
         canvas.renderAll()
-        
+
         // 计算导出时的 exportScale 和内容区域尺寸
         const canvasSize = getCanvasSize()
         // 使用 actualScale 计算尺寸，按比例缩小，不截断内容
         const exportMultiplier = actualScale
-        
+
         // 关键修复：导出内容区域尺寸计算
         // 使用 actualScale 计算尺寸，按比例缩小，不截断内容
         // 所有倍率使用统一的公式，保持内容区域与图片的相对大小关系
@@ -407,14 +413,14 @@ export async function exportHighResImage({
         // 导出尺寸 = 原始尺寸边界框 * actualScale
         const exportContentWidth = contentWidth * actualScale
         const exportContentHeight = contentHeight * actualScale
-        
+
         // 保存全局 minScale，供后续图片绘制使用
         // 确保所有图片使用相同的缩放比例，保持相对位置和大小关系
         const globalMinScaleForExport = globalMinScale
-        
+
         // 安全检查：确保导出尺寸有效
         if (!isFinite(exportContentWidth) || !isFinite(exportContentHeight) ||
-            exportContentWidth <= 0 || exportContentHeight <= 0) {
+          exportContentWidth <= 0 || exportContentHeight <= 0) {
           console.error('[导出错误] 导出尺寸无效', {
             exportContentWidth,
             exportContentHeight,
@@ -428,22 +434,22 @@ export async function exportHighResImage({
           })
           throw new Error(`导出尺寸无效，无法导出: width=${exportContentWidth}, height=${exportContentHeight}`)
         }
-        
+
         // 调试信息
         console.log('[导出调试-内容区域尺寸]', {
           contentWidth: contentWidth,
           contentHeight: contentHeight,
           contentMinX: contentMinX,
           contentMinY: contentMinY,
-            contentMaxX: contentMaxX,
-            contentMaxY: contentMaxY,
-            exportScale: exportScale,
-            actualScale: actualScale,
-            exportContentWidth: exportContentWidth,
-            exportContentHeight: exportContentHeight,
-            说明: '在显示尺寸上计算边界框（考虑旋转），然后放大到原始尺寸，导出画布尺寸 = 原始尺寸边界框 * actualScale，图片使用原始尺寸 * actualScale，按比例缩小不截断',
+          contentMaxX: contentMaxX,
+          contentMaxY: contentMaxY,
+          exportScale: exportScale,
+          actualScale: actualScale,
+          exportContentWidth: exportContentWidth,
+          exportContentHeight: exportContentHeight,
+          说明: '在显示尺寸上计算边界框（考虑旋转），然后放大到原始尺寸，导出画布尺寸 = 原始尺寸边界框 * actualScale，图片使用原始尺寸 * actualScale，按比例缩小不截断',
         })
-        
+
         // 使用与画布下载相同的 toDataURL 方法导出高分辨率图片
         // 直接从原始图片元素绘制到高分辨率 canvas，而不是使用 toDataURL
         // 这样可以确保使用原始图片的完整分辨率，而不是缩小后的图片
@@ -454,18 +460,18 @@ export async function exportHighResImage({
           alpha: true,
           willReadFrequently: false
         })
-        
-    // 设置高质量渲染（根据文档要求：确保导出时使用最高质量）
-    // imageSmoothingQuality 设置为 'high' 可以提升图片渲染质量
-    fullExportCtx.imageSmoothingEnabled = true
-    fullExportCtx.imageSmoothingQuality = 'high'
-        
+
+        // 设置高质量渲染（根据文档要求：确保导出时使用最高质量）
+        // imageSmoothingQuality 设置为 'high' 可以提升图片渲染质量
+        fullExportCtx.imageSmoothingEnabled = true
+        fullExportCtx.imageSmoothingQuality = 'high'
+
         // 绘制背景
         if (canvas.backgroundColor) {
           fullExportCtx.fillStyle = canvas.backgroundColor
           fullExportCtx.fillRect(0, 0, fullExportCanvas.width, fullExportCanvas.height)
         }
-        
+
         // 绘制背景图片（如果有）
         if (canvas.backgroundImage && backgroundImageRef?.current) {
           const bgImg = backgroundImageRef.current
@@ -473,18 +479,18 @@ export async function exportHighResImage({
           if (bgImgElement && bgImgElement.complete) {
             const bgScale = backgroundImageScale || 1
             const bgOpacity = backgroundImageOpacity || 1
-            
+
             // 计算背景图片的缩放和位置
             const baseScale = Math.max(
               canvas.width / bgImg.width,
               canvas.height / bgImg.height
             ) * bgScale
-            
+
             const scaledWidth = bgImg.width * baseScale * exportMultiplier
             const scaledHeight = bgImg.height * baseScale * exportMultiplier
             const x = (fullExportCanvas.width - scaledWidth) / 2
             const y = (fullExportCanvas.height - scaledHeight) / 2
-            
+
             fullExportCtx.save()
             fullExportCtx.globalAlpha = bgOpacity
             fullExportCtx.drawImage(
@@ -495,7 +501,7 @@ export async function exportHighResImage({
             fullExportCtx.restore()
           }
         }
-        
+
         // 绘制所有图片对象，从原始 URL 重新加载图片以确保使用完整分辨率
         // 关键架构说明：
         // 1. 画布物理分辨率 = 显示尺寸（如 800x600），边距计算基于此
@@ -503,22 +509,22 @@ export async function exportHighResImage({
         // 3. 导出时从原始 URL 重新加载，使用完整分辨率绘制，确保导出质量
         const objects = canvas.getObjects()
         for (const obj of objects) {
-          if (obj.pieceData && obj instanceof fabric.FabricImage && obj.visible !== false && obj.opacity > 0) {
+          if ((obj.type === 'image' || obj.pieceData) && obj.visible !== false && obj.opacity > 0) {
             const pieceData = obj.get('pieceData')
             if (!pieceData || !pieceData.imageId) continue
-            
+
             // 从原始 URL 重新加载图片，确保使用完整分辨率
             // 这样可以避免使用画布上已缩小的图片，直接使用原始完整分辨率
             const originalImageUrl = pieceData.imageId
-            
+
             // 获取保存的原始尺寸（在 puzzlePieceUtils.js 中保存的）
             const originalWidth = obj.get('originalWidth')
             const originalHeight = obj.get('originalHeight')
-            
+
             // 从原始 URL 加载图片
             const originalImg = new Image()
             originalImg.crossOrigin = 'anonymous'
-            
+
             await new Promise((resolve, reject) => {
               originalImg.onload = () => resolve()
               originalImg.onerror = () => {
@@ -528,13 +534,13 @@ export async function exportHighResImage({
               }
               originalImg.src = originalImageUrl
             })
-            
+
             // 使用重新加载的原始图片的尺寸
             const finalOriginalWidth = originalImg.naturalWidth || originalWidth
             const finalOriginalHeight = originalImg.naturalHeight || originalHeight
-            
+
             if (finalOriginalWidth <= 0 || finalOriginalHeight <= 0) continue
-            
+
             // 调试信息：输出原始尺寸和导出尺寸
             console.log('[导出调试-内容区域]', {
               imageId: pieceData.imageId,
@@ -546,23 +552,23 @@ export async function exportHighResImage({
               scaleX: obj.scaleX,
               scaleY: obj.scaleY,
             })
-            
+
             // 核心原理：Fabric.js 对象尺寸 = 原始图片尺寸，通过 scaleX/scaleY 缩小显示
             // 导出时，我们已经从原始 URL 重新加载了图片，源图片使用完整原始分辨率
             // obj.width 是原始图片宽度（在 puzzlePieceUtils.js 中被设置为 originalWidth）
             // obj.scaleX 是显示缩放比例，表示图片在画布上的显示尺寸相对于原始尺寸的比例
-            
+
             // 获取画布的物理分辨率（实际像素尺寸）和逻辑尺寸
             const canvasPhysicalWidth = canvas.width || canvasSize.width
             const canvasPhysicalHeight = canvas.height || canvasSize.height
-            
+
             // 关键修复：根据用户提供的 Fabric.js 方案
             // 核心原理：导出尺寸应该直接使用原始尺寸 * exportScale，确保至少等于原始尺寸
-            
+
             // 1. 计算图片在画布上的显示尺寸（仅用于计算位置）
             const canvasDisplayWidth = obj.width * (obj.scaleX || 1)
             const canvasDisplayHeight = obj.height * (obj.scaleY || 1)
-            
+
             // 2. 导出尺寸计算
             //    使用 actualScale 计算尺寸，按比例缩小，不截断内容
             //    关键修复：所有倍率使用统一的公式，保持图片之间的相对大小关系
@@ -573,55 +579,55 @@ export async function exportHighResImage({
             // 始终按照 exportMultiplier 缩放，保持图片相对大小关系
             const finalDisplayWidth = displayWidth * (1 / globalMinScaleForExport) * exportMultiplier
             const finalDisplayHeight = displayHeight * (1 / globalMinScaleForExport) * exportMultiplier
-            
+
             // 4. 计算在导出 canvas 上的位置
             //    关键修复：在显示尺寸上计算边界框，然后放大到原始尺寸
             obj.setCoords() // 确保坐标已更新
-            
+
             // 在显示尺寸上获取边界框（考虑旋转）
             const displayBounds = obj.getBoundingRect()
-            
+
             // 安全检查：确保边界框有效
-            if (!displayBounds || 
-                !isFinite(displayBounds.left) || !isFinite(displayBounds.top) ||
-                !isFinite(displayBounds.width) || !isFinite(displayBounds.height) ||
-                displayBounds.width <= 0 || displayBounds.height <= 0) {
+            if (!displayBounds ||
+              !isFinite(displayBounds.left) || !isFinite(displayBounds.top) ||
+              !isFinite(displayBounds.width) || !isFinite(displayBounds.height) ||
+              displayBounds.width <= 0 || displayBounds.height <= 0) {
               console.warn('[导出警告] 图片边界框无效，跳过绘制', {
                 imageId: pieceData.imageId,
                 displayBounds,
               })
               continue
             }
-            
+
             // 关键修复：使用统一的 globalMinScale，保持图片之间的相对位置和大小关系
             // 1. 将显示位置转换为原始尺寸坐标系（使用统一的 globalMinScale）
             const originalLeft = (obj.left || 0) / globalMinScaleForExport
             const originalTop = (obj.top || 0) / globalMinScaleForExport
-            
+
             // 2. 计算原始尺寸坐标系下的旋转中心
             //    需要考虑 originX 和 originY
             const originX = obj.originX || 'left'
             const originY = obj.originY || 'top'
-            
+
             // 计算旋转中心相对于原点的偏移（在导出尺寸下，与画布区域导出保持一致）
             let originOffsetX = 0
             let originOffsetY = 0
-            
+
             if (originX === 'center') {
               originOffsetX = finalDisplayWidth / 2
             } else if (originX === 'right') {
               originOffsetX = finalDisplayWidth
             }
-            
+
             if (originY === 'center') {
               originOffsetY = finalDisplayHeight / 2
             } else if (originY === 'bottom') {
               originOffsetY = finalDisplayHeight
             }
-            
+
             const originalCenterX = originalLeft + originOffsetX
             const originalCenterY = originalTop + originOffsetY
-            
+
             // 3. 将原始尺寸坐标系的位置转换为导出画布坐标系
             //    关键修复：所有倍率使用统一的公式，保持位置计算一致
             //    导出画布坐标系 = (原始位置 - contentMinX) * exportMultiplier
@@ -629,15 +635,15 @@ export async function exportHighResImage({
             const exportTop = (originalTop - contentMinY) * exportMultiplier
             const exportCenterX = (originalCenterX - contentMinX) * exportMultiplier
             const exportCenterY = (originalCenterY - contentMinY) * exportMultiplier
-            
+
             // 4. 计算图片在导出画布上的位置
             //    与画布区域导出保持一致：从原点开始绘制，旋转中心是 exportCenterX
             const exportX = exportLeft
             const exportY = exportTop
-            
+
             // 安全检查：确保导出位置有效
             if (!isFinite(exportX) || !isFinite(exportY) ||
-                !isFinite(exportCenterX) || !isFinite(exportCenterY)) {
+              !isFinite(exportCenterX) || !isFinite(exportCenterY)) {
               console.warn('[导出警告] 导出位置无效，跳过绘制', {
                 imageId: pieceData.imageId,
                 exportX,
@@ -647,17 +653,17 @@ export async function exportHighResImage({
               })
               continue
             }
-            
+
             fullExportCtx.save()
-            
+
             // 应用透明度
             fullExportCtx.globalAlpha = obj.opacity !== undefined ? obj.opacity : 1
-            
+
             // 应用变换：旋转、翻转
             // 关键修复：使用边界框中心作为旋转中心
             const centerX = exportCenterX
             const centerY = exportCenterY
-            
+
             fullExportCtx.translate(centerX, centerY)
             if (obj.angle) {
               fullExportCtx.rotate((obj.angle * Math.PI) / 180)
@@ -669,7 +675,7 @@ export async function exportHighResImage({
               fullExportCtx.scale(1, -1)
             }
             fullExportCtx.translate(-centerX, -centerY)
-            
+
             // 从重新加载的原始图片绘制，使用原始分辨率
             // 源图片区域：使用原图的完整尺寸（finalOriginalWidth x finalOriginalHeight），确保最高质量
             // 目标区域：使用导出尺寸（exportDisplayWidth x exportDisplayHeight），保持画布边界
@@ -679,28 +685,41 @@ export async function exportHighResImage({
               0, 0, finalOriginalWidth, finalOriginalHeight, // 源图片区域（使用原始完整分辨率）
               exportX, exportY, finalDisplayWidth, finalDisplayHeight // 目标区域（使用导出尺寸）
             )
-            
+
             fullExportCtx.restore()
+          } else {
+            // 可能是文字或其他对象
+            const type = (obj.type || '').toLowerCase()
+            const isText = type.includes('text') || obj.objectType === 'text' || (obj.get && obj.get('objectType') === 'text')
+
+            if (isText && obj.visible !== false && obj.opacity > 0) {
+              fullExportCtx.save()
+              const scale = exportMultiplier
+              fullExportCtx.scale(scale, scale)
+              // 直接调用 render，它会处理 left, top, angle, scaleX, scaleY
+              if (obj.render) obj.render(fullExportCtx)
+              fullExportCtx.restore()
+            }
           }
         }
-        
+
         // 边框宽度需要按照与图片相同的逻辑缩放
         // 图片在显示时缩小了（scaleX/scaleY < 1），导出时放大到原始尺寸
         // 边框也应该按照相同的比例缩放：borderWidth * (1 / minScale) * actualScale
         const shouldDrawBorder = borderWidth > 0 && borderPosition === 'content'
         const borderWidthForCanvas = shouldDrawBorder ? borderWidth : 0
-        
+
         // 边框宽度 = 显示宽度 * (1 / globalMinScale) * actualScale
         // 使用统一的 globalMinScale，与图片使用相同的缩放比例
         // 这样边框的视觉大小在显示和导出时保持一致
         const scaledBorderWidth = borderWidthForCanvas * (1 / globalMinScaleForExport) * actualScale
-        
+
         // 创建高分辨率临时 canvas 用于裁剪内容区域
         const cropCanvas = document.createElement('canvas')
         // 画布尺寸 = 内容区域（已按 actualScale 缩放）+ 边框 * 2（也按 actualScale 缩放，保持视觉比例）
         cropCanvas.width = exportContentWidth + scaledBorderWidth * 2
         cropCanvas.height = exportContentHeight + scaledBorderWidth * 2
-        let cropCtx = cropCanvas.getContext('2d', { 
+        let cropCtx = cropCanvas.getContext('2d', {
           alpha: true,
           willReadFrequently: false
         })
@@ -722,25 +741,25 @@ export async function exportHighResImage({
         // 计算内容区域在导出 canvas 上的位置和尺寸（按 actualScale 缩放）
         const scaledMinX = contentMinX * exportMultiplier
         const scaledMinY = contentMinY * exportMultiplier
-        
+
         // 绘制所有图片对象到裁剪 canvas，从原始 URL 重新加载图片
         // 重用之前已声明的 objects 变量
         for (const obj of objects) {
-          if (obj.pieceData && obj instanceof fabric.FabricImage && obj.visible !== false && obj.opacity > 0) {
+          if ((obj.type === 'image' || obj.pieceData) && obj.visible !== false && obj.opacity > 0) {
             const pieceData = obj.get('pieceData')
             if (!pieceData || !pieceData.imageId) continue
-            
+
             // 从原始 URL 重新加载图片，确保使用完整分辨率
             const originalImageUrl = pieceData.imageId
-            
+
             // 获取保存的原始尺寸
             const originalWidth = obj.get('originalWidth')
             const originalHeight = obj.get('originalHeight')
-            
+
             // 从原始 URL 加载图片
             const originalImg = new Image()
             originalImg.crossOrigin = 'anonymous'
-            
+
             await new Promise((resolve, reject) => {
               originalImg.onload = () => resolve()
               originalImg.onerror = () => {
@@ -750,24 +769,24 @@ export async function exportHighResImage({
               }
               originalImg.src = originalImageUrl
             })
-            
+
             // 使用重新加载的原始图片的尺寸
             const finalOriginalWidth = originalImg.naturalWidth || originalWidth
             const finalOriginalHeight = originalImg.naturalHeight || originalHeight
-            
+
             if (finalOriginalWidth <= 0 || finalOriginalHeight <= 0) continue
-            
+
             // 关键修复：根据用户提供的 Fabric.js 方案
             // 核心原理：导出尺寸应该直接使用原始尺寸 * exportScale，确保至少等于原始尺寸
-            
+
             // 1. 计算图片在画布上的显示尺寸（仅用于计算位置）
             const canvasDisplayWidth = obj.width * (obj.scaleX || 1)
             const canvasDisplayHeight = obj.height * (obj.scaleY || 1)
-            
+
             // 获取画布的物理分辨率（实际像素尺寸）和逻辑尺寸
             const canvasPhysicalWidth = canvas.width || canvasSize.width
             const canvasPhysicalHeight = canvas.height || canvasSize.height
-            
+
             // 2. 导出尺寸计算
             //    使用 actualScale 计算尺寸，按比例缩小，不截断内容
             //    关键修复：所有倍率使用统一的公式，保持图片之间的相对大小关系
@@ -778,63 +797,63 @@ export async function exportHighResImage({
             // 始终按照 exportMultiplier 缩放，保持图片相对大小关系
             const finalDisplayWidth = displayWidth * (1 / globalMinScaleForExport) * exportMultiplier
             const finalDisplayHeight = displayHeight * (1 / globalMinScaleForExport) * exportMultiplier
-            
+
             // 4. 计算在导出 canvas 上的位置
             //    关键修复：使用统一的 globalMinScale，保持图片之间的相对位置和大小关系
             obj.setCoords() // 确保坐标已更新
-            
+
             // 在显示尺寸上获取边界框（考虑旋转）
             const displayBounds = obj.getBoundingRect()
-            
+
             // 关键修复：使用 actualScale 计算位置，按比例缩小，不截断内容
             const originX = obj.originX || 'left'
             const originY = obj.originY || 'top'
-            
+
             // 计算旋转中心相对于原点的偏移
             let originOffsetX = 0
             let originOffsetY = 0
-            
+
             if (originX === 'center') {
               originOffsetX = finalDisplayWidth / 2
             } else if (originX === 'right') {
               originOffsetX = finalDisplayWidth
             }
-            
+
             if (originY === 'center') {
               originOffsetY = finalDisplayHeight / 2
             } else if (originY === 'bottom') {
               originOffsetY = finalDisplayHeight
             }
-            
+
             // 关键修复：所有倍率使用统一的公式，保持位置计算一致
             // 1. 将显示位置转换为原始尺寸坐标系（使用统一的 globalMinScale）
             const originalLeft = (obj.left || 0) / globalMinScaleForExport
             const originalTop = (obj.top || 0) / globalMinScaleForExport
-            
+
             const originalCenterX = originalLeft + originOffsetX
             const originalCenterY = originalTop + originOffsetY
-            
+
             // 2. 将原始尺寸坐标系的位置转换为导出画布坐标系
             //    导出画布坐标系 = (原始位置 - contentMinX) * exportMultiplier
             const exportLeft = (originalLeft - contentMinX) * exportMultiplier
             const exportTop = (originalTop - contentMinY) * exportMultiplier
             const exportCenterX = (originalCenterX - contentMinX) * exportMultiplier
             const exportCenterY = (originalCenterY - contentMinY) * exportMultiplier
-            
+
             // 3. 计算图片在导出画布上的位置
             //    与画布区域导出保持一致：从原点开始绘制，旋转中心是 exportCenterX
             const exportX = exportLeft
             const exportY = exportTop
-            
+
             // 计算在裁剪 canvas 上的位置（相对于内容区域）
             // 裁剪 canvas 的坐标系 = 导出画布坐标系，所以直接使用 exportX 和 exportY
             const cropX = exportX + scaledBorderWidth
             const cropY = exportY + scaledBorderWidth
-            
+
             // 计算裁剪 canvas 上的中心点位置
             const cropCenterX = exportCenterX + scaledBorderWidth
             const cropCenterY = exportCenterY + scaledBorderWidth
-            
+
             // 只绘制在内容区域内的部分（使用边界框检查）
             // 获取边界框用于检查是否在裁剪区域内（使用统一的 globalMinScale）
             const exportBoundsWidth = (displayBounds.width / globalMinScaleForExport) * exportMultiplier
@@ -843,19 +862,19 @@ export async function exportHighResImage({
             const exportBoundsTop = (displayBounds.top / globalMinScaleForExport - contentMinY) * exportMultiplier
             const cropBoundsX = exportBoundsLeft + scaledBorderWidth
             const cropBoundsY = exportBoundsTop + scaledBorderWidth
-            
-            if (cropBoundsX + exportBoundsWidth > 0 && cropBoundsY + exportBoundsHeight > 0 && 
-                cropBoundsX < cropCanvas.width && cropBoundsY < cropCanvas.height) {
+
+            if (cropBoundsX + exportBoundsWidth > 0 && cropBoundsY + exportBoundsHeight > 0 &&
+              cropBoundsX < cropCanvas.width && cropBoundsY < cropCanvas.height) {
               cropCtx.save()
-              
+
               // 应用透明度
               cropCtx.globalAlpha = obj.opacity !== undefined ? obj.opacity : 1
-              
+
               // 应用变换：旋转、翻转
               // 关键修复：使用对象的实际中心点作为旋转中心
               const centerX = cropCenterX
               const centerY = cropCenterY
-              
+
               cropCtx.translate(centerX, centerY)
               if (obj.angle) {
                 cropCtx.rotate((obj.angle * Math.PI) / 180)
@@ -867,7 +886,7 @@ export async function exportHighResImage({
                 cropCtx.scale(1, -1)
               }
               cropCtx.translate(-centerX, -centerY)
-              
+
               // 从重新加载的原始图片绘制，使用原始分辨率
               // 导出尺寸已确保不超过原始尺寸，避免放大失真
               // 如果导出尺寸小于原始尺寸，drawImage 会进行高质量缩小，不会失真
@@ -876,12 +895,42 @@ export async function exportHighResImage({
                 0, 0, finalOriginalWidth, finalOriginalHeight, // 源图片区域（使用原始尺寸）
                 cropX, cropY, finalDisplayWidth, finalDisplayHeight // 目标区域（使用计算后的尺寸）
               )
-              
+
+              cropCtx.restore()
+            }
+            // 移除此处的 obj.render(cropCtx) 和 cropCtx.restore()，因为图片对象已经通过 drawImage 绘制
+            // 并且外层的 if 语句已经处理了 restore()
+          } else {
+            // 可能是文字或其他对象
+            const type = (obj.type || '').toLowerCase()
+            const isText = type.includes('text') || obj.objectType === 'text' || (obj.get && obj.get('objectType') === 'text')
+
+            if (isText && obj.visible !== false && obj.opacity > 0) {
+              cropCtx.save()
+
+              // 关键修复：文字需要跟随图片的"爆炸"缩放 (globalMinScale)
+              // 图片被还原到了 (Logical / globalMinScale) 的坐标系中
+              // 所以文字也需要应用这个 globalMinScale 的逆变换
+
+              const effectiveScale = exportMultiplier / globalMinScale
+              cropCtx.scale(effectiveScale, effectiveScale)
+
+              // 计算偏移量
+              // 目标公式：Dest = (Logical / globalMinScale - imageMinX) * exportMultiplier + border
+              // 当前变换：x_final = x_logical * effectiveScale + TranslateArg * effectiveScale
+              // TranslateArg = (scaledBorderWidth / exportMultiplier - imageMinX) * globalMinScale
+
+              const tx = (scaledBorderWidth / exportMultiplier - imageMinX) * globalMinScale
+              const ty = (scaledBorderWidth / exportMultiplier - imageMinY) * globalMinScale
+
+              cropCtx.translate(tx, ty)
+
+              if (obj.render) obj.render(cropCtx)
               cropCtx.restore()
             }
           }
         }
-        
+
         // 如果有边框，在导出的画布上绘制边框（使用统一的绘制函数）
         // 边框位置只取决于 borderPosition，不取决于 downloadMode
         // 边框宽度按 actualScale 缩放，保持视觉大小与显示时一致
@@ -894,7 +943,7 @@ export async function exportHighResImage({
             width: exportContentWidth,
             height: exportContentHeight,
           } : null
-          
+
           // 使用统一的边框绘制函数
           drawBorderOnCanvas(cropCtx, {
             borderWidth: scaledBorderWidth,
@@ -905,17 +954,17 @@ export async function exportHighResImage({
             canvasHeight: cropCanvas.height,
             contentBounds: scaledContentBounds,
           })
-          
+
         }
-        
+
         // 导出为 PNG（无损压缩格式）
         const finalDataUrl = cropCanvas.toDataURL('image/png')
-        
+
         // 验证导出的 dataURL 是否有效
         if (!finalDataUrl || finalDataUrl === 'data:,') {
           throw new Error('生成图片数据失败')
         }
-        
+
         return finalDataUrl
       }
     }
@@ -929,7 +978,7 @@ export async function exportHighResImage({
 
     // 再次确保所有对象都正确渲染
     canvas.renderAll()
-    
+
     // 异步等待确保渲染完成
     await new Promise(resolve => setTimeout(resolve, 50))
 
@@ -937,7 +986,7 @@ export async function exportHighResImage({
     // 我们会在导出后手动绘制边框，确保位置和大小准确
     // 通过在 canvas 上设置标志，让 after:render 事件跳过边框绘制
     canvas._isExporting = true
-    
+
     // 直接使用 toDataURL 导出，不使用 clipPath（避免尺寸为 0 的错误）
     // 注意：toDataURL 会触发 after:render 事件，但由于 _isExporting 标志，边框不会被绘制
     // 导出高分辨率图片
@@ -946,25 +995,25 @@ export async function exportHighResImage({
     // 2. 临时启用 objectCaching 以提高导出质量（如果对象禁用了缓存）
     // 3. 使用正确的 exportScale 和 quality 设置
     canvas.renderAll()
-    
+
     // 关键修复：按画布区域导出时，画布应该按照图片的缩放比例来放大
     // 图片在画布上缩小显示（scaleX < 1），导出时画布应该放大相同的倍数
     // 例如：图片原始尺寸 1800x3000，在画布上显示尺寸是 270（scaleX = 270/1800 = 0.15）
     // 缩放比例 = 1 / scaleX = 1 / 0.15 = 6.67（画布需要放大 6.67 倍）
     // 导出时，画布尺寸 = 画布显示尺寸 * (1 / min(scaleX)) * actualScale（按比例缩小，不截断）
-    
+
     // 获取逻辑尺寸（Fabric.js 的 canvas.width/height 返回的是逻辑尺寸，即使启用了 Retina 缩放）
     const canvasSize = getCanvasSize()
-    
+
     // DPR 处理：如果 Fabric.js 启用了 Retina 缩放，canvas 的物理分辨率 = 逻辑尺寸 * DPR
     // 但我们在导出时使用的是逻辑尺寸，所以不需要额外处理 DPR
     // 注意：由于我们手动创建新的 canvas 并绘制，我们导出的是基于逻辑尺寸的图片
     // 如果用户希望导出物理分辨率的图片，可以在 exportScale 中体现，但通常导出逻辑尺寸更合理
-    
+
     const objects = canvas.getObjects()
     let minScaleX = 1 // 最小的 scaleX，默认为1（不缩小）
     let minScaleY = 1 // 最小的 scaleY，默认为1（不缩小）
-    
+
     // 遍历所有图片，找出最小的缩放比例（即缩小最多的）
     for (const obj of objects) {
       if (obj.pieceData && obj instanceof fabric.FabricImage && obj.visible !== false && obj.opacity > 0) {
@@ -974,15 +1023,15 @@ export async function exportHighResImage({
         minScaleY = Math.min(minScaleY, scaleY)
       }
     }
-    
+
     // 使用最小的缩放比例（缩小最多的），确保所有图片都能完整显示
     // 防止除以 0 的情况
     const minScale = Math.max(Math.min(minScaleX, minScaleY), 0.001)
-    
+
     // 画布导出尺寸计算
     // 关键修复：使用 actualScale 计算尺寸，按比例缩小，不截断内容
     let exportCanvasWidth, exportCanvasHeight
-    
+
     if (actualScale === 1) {
       // actualScale = 1：画布尺寸应该能够容纳原始尺寸的图片
       // 关键修复：如果图片在画布上被缩小了，画布需要放大到能够容纳原始尺寸
@@ -996,14 +1045,14 @@ export async function exportHighResImage({
       exportCanvasWidth = canvasSize.width * (1 / minScale) * actualScale
       exportCanvasHeight = canvasSize.height * (1 / minScale) * actualScale
     }
-    
+
     // 浏览器对 Canvas 的最大尺寸有限制（通常是 16384x16384 像素）
     // 如果导出尺寸超过限制，需要缩小尺寸
     const MAX_CANVAS_SIZE = 16384
     let actualExportWidth = exportCanvasWidth
     let actualExportHeight = exportCanvasHeight
     let scaleDownFactor = 1
-    
+
     if (exportCanvasWidth > MAX_CANVAS_SIZE || exportCanvasHeight > MAX_CANVAS_SIZE) {
       const widthRatio = MAX_CANVAS_SIZE / exportCanvasWidth
       const heightRatio = MAX_CANVAS_SIZE / exportCanvasHeight
@@ -1016,7 +1065,7 @@ export async function exportHighResImage({
         缩小比例: scaleDownFactor.toFixed(4),
       })
     }
-    
+
     // 调试信息（包含 DPR 信息，便于排查文件大小问题）
     console.log('[导出调试-画布区域]', {
       canvasSize: `${canvasSize.width}x${canvasSize.height}`,
@@ -1032,7 +1081,7 @@ export async function exportHighResImage({
       scaleDownFactor: scaleDownFactor,
       说明: '导出尺寸基于逻辑尺寸计算，不受 DPR 影响（因为我们手动创建新 canvas 并绘制）',
     })
-    
+
     // 直接从原始图片元素绘制到高分辨率 canvas，而不是使用 toDataURL
     // 这样可以确保使用原始图片的完整分辨率，而不是缩小后的图片
     const exportCanvas = document.createElement('canvas')
@@ -1042,18 +1091,18 @@ export async function exportHighResImage({
       alpha: true,
       willReadFrequently: false
     })
-    
+
     // 设置高质量渲染（根据文档要求：确保导出时使用最高质量）
     // imageSmoothingQuality 设置为 'high' 可以提升图片渲染质量
     exportCtx.imageSmoothingEnabled = true
     exportCtx.imageSmoothingQuality = 'high'
-    
+
     // 绘制背景
     if (canvas.backgroundColor) {
       exportCtx.fillStyle = canvas.backgroundColor
       exportCtx.fillRect(0, 0, exportCanvas.width, exportCanvas.height)
     }
-    
+
     // 绘制背景图片（如果有）
     if (canvas.backgroundImage && backgroundImageRef?.current) {
       const bgImg = backgroundImageRef.current
@@ -1061,19 +1110,19 @@ export async function exportHighResImage({
       if (bgImgElement && bgImgElement.complete) {
         const bgScale = backgroundImageScale || 1
         const bgOpacity = backgroundImageOpacity || 1
-        
+
         // 计算背景图片的缩放和位置
         // 关键修复：使用实际的导出画布尺寸，而不是 canvasSize * actualScale
         const baseScale = Math.max(
           actualExportWidth / bgImg.width,
           actualExportHeight / bgImg.height
         ) * bgScale
-        
+
         const scaledWidth = bgImg.width * baseScale
         const scaledHeight = bgImg.height * baseScale
         const x = (actualExportWidth - scaledWidth) / 2
         const y = (actualExportHeight - scaledHeight) / 2
-        
+
         exportCtx.save()
         exportCtx.globalAlpha = bgOpacity
         exportCtx.drawImage(
@@ -1084,25 +1133,26 @@ export async function exportHighResImage({
         exportCtx.restore()
       }
     }
-    
+
     // 绘制所有图片对象，从原始 URL 重新加载图片以确保使用完整分辨率
     // 注意：objects 变量已经在上面计算画布尺寸时定义过了，这里直接使用
     for (const obj of objects) {
-      if (obj.pieceData && obj instanceof fabric.FabricImage && obj.visible !== false && obj.opacity > 0) {
-        const pieceData = obj.get('pieceData')
+      const isImage = (obj.type === 'image' || obj.pieceData)
+      if (isImage && obj.visible !== false && obj.opacity > 0) {
+        const pieceData = obj.get ? obj.get('pieceData') : obj.pieceData
         if (!pieceData || !pieceData.imageId) continue
-        
+
         // 从原始 URL 重新加载图片，确保使用完整分辨率
         const originalImageUrl = pieceData.imageId
-        
+
         // 获取保存的原始尺寸
         const originalWidth = obj.get('originalWidth')
         const originalHeight = obj.get('originalHeight')
-        
+
         // 从原始 URL 加载图片
         const originalImg = new Image()
         originalImg.crossOrigin = 'anonymous'
-        
+
         await new Promise((resolve, reject) => {
           originalImg.onload = () => resolve()
           originalImg.onerror = () => {
@@ -1112,33 +1162,33 @@ export async function exportHighResImage({
           }
           originalImg.src = originalImageUrl
         })
-        
+
         // 使用重新加载的原始图片的尺寸
         const finalOriginalWidth = originalImg.naturalWidth || originalWidth
         const finalOriginalHeight = originalImg.naturalHeight || originalHeight
-        
+
         if (finalOriginalWidth <= 0 || finalOriginalHeight <= 0) continue
-        
+
         // 核心原理：Fabric.js 对象尺寸 = 原始图片尺寸，通过 scaleX/scaleY 缩小显示
         // 导出时，我们已经从原始 URL 重新加载了图片，源图片使用完整原始分辨率
         // obj.width 是原始图片宽度（在 puzzlePieceUtils.js 中被设置为 originalWidth）
         // obj.scaleX 是显示缩放比例，表示图片在画布上的显示尺寸相对于原始尺寸的比例
-        
+
         // 获取画布的尺寸
         // 注意：Fabric.js 的 canvas.width/height 返回的是逻辑尺寸（即使启用了 Retina 缩放）
         // 物理分辨率 = 逻辑尺寸 * DPR（由 Fabric.js 内部处理，不影响我们的导出计算）
         // 我们导出时使用逻辑尺寸，确保导出的图片尺寸与用户期望一致
         const canvasPhysicalWidth = canvas.width || canvasSize.width
         const canvasPhysicalHeight = canvas.height || canvasSize.height
-        
+
         // 1. 计算图片在画布上的显示尺寸
         const canvasDisplayWidth = obj.width * (obj.scaleX || 1)
         const canvasDisplayHeight = obj.height * (obj.scaleY || 1)
-        
+
         // 2. 导出尺寸计算
         //    使用 actualScale 计算尺寸，按比例缩小，不截断内容
         let finalDisplayWidth, finalDisplayHeight
-        
+
         if (actualScale === 1) {
           // actualScale = 1：直接使用原始尺寸，不缩放
           // 关键修复：使用原始尺寸，画布已经放大到能够容纳原始尺寸
@@ -1151,13 +1201,13 @@ export async function exportHighResImage({
           //    画布和图片都按照相同的比例缩放（按比例缩小，不截断）
           const exportDisplayWidth = canvasDisplayWidth * (1 / minScale) * actualScale
           const exportDisplayHeight = canvasDisplayHeight * (1 / minScale) * actualScale
-          
+
           // 始终按照 actualScale 缩放，即使小于原始尺寸也要按比例缩小
           // 应用 scaleDownFactor（如果画布尺寸超过浏览器限制）
           finalDisplayWidth = exportDisplayWidth * scaleDownFactor
           finalDisplayHeight = exportDisplayHeight * scaleDownFactor
         }
-        
+
         // 调试信息：输出原始尺寸和导出尺寸
         console.log('[导出调试]', {
           imageId: pieceData.imageId,
@@ -1175,21 +1225,21 @@ export async function exportHighResImage({
           objLeft: obj.left,
           objTop: obj.top,
         })
-        
+
         // 4. 计算在导出 canvas 上的位置
         //    关键修复：使用 obj.left 和 obj.top 作为对象原点位置
         //    旋转是围绕对象的原点进行的，所以位置应该基于 obj.left 和 obj.top
         obj.setCoords() // 确保坐标已更新
-        
+
         // 计算位置缩放比例（应用 scaleDownFactor）
         const positionScaleX = (actualExportWidth / canvasPhysicalWidth)
         const positionScaleY = (actualExportHeight / canvasPhysicalHeight)
-        
+
         // 使用对象的原点位置（obj.left 和 obj.top）
         // 这是对象在画布上的实际位置，旋转是围绕这个点进行的
         const exportLeft = (obj.left || 0) * positionScaleX
         const exportTop = (obj.top || 0) * positionScaleY
-        
+
         // 计算对象的旋转中心
         // 在 Fabric.js 中，旋转是围绕对象的原点进行的
         // 对于图片，通常 originX 和 originY 是 'left' 和 'top'，所以旋转中心是相对于原点的
@@ -1197,31 +1247,31 @@ export async function exportHighResImage({
         // 但需要考虑 originX 和 originY 的影响
         const originX = obj.originX || 'left'
         const originY = obj.originY || 'top'
-        
+
         // 计算旋转中心相对于原点的偏移
         let originOffsetX = 0
         let originOffsetY = 0
-        
+
         if (originX === 'center') {
           originOffsetX = finalDisplayWidth / 2
         } else if (originX === 'right') {
           originOffsetX = finalDisplayWidth
         }
-        
+
         if (originY === 'center') {
           originOffsetY = finalDisplayHeight / 2
         } else if (originY === 'bottom') {
           originOffsetY = finalDisplayHeight
         }
-        
+
         // 旋转中心在导出画布上的位置
         const exportCenterX = exportLeft + originOffsetX
         const exportCenterY = exportTop + originOffsetY
-        
+
         // 绘制位置：从原点开始绘制
         const exportX = exportLeft
         const exportY = exportTop
-        
+
         // 调试信息：输出位置信息
         console.log('[导出调试-位置]', {
           imageId: pieceData.imageId,
@@ -1237,17 +1287,17 @@ export async function exportHighResImage({
           exportCenter: `${exportCenterX.toFixed(2)}, ${exportCenterY.toFixed(2)}`,
           导出尺寸: `${finalDisplayWidth}x${finalDisplayHeight}`,
         })
-        
+
         exportCtx.save()
-        
+
         // 应用透明度
         exportCtx.globalAlpha = obj.opacity !== undefined ? obj.opacity : 1
-        
+
         // 应用变换：旋转、翻转
         // 关键修复：使用对象的实际中心点作为旋转中心
         const centerX = exportCenterX
         const centerY = exportCenterY
-        
+
         exportCtx.translate(centerX, centerY)
         if (obj.angle) {
           exportCtx.rotate((obj.angle * Math.PI) / 180)
@@ -1259,7 +1309,7 @@ export async function exportHighResImage({
           exportCtx.scale(1, -1)
         }
         exportCtx.translate(-centerX, -centerY)
-        
+
         // 从重新加载的原始图片绘制，使用原始分辨率
         // 关键：源图片区域使用原始完整尺寸（finalOriginalWidth x finalOriginalHeight）
         // 目标区域使用计算后的导出尺寸（finalDisplayWidth x finalDisplayHeight）
@@ -1275,11 +1325,27 @@ export async function exportHighResImage({
           0, 0, finalOriginalWidth, finalOriginalHeight, // 源图片区域（使用原始完整分辨率）
           exportX, exportY, finalDisplayWidth, finalDisplayHeight // 目标区域（使用计算后的导出尺寸）
         )
-        
+
         exportCtx.restore()
+      } else {
+        // 可能是文字或其他对象
+        const type = (obj.type || '').toLowerCase()
+        const isText = type.includes('text') || obj.objectType === 'text' || (obj.get && obj.get('objectType') === 'text')
+
+        if (isText && obj.visible !== false && obj.opacity > 0) {
+          exportCtx.save()
+          // 此处必须使用逻辑尺寸计算比例，因为 obj.left/top 等属性是逻辑单位
+          const scaleX = actualExportWidth / canvasSize.width
+          const scaleY = actualExportHeight / canvasSize.height
+          exportCtx.scale(scaleX, scaleY)
+
+          if (obj.setCoords) obj.setCoords()
+          obj.render(exportCtx)
+          exportCtx.restore()
+        }
       }
     }
-    
+
     // 生成 dataURL（使用 PNG 格式，无损压缩）
     let dataUrl
     try {
@@ -1302,13 +1368,13 @@ export async function exportHighResImage({
       // 创建临时 canvas 来绘制边框
       const img = new Image()
       img.crossOrigin = 'anonymous'
-      
+
       await new Promise((resolve, reject) => {
         img.onload = () => resolve()
         img.onerror = () => reject(new Error('Image load failed'))
         img.src = dataUrl
       })
-      
+
       // 创建带边框的画布（尺寸与原始图片相同）
       const borderCanvas = document.createElement('canvas')
       borderCanvas.width = img.width
@@ -1317,19 +1383,19 @@ export async function exportHighResImage({
         alpha: true,
         willReadFrequently: false
       })
-      
+
       // 设置高质量渲染（根据文档要求：确保导出时使用最高质量）
       // imageSmoothingQuality 设置为 'high' 可以提升图片渲染质量
       borderCtx.imageSmoothingEnabled = true
       borderCtx.imageSmoothingQuality = 'high'
-      
+
       // 计算实际缩放比例
       // 关键修复：使用实际的导出画布尺寸（actualExportWidth/Height），而不是 canvas.width/height
       // 因为画布尺寸可能已经根据图片原始尺寸放大了，并且可能被 scaleDownFactor 缩小
       const actualScaleX = img.width / canvas.width
       const actualScaleY = img.height / canvas.height
       const actualScale = Math.min(actualScaleX, actualScaleY) // 使用较小的缩放比例确保不超出边界
-      
+
       // 边框宽度需要按照与画布相同的逻辑缩放
       // 画布在导出时按照 (1 / minScale) * sizeScale 放大，然后可能被 scaleDownFactor 缩小
       // 边框也应该按照相同的比例放大，确保视觉大小与显示时一致
@@ -1337,7 +1403,7 @@ export async function exportHighResImage({
       // 注意：使用逻辑尺寸 canvasSize.width，不受 DPR 影响
       const canvasScale = img.width / canvasSize.width
       const scaledBorderWidth = borderWidth * canvasScale
-      
+
       // 计算内容边界（使用实际缩放比例，因为图片位置需要缩放）
       const bounds = getContentBounds(canvas)
       const scaledContentBounds = bounds ? {
@@ -1346,25 +1412,25 @@ export async function exportHighResImage({
         width: bounds.width * actualScale,
         height: bounds.height * actualScale,
       } : null
-      
+
       // 注意：边框宽度不缩放，保持视觉大小不变
-      
+
       // 先绘制背景（如果有），确保背景在图片和边框之下
       if (canvas.backgroundColor && canvas.backgroundColor !== 'transparent') {
         borderCtx.fillStyle = canvas.backgroundColor
         borderCtx.fillRect(0, 0, borderCanvas.width, borderCanvas.height)
       }
-      
+
       // 然后绘制原始图片（由于 _isExporting 标志，toDataURL 中不会包含边框）
       borderCtx.drawImage(img, 0, 0)
-      
+
       // 如果边框位置是 content 且内容边界在画布外部（导致边框被调整到左上角），不绘制边框
       // 避免在左上角出现不完整的边框
       if (borderPosition === 'content' && scaledContentBounds) {
         const padding = scaledBorderWidth
         const borderX = scaledContentBounds.minX - padding
         const borderY = scaledContentBounds.minY - padding
-        
+
         // 如果边框位置被调整到 (0, 0) 附近，说明内容边界在画布外部
         // 在这种情况下，不应该绘制边框，避免在左上角绘制一个不完整的边框
         if (borderX < scaledBorderWidth && borderY < scaledBorderWidth) {
@@ -1377,7 +1443,7 @@ export async function exportHighResImage({
           return dataUrl
         }
       }
-      
+
       // 使用统一的边框绘制函数（边框位置只取决于 borderPosition）
       drawBorderOnCanvas(borderCtx, {
         borderWidth: scaledBorderWidth,
@@ -1388,11 +1454,11 @@ export async function exportHighResImage({
         canvasHeight: img.height,
         contentBounds: scaledContentBounds,
       })
-      
+
       // 获取带边框的 dataURL（使用 PNG 格式，无损压缩）
       dataUrl = borderCanvas.toDataURL('image/png')
     }
-    
+
     // 恢复画布原始设置和导出标志
     canvas.clipToCanvas = originalClipToCanvas
     canvas._isExporting = false

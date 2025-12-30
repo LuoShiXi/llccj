@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 
 const SITE_URL = "https://llccj.cn";
 const PAGE_URL = `${SITE_URL}/img_collage`;
-const TITLE_CN = "免费在线图片编辑器 - 拼接裁剪滤镜高清导出 | llccj.cn";
+const TITLE_CN = "免费在线图片编辑器 - 拼接裁剪滤镜高清导出 | IMeL";
 const TITLE_EN = "Free Online Image Editor - Crop, Filter, Collage, HD Export";
 const TITLE = TITLE_CN;
 const DESCRIPTION_CN = "免费在线图片编辑器，支持多张图片自由拼接、拖拽裁剪、旋转缩放、12种滤镜效果，无水印高清导出，纯本地处理，保护隐私安全。";

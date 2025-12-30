@@ -210,9 +210,9 @@ export default function HomeClient() {
     "url": "https://llccj.cn",
     "image": {
       "@type": "ImageObject",
-      "url": "https://llccj.cn/img/LOGO.png",
-      "width": 1200,
-      "height": 630
+      "url": "https://llccj.cn/img/LOGO-big.png",
+      "width": 512,
+      "height": 512
     },
     "inLanguage": "zh-CN",
     "datePublished": "2024-01-01",
@@ -235,13 +235,13 @@ export default function HomeClient() {
     },
     "publisher": {
       "@type": "Organization",
-      "name": "llccj.cn",
+      "name": "在线图片编辑工具",
       "url": "https://llccj.cn",
       "logo": {
         "@type": "ImageObject",
-        "url": "https://llccj.cn/img/LOGO.png",
-        "width": 1200,
-        "height": 630
+        "url": "https://llccj.cn/img/LOGO-big.png",
+        "width": 512,
+        "height": 512
       }
     },
     "sameAs": [
@@ -277,7 +277,7 @@ export default function HomeClient() {
                     backgroundImage: `linear-gradient(to right, ${theme.gradient.from}, ${theme.gradient.to})`
                   }}
                 >
-                  免费在线图片编辑
+                  免费在线图片编辑工具
                 </span>
               </h1>
               <p className="text-2xl sm:text-3xl md:text-4xl max-w-3xl mx-auto font-medium leading-relaxed" style={{ color: theme.text.secondary }}>

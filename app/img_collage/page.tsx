@@ -55,9 +55,12 @@ interface PuzzleCanvasRef {
   restoreCanvasState: (state: any) => void
   setPositionedPieces: (pieces: any[]) => void
   fabricCanvasRef: React.RefObject<any>
+  addText: () => void
+  updateActiveObjectStyle: (style: any) => void
+  deleteActiveObject: () => void
 }
 
-const logo: string = '/img/LOGO.png'
+const go: string = '/img/LOGO.png'
 
 // 图片拼接应用，使用PuzzleCanvas组件处理拼图逻辑
 export default function ImageCollagePage() {
@@ -96,6 +99,10 @@ export default function ImageCollagePage() {
   const [borderColor, setBorderColor] = useState('#d1d5db') // 边框颜色（浅灰色）
   const [borderPosition, setBorderPosition] = useState('content') // 边框位置：'canvas' | 'content' - 画布边界 | 图片区域边界
 
+  // 文字编辑状态
+  const [activeObjectType, setActiveObjectType] = useState<string | null>(null)
+  const [activeTextStyle, setActiveTextStyle] = useState<any>(null)
+
   // 画布比例状态（从PuzzleCanvas中移出，在这里管理）
   const [aspectRatio, setAspectRatio] = useState("1:1")
   // 不限制比例状态 - 初始值统一为false，避免hydration mismatch
@@ -115,12 +122,12 @@ export default function ImageCollagePage() {
   const [isMobileSidebarExpanded, setIsMobileSidebarExpanded] = useState(false)
   // 客户端挂载状态，用于避免hydration mismatch
   const [isMounted, setIsMounted] = useState(false)
-  
+
   // 在客户端挂载后设置isMounted，避免hydration mismatch
   useEffect(() => {
     setIsMounted(true)
   }, [])
-  
+
   // 使用useEffect在客户端挂载后检测设备类型，避免hydration mismatch
   useEffect(() => {
     const checkMobile = () => {
@@ -131,14 +138,14 @@ export default function ImageCollagePage() {
       // 如果切换到移动端，且当前比例不支持，则切换到1:1，并启用不限制比例
       if (mobile) {
         if (aspectRatio === "16:9" || aspectRatio === "4:3" || aspectRatio === "16:10" || aspectRatio === "3:2") {
-        setAspectRatio("1:1")
-      }
+          setAspectRatio("1:1")
+        }
         // 移动端默认不限制比例
         setUnrestrictedRatio(true)
       } else {
         // PC端默认限制比例
         setUnrestrictedRatio(false)
-    }
+      }
     }
     // 立即执行一次，确保在客户端首次渲染时设置正确的值
     checkMobile()
@@ -309,7 +316,7 @@ export default function ImageCollagePage() {
   useEffect(() => {
     // 等待 isMounted 和 isMobile 正确设置后再执行
     if (!isMounted) return
-    
+
     if (isMobile) {
       // 移动端时，重置PC端的初始化状态
       if (pcInitializedRef.current) {
@@ -321,7 +328,7 @@ export default function ImageCollagePage() {
 
     // PC端逻辑
     const currentImageIds = new Set(images.map((img: ImageItem) => img.id))
-    
+
     // 初始化：记录当前所有图片的ID（只在PC端且未初始化时执行）
     if (!pcInitializedRef.current) {
       prevPcImageIdsRef.current = currentImageIds
@@ -359,7 +366,7 @@ export default function ImageCollagePage() {
   useEffect(() => {
     // 等待 isMounted 和 isMobile 正确设置后再执行
     if (!isMounted) return
-    
+
     if (!isMobile) {
       // PC端时，重置移动端的初始化状态
       mobileInitializedRef.current = false
@@ -368,7 +375,7 @@ export default function ImageCollagePage() {
     }
 
     const currentImageIds = new Set(images.map((img: ImageItem) => img.id))
-    
+
     // 初始化：记录当前所有图片的ID
     if (!mobileInitializedRef.current) {
       prevMobileImageIdsRef.current = currentImageIds
@@ -493,10 +500,10 @@ export default function ImageCollagePage() {
 
   // 获取当前选中的图片ID（从 PuzzleCanvas ref）
   const [selectedImageIdFromCanvas, setSelectedImageIdFromCanvas] = useState<string | null>(null)
-  
+
   // 图库收起状态
   const [isImageLibraryCollapsed, setIsImageLibraryCollapsed] = useState(true) // 默认收起
-  
+
   // 滤镜面板显示状态
   const [showFilterPanel, setShowFilterPanel] = useState(false)
 
@@ -623,7 +630,7 @@ export default function ImageCollagePage() {
     }
 
     setDownloading(true)
-    
+
     try {
       // 确保画布完全渲染后再导出
       const canvas = currentCanvasRef.current.fabricCanvasRef?.current
@@ -632,7 +639,7 @@ export default function ImageCollagePage() {
         // 等待一帧，确保渲染完成
         await new Promise(resolve => requestAnimationFrame(resolve))
       }
-      
+
       // Call the export function from PuzzleCanvas with selected resolution and download mode
       const dataUrl = await currentCanvasRef.current.exportHighResImage(exportResolution, downloadMode)
 
@@ -646,29 +653,29 @@ export default function ImageCollagePage() {
         alert("导出失败：图片数据无效")
         return
       }
-      
+
       // Create download link
       const link = document.createElement("a")
       const modeText = downloadMode === 'content' ? '图片区域' : '画布尺寸'
       const fileName = `图片作品_${modeText}_${exportResolution}x_${Date.now()}.png`
-      
+
       // 设置下载属性
       link.download = fileName
       link.href = dataUrl
       link.style.display = 'none'
-      
+
       // 添加到 DOM
       document.body.appendChild(link)
-      
+
       // 使用 setTimeout 确保链接已添加到 DOM
       await new Promise(resolve => setTimeout(resolve, 10))
-      
+
       // 触发点击
       link.click()
-      
+
       // 清理
       await new Promise(resolve => setTimeout(resolve, 100))
-      
+
       try {
         if (link.parentNode) {
           document.body.removeChild(link)
@@ -676,7 +683,7 @@ export default function ImageCollagePage() {
       } catch (cleanupError) {
         // 清理失败，忽略错误
       }
-      
+
       // 释放 blob URL（如果需要的话）
       // 注意：dataURL 不需要释放，只有 blob URL 才需要
     } catch (error) {
@@ -792,6 +799,52 @@ export default function ImageCollagePage() {
     }
   }, [isMobile])
 
+  // 处理文字添加
+  const handleAddText = useCallback(() => {
+    const currentCanvasRef = isMobile ? mobilePuzzleCanvasRef : puzzleCanvasRef
+    if (currentCanvasRef.current?.addText) {
+      currentCanvasRef.current.addText()
+    }
+  }, [isMobile])
+
+  // 处理文字样式更新
+  const handleUpdateTextStyle = (style: any) => {
+    puzzleCanvasRef.current?.updateActiveObjectStyle(style)
+    if (isMobile && mobilePuzzleCanvasRef.current) {
+      mobilePuzzleCanvasRef.current.updateActiveObjectStyle(style)
+    }
+    // Optimistically update local state
+    setActiveTextStyle((prev: any) => ({ ...prev, ...style }))
+  }
+
+  // 删除当前选中的文字
+  const handleDeleteText = () => {
+    if (puzzleCanvasRef.current?.deleteActiveObject) puzzleCanvasRef.current.deleteActiveObject()
+    if (isMobile && mobilePuzzleCanvasRef.current?.deleteActiveObject) {
+      mobilePuzzleCanvasRef.current.deleteActiveObject()
+    }
+  }
+
+  // 处理选择变化
+  const handleSelectionChange = useCallback((selection: { type: string, style?: any } | null) => {
+    console.log('Selection change received:', selection)
+    if (!selection) {
+      setActiveObjectType(null)
+      setActiveTextStyle(null)
+      return
+    }
+
+    if (selection.type === 'text') {
+      console.log('Switching to text editing mode')
+      setActiveObjectType('text')
+      setActiveTextStyle(selection.style)
+    } else {
+      console.log('Switching to other selection mode:', selection.type)
+      setActiveObjectType(selection.type)
+      setActiveTextStyle(null)
+    }
+  }, [])
+
   // 结构化数据 (JSON-LD Schema) - 优化版，包含评分、发布者等信息
   // 注意：name 必须与首页完全区分开，使用独立的工具专属名称，避免被百度认为是重复页面
   const structuredData = {
@@ -843,7 +896,7 @@ export default function ImageCollagePage() {
       <main className="w-full h-full bg-white dark:bg-[#0a0a0a] p-0 relative transition-colors flex flex-col overflow-hidden">
         {/* PC端：统一的顶部导航栏 */}
         <GlobalHeader />
-        
+
         {/* SEO: H1 标题 - 对屏幕阅读器可见，视觉上隐藏 */}
         <h1 className="sr-only">{TITLE_CN}</h1>
         {/* SEO: H2 子标题 - 描述主要功能区域 */}
@@ -866,63 +919,64 @@ export default function ImageCollagePage() {
         {/* 桌面端布局：flex-row - 左侧画布区，右侧固定侧边栏 */}
         {/* PC端专用：使用独立的CSS类，避免与移动端冲突 */}
         {isMounted && !isMobile && (
-        <div className="flex flex-1 min-h-0 flex-row overflow-hidden relative">
-          {/* 左侧：画布区域 */}
-          <div ref={canvasContainerRef} className="flex-1 min-h-0 flex items-center justify-center overflow-hidden relative">
-            {/* 画布 */}
-            <PuzzleCanvas
-              ref={isMobile ? mobilePuzzleCanvasRef : puzzleCanvasRef}
-              images={selectedImageUrls}
-              onImageDoubleClick={handleCanvasImageDoubleClick}
-              maxImages={maxImages}
-              totalImageCount={images.length}
-              {...({ previewMode: false } as any)}
-              disableImageSelection={false}
-              magneticSnapEnabled={magneticSnapEnabled}
-              magneticSnapDistance={magneticSnapDistance}
-              imageSpacing={imageSpacing}
-              autoArrange={autoArrange}
-              columns={columns}
-              rows={rows as any}
-              backgroundColor={backgroundColor}
-              backgroundImage={backgroundImage as any}
-              backgroundImageScale={backgroundImageScale}
-              backgroundImageOpacity={backgroundImageOpacity}
-              onDownload={downloadImage}
-              selectedImageUrls={selectedImageUrls}
-              onDeleteImage={handleDeleteImageByUrl}
-              onImageUpload={handleImageUpload}
-              fileInputRef={fileInputRef}
-              onImagesExceedLimit={handleImagesExceedLimit}
-              exportResolution={exportResolution}
-              onExportResolutionChange={setExportResolution}
-              downloadMode={downloadMode}
-              borderWidth={borderWidth}
-              borderColor={borderColor}
-              borderPosition={borderPosition}
-              aspectRatio={aspectRatio}
-              onAspectRatioChange={setAspectRatio}
-              aspectRatioOptions={aspectRatioOptions}
-              unrestrictedRatio={unrestrictedRatio}
-            />
+          <div className="flex flex-1 min-h-0 flex-row overflow-hidden relative">
+            {/* 左侧：画布区域 */}
+            <div ref={canvasContainerRef} className="flex-1 min-h-0 flex items-center justify-center overflow-hidden relative">
+              {/* 画布 */}
+              <PuzzleCanvas
+                ref={isMobile ? mobilePuzzleCanvasRef : puzzleCanvasRef}
+                images={selectedImageUrls}
+                onImageDoubleClick={handleCanvasImageDoubleClick}
+                maxImages={maxImages}
+                totalImageCount={images.length}
+                {...({ previewMode: false } as any)}
+                disableImageSelection={false}
+                magneticSnapEnabled={magneticSnapEnabled}
+                magneticSnapDistance={magneticSnapDistance}
+                imageSpacing={imageSpacing}
+                autoArrange={autoArrange}
+                columns={columns}
+                rows={rows as any}
+                backgroundColor={backgroundColor}
+                backgroundImage={backgroundImage as any}
+                backgroundImageScale={backgroundImageScale}
+                backgroundImageOpacity={backgroundImageOpacity}
+                onDownload={downloadImage}
+                selectedImageUrls={selectedImageUrls}
+                onDeleteImage={handleDeleteImageByUrl}
+                onImageUpload={handleImageUpload}
+                fileInputRef={fileInputRef}
+                onImagesExceedLimit={handleImagesExceedLimit}
+                exportResolution={exportResolution}
+                onExportResolutionChange={setExportResolution}
+                downloadMode={downloadMode}
+                borderWidth={borderWidth}
+                borderColor={borderColor}
+                borderPosition={borderPosition}
+                aspectRatio={aspectRatio}
+                onAspectRatioChange={setAspectRatio}
+                aspectRatioOptions={aspectRatioOptions}
+                unrestrictedRatio={unrestrictedRatio}
+                onSelectionChange={handleSelectionChange}
+              />
 
-            {/* 图片操作按钮容器 - 画布内右侧悬浮，仅在选中图片时显示 */}
-            {selectedImageIdFromCanvas && (
-              <div
-                className="absolute right-0 top-32 flex flex-col items-center gap-2 p-2 bg-transparent"
-                style={{
-                  zIndex: 40,
-                }}
-              >
+              {/* 图片操作按钮容器 - 画布内右侧悬浮，仅在选中图片时显示 */}
+              {selectedImageIdFromCanvas && (
+                <div
+                  className="absolute right-0 top-32 flex flex-col items-center gap-2 p-2 bg-transparent"
+                  style={{
+                    zIndex: 40,
+                  }}
+                >
                   {/* 裁剪按钮 */}
                   <button
                     onClick={(e: React.MouseEvent<HTMLButtonElement>) => {
                       e.stopPropagation()
                       handleCropImage(selectedImageIdFromCanvas)
                     }}
-                  className="flex flex-col items-center gap-1 transition-all duration-200 active:scale-95 cursor-pointer group"
+                    className="flex flex-col items-center gap-1 transition-all duration-200 active:scale-95 cursor-pointer group"
                     aria-label="裁剪选中的图片"
-                  title="裁剪"
+                    title="裁剪"
                   >
                     <div className="w-11 h-11 rounded-lg flex items-center justify-center hover:bg-blue-50 dark:hover:bg-blue-900/20">
                       <Crop size={20} strokeWidth={2} className="text-blue-500 dark:text-blue-400 group-hover:scale-110 transition-transform" aria-hidden="true" />
@@ -936,16 +990,15 @@ export default function ImageCollagePage() {
                       e.stopPropagation()
                       setShowFilterPanel(!showFilterPanel)
                     }}
-                  className="flex flex-col items-center gap-1 transition-all duration-200 active:scale-95 cursor-pointer group"
+                    className="flex flex-col items-center gap-1 transition-all duration-200 active:scale-95 cursor-pointer group"
                     aria-label="应用滤镜"
-                  title="滤镜"
+                    title="滤镜"
                   >
-                    <div className={`w-11 h-11 rounded-lg flex items-center justify-center ${
-                      showFilterPanel ? 'bg-orange-50 dark:bg-orange-900/20' : 'hover:bg-orange-50 dark:hover:bg-orange-900/20'
-                    }`}>
-                      <Sparkles 
-                        size={20} 
-                        strokeWidth={2} 
+                    <div className={`w-11 h-11 rounded-lg flex items-center justify-center ${showFilterPanel ? 'bg-orange-50 dark:bg-orange-900/20' : 'hover:bg-orange-50 dark:hover:bg-orange-900/20'
+                      }`}>
+                      <Sparkles
+                        size={20}
+                        strokeWidth={2}
                         className={`${showFilterPanel ? 'text-orange-600 dark:text-orange-400' : 'text-orange-500 dark:text-orange-400'} group-hover:scale-110 transition-transform`}
                         aria-hidden="true"
                       />
@@ -965,263 +1018,268 @@ export default function ImageCollagePage() {
                         }
                       }
                     }}
-                  className="flex flex-col items-center gap-1 transition-all duration-200 active:scale-95 cursor-pointer group"
+                    className="flex flex-col items-center gap-1 transition-all duration-200 active:scale-95 cursor-pointer group"
                     aria-label="删除选中的图片"
-                  title="删除"
+                    title="删除"
                   >
                     <div className="w-11 h-11 rounded-lg flex items-center justify-center hover:bg-rose-50 dark:hover:bg-rose-900/20">
                       <Trash2 size={20} strokeWidth={2} className="text-rose-500 dark:text-rose-400 group-hover:scale-110 transition-transform" aria-hidden="true" />
                     </div>
                     <span className="text-xs text-gray-700 dark:text-gray-300 font-medium">删除</span>
                   </button>
-              </div>
-            )}
+                </div>
+              )}
 
-            {/* 桌面端滤镜面板 - 跟随滤镜按钮右侧显示 */}
-            <FilterPanel
-              selectedImageId={selectedImageIdFromCanvas}
-              images={images}
-              puzzleCanvasRef={isMobile ? mobilePuzzleCanvasRef : puzzleCanvasRef}
-              selectedImageUrls={selectedImageUrls}
-              selectedImageIds={selectedImageIds}
-              onImageUpdate={handleImageUpdate}
-              onImagesUpdate={setImages}
-              showPanel={showFilterPanel}
-              onClose={() => setShowFilterPanel(false)}
-              position={{
-                right: '80px', // 按钮容器宽度(60px左右) + 间距(20px)
-                top: '80px'
-              }}
-              isMobile={false}
+              {/* 桌面端滤镜面板 - 跟随滤镜按钮右侧显示 */}
+              <FilterPanel
+                selectedImageId={selectedImageIdFromCanvas}
+                images={images}
+                puzzleCanvasRef={isMobile ? mobilePuzzleCanvasRef : puzzleCanvasRef}
+                selectedImageUrls={selectedImageUrls}
+                selectedImageIds={selectedImageIds}
+                onImageUpdate={handleImageUpdate}
+                onImagesUpdate={setImages}
+                showPanel={showFilterPanel}
+                onClose={() => setShowFilterPanel(false)}
+                position={{
+                  right: '80px', // 按钮容器宽度(60px左右) + 间距(20px)
+                  top: '80px'
+                }}
+                isMobile={false}
+              />
+            </div>
+
+            {/* 右侧：固定侧边栏控制面板 */}
+            <ControlSidebar
+              backgroundColor={backgroundColor}
+              backgroundImage={backgroundImage as any}
+              backgroundImageScale={backgroundImageScale}
+              backgroundImageOpacity={backgroundImageOpacity}
+              onBackgroundColorChange={setBackgroundColor}
+              onBackgroundImageChange={setBackgroundImage}
+              onBackgroundImageScaleChange={setBackgroundImageScale}
+              onBackgroundImageOpacityChange={setBackgroundImageOpacity}
+              magneticSnapEnabled={magneticSnapEnabled}
+              magneticSnapDistance={magneticSnapDistance}
+              onMagneticSnapToggle={() => setMagneticSnapEnabled(!magneticSnapEnabled)}
+              onMagneticSnapDistanceChange={setMagneticSnapDistance}
+              imageSpacing={imageSpacing}
+              onImageSpacingChange={setImageSpacing}
+              autoArrange={autoArrange}
+              onAutoArrangeChange={setAutoArrange}
+              columns={columns}
+              onColumnsChange={setColumns}
+              rows={rows as any}
+              onRowsChange={setRows}
+              exportResolution={exportResolution}
+              onExportResolutionChange={setExportResolution}
+              downloadMode={downloadMode}
+              onDownloadModeChange={setDownloadMode}
+              onDownload={downloadImage}
+              downloading={downloading}
+              borderWidth={borderWidth}
+              onBorderWidthChange={setBorderWidth}
+              borderColor={borderColor}
+              onBorderColorChange={setBorderColor}
+              borderPosition={borderPosition}
+              onBorderPositionChange={setBorderPosition}
+              onImageUpload={handleImageUpload}
+              fileInputRef={fileInputRef}
+              currentImageCount={images.length}
+              maxImages={maxImages}
+              aspectRatio={aspectRatio}
+              onAspectRatioChange={setAspectRatio}
+              aspectRatioOptions={aspectRatioOptions as any}
+              unrestrictedRatio={unrestrictedRatio}
+              onUnrestrictedRatioChange={setUnrestrictedRatio}
+              // 文字控制器
+              onAddText={handleAddText}
+              activeObjectType={activeObjectType as any}
+              activeTextStyle={activeTextStyle}
+              onUpdateTextStyle={handleUpdateTextStyle}
+              onDeleteText={handleDeleteText}
             />
-          </div>
 
-          {/* 右侧：固定侧边栏控制面板 */}
-          <ControlSidebar
-                  backgroundColor={backgroundColor}
-                  backgroundImage={backgroundImage as any}
-                  backgroundImageScale={backgroundImageScale}
-                  backgroundImageOpacity={backgroundImageOpacity}
-                  onBackgroundColorChange={setBackgroundColor}
-                  onBackgroundImageChange={setBackgroundImage}
-                  onBackgroundImageScaleChange={setBackgroundImageScale}
-                  onBackgroundImageOpacityChange={setBackgroundImageOpacity}
-                  magneticSnapEnabled={magneticSnapEnabled}
-                  magneticSnapDistance={magneticSnapDistance}
-                  onMagneticSnapToggle={() => setMagneticSnapEnabled(!magneticSnapEnabled)}
-                  onMagneticSnapDistanceChange={setMagneticSnapDistance}
-                  imageSpacing={imageSpacing}
-                  onImageSpacingChange={setImageSpacing}
-                  autoArrange={autoArrange}
-                  onAutoArrangeChange={setAutoArrange}
-                  columns={columns}
-                  onColumnsChange={setColumns}
-                  rows={rows as any}
-                  onRowsChange={setRows}
-                  exportResolution={exportResolution}
-                  onExportResolutionChange={setExportResolution}
-                  downloadMode={downloadMode}
-                  onDownloadModeChange={setDownloadMode}
-            onDownload={downloadImage}
-            downloading={downloading}
-                  borderWidth={borderWidth}
-                  onBorderWidthChange={setBorderWidth}
-                  borderColor={borderColor}
-                  onBorderColorChange={setBorderColor}
-                  borderPosition={borderPosition}
-                  onBorderPositionChange={setBorderPosition}
-                  onImageUpload={handleImageUpload}
-                  fileInputRef={fileInputRef}
-                  currentImageCount={images.length}
-                  maxImages={maxImages}
-                  aspectRatio={aspectRatio}
-                  onAspectRatioChange={setAspectRatio}
-                  aspectRatioOptions={aspectRatioOptions as any}
-                  unrestrictedRatio={unrestrictedRatio}
-                  onUnrestrictedRatioChange={setUnrestrictedRatio}
-          />
-
-          {/* 图片库 - 悬浮显示在画布下方，从画布左边界开始 */}
-          {images.length > 0 && (
-            <div
-              className="absolute bottom-4 left-4 z-40 pointer-events-none"
-              style={{
-                // 使用 fit-content 让容器根据内容自适应宽度
-                width: 'fit-content',
-                // 限制最大宽度，考虑到右侧侧边栏的存在（320px）
-                maxWidth: 'calc(100vw - 320px - 32px)',
-                minWidth: 'auto', // 不设置最小宽度，让内容决定
-              }}
-            >
-              <div className="bg-transparent overflow-x-auto overflow-y-hidden pointer-events-auto scrollbar-hide">
-                <div className="p-3" style={{ minWidth: 'fit-content' }}>
-                  <ImageThumbnailList
-                    images={images}
-                    selectedImageIds={selectedImageIds}
-                    onImageSelect={handleImageSelect}
-                    onImageReorder={handleImageReorder}
-                    isCollapsed={isImageLibraryCollapsed}
-                    onCollapseChange={setIsImageLibraryCollapsed}
-                    onExpand={handleExpandLibrary}
-                  />
+            {/* 图片库 - 悬浮显示在画布下方，从画布左边界开始 */}
+            {images.length > 0 && (
+              <div
+                className="absolute bottom-4 left-4 z-40 pointer-events-none"
+                style={{
+                  // 使用 fit-content 让容器根据内容自适应宽度
+                  width: 'fit-content',
+                  // 限制最大宽度，考虑到右侧侧边栏的存在（320px）
+                  maxWidth: 'calc(100vw - 320px - 32px)',
+                  minWidth: 'auto', // 不设置最小宽度，让内容决定
+                }}
+              >
+                <div className="bg-transparent overflow-x-auto overflow-y-hidden pointer-events-auto scrollbar-hide">
+                  <div className="p-3" style={{ minWidth: 'fit-content' }}>
+                    <ImageThumbnailList
+                      images={images}
+                      selectedImageIds={selectedImageIds}
+                      onImageSelect={handleImageSelect}
+                      onImageReorder={handleImageReorder}
+                      isCollapsed={isImageLibraryCollapsed}
+                      onCollapseChange={setIsImageLibraryCollapsed}
+                      onExpand={handleExpandLibrary}
+                    />
+                  </div>
                 </div>
               </div>
-            </div>
-          )}
-        </div>
+            )}
+          </div>
         )}
 
         {/* 移动端布局：flex-col */}
         {/* 移动端专用：使用独立的CSS类，避免与PC端冲突 */}
         {isMounted && isMobile && (
-        <div className="flex flex-1 min-h-0 flex-col overflow-hidden relative">
-          {/* 图片操作按钮 - 悬浮在画布右上角，圆形按钮 */}
+          <div className="flex flex-1 min-h-0 flex-col overflow-hidden relative">
+            {/* 图片操作按钮 - 悬浮在画布右上角，圆形按钮 */}
             {selectedImageIdFromCanvas && (
               <div
-              className="fixed right-0 top-32 flex flex-col items-center gap-2 p-2 bg-transparent z-50"
+                className="fixed right-0 top-32 flex flex-col items-center gap-2 p-2 bg-transparent z-50"
               >
-                  {/* 裁剪按钮 */}
-                  <button
-                    onClick={(e: React.MouseEvent<HTMLButtonElement>) => {
-                      e.stopPropagation()
-                      handleCropImage(selectedImageIdFromCanvas)
-                    }}
-                className="flex flex-col items-center gap-1 transition-all duration-200 active:scale-95 cursor-pointer group"
-                    aria-label="裁剪选中的图片"
+                {/* 裁剪按钮 */}
+                <button
+                  onClick={(e: React.MouseEvent<HTMLButtonElement>) => {
+                    e.stopPropagation()
+                    handleCropImage(selectedImageIdFromCanvas)
+                  }}
+                  className="flex flex-col items-center gap-1 transition-all duration-200 active:scale-95 cursor-pointer group"
+                  aria-label="裁剪选中的图片"
                   title="裁剪"
-                  >
-                    <div className="w-11 h-11 rounded-full flex items-center justify-center hover:bg-blue-50 dark:hover:bg-blue-900/20 bg-blue-50/50 dark:bg-blue-900/20">
-                      <Crop size={20} strokeWidth={2} className="text-blue-500 dark:text-blue-400 group-hover:scale-110 transition-transform" aria-hidden="true" />
-                    </div>
-                    <span className="text-xs text-gray-700 dark:text-gray-300 font-medium">裁剪</span>
-                  </button>
+                >
+                  <div className="w-11 h-11 rounded-full flex items-center justify-center hover:bg-blue-50 dark:hover:bg-blue-900/20 bg-blue-50/50 dark:bg-blue-900/20">
+                    <Crop size={20} strokeWidth={2} className="text-blue-500 dark:text-blue-400 group-hover:scale-110 transition-transform" aria-hidden="true" />
+                  </div>
+                  <span className="text-xs text-gray-700 dark:text-gray-300 font-medium">裁剪</span>
+                </button>
 
-                  {/* 滤镜按钮 */}
-                  <button
-                    onClick={(e: React.MouseEvent<HTMLButtonElement>) => {
-                      e.stopPropagation()
-                      setShowFilterPanel(!showFilterPanel)
-                    }}
-                className="flex flex-col items-center gap-1 transition-all duration-200 active:scale-95 cursor-pointer group"
-                    aria-label="应用滤镜"
+                {/* 滤镜按钮 */}
+                <button
+                  onClick={(e: React.MouseEvent<HTMLButtonElement>) => {
+                    e.stopPropagation()
+                    setShowFilterPanel(!showFilterPanel)
+                  }}
+                  className="flex flex-col items-center gap-1 transition-all duration-200 active:scale-95 cursor-pointer group"
+                  aria-label="应用滤镜"
                   title="滤镜"
-                  >
-                    <div className={`w-11 h-11 rounded-full flex items-center justify-center ${
-                      showFilterPanel ? 'bg-orange-50 dark:bg-orange-900/20' : 'bg-orange-50/50 dark:bg-orange-900/20 hover:bg-orange-50 dark:hover:bg-orange-900/20'
+                >
+                  <div className={`w-11 h-11 rounded-full flex items-center justify-center ${showFilterPanel ? 'bg-orange-50 dark:bg-orange-900/20' : 'bg-orange-50/50 dark:bg-orange-900/20 hover:bg-orange-50 dark:hover:bg-orange-900/20'
                     }`}>
-                      <Sparkles 
-                        size={20} 
-                        strokeWidth={2} 
-                        className={`${showFilterPanel ? 'text-orange-600 dark:text-orange-400' : 'text-orange-500 dark:text-orange-400'} group-hover:scale-110 transition-transform`}
-                        aria-hidden="true"
-                      />
-                    </div>
-                    <span className="text-xs text-gray-700 dark:text-gray-300 font-medium">滤镜</span>
-                  </button>
+                    <Sparkles
+                      size={20}
+                      strokeWidth={2}
+                      className={`${showFilterPanel ? 'text-orange-600 dark:text-orange-400' : 'text-orange-500 dark:text-orange-400'} group-hover:scale-110 transition-transform`}
+                      aria-hidden="true"
+                    />
+                  </div>
+                  <span className="text-xs text-gray-700 dark:text-gray-300 font-medium">滤镜</span>
+                </button>
 
-                  {/* 删除按钮 */}
-                  <button
-                    onClick={(e: React.MouseEvent<HTMLButtonElement>) => {
-                      e.stopPropagation()
-                      if (window.confirm('确定要删除这张图片吗？')) {
-                        handleDeleteImageById(selectedImageIdFromCanvas)
-                        const currentCanvasRef = isMobile ? mobilePuzzleCanvasRef : puzzleCanvasRef
-                        if (currentCanvasRef.current?.clearSelection) {
-                          currentCanvasRef.current.clearSelection()
-                        }
+                {/* 删除按钮 */}
+                <button
+                  onClick={(e: React.MouseEvent<HTMLButtonElement>) => {
+                    e.stopPropagation()
+                    if (window.confirm('确定要删除这张图片吗？')) {
+                      handleDeleteImageById(selectedImageIdFromCanvas)
+                      const currentCanvasRef = isMobile ? mobilePuzzleCanvasRef : puzzleCanvasRef
+                      if (currentCanvasRef.current?.clearSelection) {
+                        currentCanvasRef.current.clearSelection()
                       }
-                    }}
-                className="flex flex-col items-center gap-1 transition-all duration-200 active:scale-95 cursor-pointer group"
-                    aria-label="删除选中的图片"
+                    }
+                  }}
+                  className="flex flex-col items-center gap-1 transition-all duration-200 active:scale-95 cursor-pointer group"
+                  aria-label="删除选中的图片"
                   title="删除"
-                  >
-                    <div className="w-11 h-11 rounded-full flex items-center justify-center hover:bg-rose-50 dark:hover:bg-rose-900/20 bg-rose-50/50 dark:bg-rose-900/20">
-                      <Trash2 size={20} strokeWidth={2} className="text-rose-500 dark:text-rose-400 group-hover:scale-110 transition-transform" aria-hidden="true" />
-                    </div>
-                    <span className="text-xs text-gray-700 dark:text-gray-300 font-medium">删除</span>
-                  </button>
+                >
+                  <div className="w-11 h-11 rounded-full flex items-center justify-center hover:bg-rose-50 dark:hover:bg-rose-900/20 bg-rose-50/50 dark:bg-rose-900/20">
+                    <Trash2 size={20} strokeWidth={2} className="text-rose-500 dark:text-rose-400 group-hover:scale-110 transition-transform" aria-hidden="true" />
+                  </div>
+                  <span className="text-xs text-gray-700 dark:text-gray-300 font-medium">删除</span>
+                </button>
               </div>
             )}
 
-          {/* 画布区域 - 占据剩余空间（不受图片操作按钮影响） */}
-          <div 
-            ref={mobileCanvasContainerRef} 
-            className="flex-1 min-h-0 flex flex-col overflow-hidden relative"
-            style={{
-              // iOS Safari 优化：允许在画布容器区域进行垂直滚动
-              // 这样用户可以在画布外的区域进行页面滚动
-              touchAction: 'pan-y pinch-zoom',
-              // 确保容器不会阻止滚动
-              WebkitOverflowScrolling: 'touch',
-              // 为底部工具栏预留空间（工具栏高度约 60px + safe-area）
-              paddingBottom: 'calc(60px + env(safe-area-inset-bottom))',
-            }}
-          >
-            <PuzzleCanvas
-              ref={isMobile ? mobilePuzzleCanvasRef : puzzleCanvasRef}
-              images={selectedImageUrls}
-              onImageDoubleClick={handleCanvasImageDoubleClick}
-              maxImages={maxImages}
-              totalImageCount={images.length}
-              {...({ previewMode: false } as any)}
-              disableImageSelection={false}
-              magneticSnapEnabled={magneticSnapEnabled}
-              magneticSnapDistance={magneticSnapDistance}
-              imageSpacing={imageSpacing}
-              autoArrange={autoArrange}
-              columns={columns}
-              rows={rows as any}
-              backgroundColor={backgroundColor}
-              backgroundImage={backgroundImage as any}
-              backgroundImageScale={backgroundImageScale}
-              backgroundImageOpacity={backgroundImageOpacity}
-              onDownload={downloadImage}
-              selectedImageUrls={selectedImageUrls}
-              onDeleteImage={handleDeleteImageByUrl}
-              onImageUpload={handleImageUpload}
-              fileInputRef={fileInputRef}
-              onImagesExceedLimit={handleImagesExceedLimit}
-              exportResolution={exportResolution}
-              onExportResolutionChange={setExportResolution}
-              downloadMode={downloadMode}
-              borderWidth={borderWidth}
-              borderColor={borderColor}
-              borderPosition={borderPosition}
-              aspectRatio={aspectRatio}
-              onAspectRatioChange={setAspectRatio}
-              aspectRatioOptions={aspectRatioOptions}
-              unrestrictedRatio={unrestrictedRatio}
-            />
-
-            {/* 移动端滤镜面板 - 右侧显示 */}
-            <FilterPanel
-              selectedImageId={selectedImageIdFromCanvas}
-              images={images}
-              puzzleCanvasRef={isMobile ? mobilePuzzleCanvasRef : puzzleCanvasRef}
-              selectedImageUrls={selectedImageUrls}
-              selectedImageIds={selectedImageIds}
-              onImageUpdate={handleImageUpdate}
-              onImagesUpdate={setImages}
-              showPanel={showFilterPanel}
-              onClose={() => setShowFilterPanel(false)}
-              position={{
-                right: '16px',
-                top: '80px'
+            {/* 画布区域 - 占据剩余空间（不受图片操作按钮影响） */}
+            <div
+              ref={mobileCanvasContainerRef}
+              className="flex-1 min-h-0 flex flex-col overflow-hidden relative"
+              style={{
+                // iOS Safari 优化：允许在画布容器区域进行垂直滚动
+                // 这样用户可以在画布外的区域进行页面滚动
+                touchAction: 'pan-y pinch-zoom',
+                // 确保容器不会阻止滚动
+                WebkitOverflowScrolling: 'touch',
+                // 为底部工具栏预留空间（工具栏高度约 60px + safe-area）
+                paddingBottom: 'calc(60px + env(safe-area-inset-bottom))',
               }}
-              isMobile={true}
-            />
-
-            {/* 移动端控制面板 - 从右侧滑入 */}
-            {/* 在 hydration 完成前隐藏，避免闪烁 */}
-            <div className={`fixed top-14 right-0 bottom-0 z-[110] transition-transform duration-300 ${
-              !isMounted ? 'hidden' : isMobileSidebarExpanded ? 'translate-x-0' : 'translate-x-full'
-            }`}
-            style={{
-              // 为底部工具栏预留空间
-              paddingBottom: 'calc(60px + env(safe-area-inset-bottom))',
-            }}
             >
-              <ControlSidebar
+              <PuzzleCanvas
+                ref={isMobile ? mobilePuzzleCanvasRef : puzzleCanvasRef}
+                images={selectedImageUrls}
+                onImageDoubleClick={handleCanvasImageDoubleClick}
+                maxImages={maxImages}
+                totalImageCount={images.length}
+                {...({ previewMode: false } as any)}
+                disableImageSelection={false}
+                magneticSnapEnabled={magneticSnapEnabled}
+                magneticSnapDistance={magneticSnapDistance}
+                imageSpacing={imageSpacing}
+                autoArrange={autoArrange}
+                columns={columns}
+                rows={rows as any}
+                backgroundColor={backgroundColor}
+                backgroundImage={backgroundImage as any}
+                backgroundImageScale={backgroundImageScale}
+                backgroundImageOpacity={backgroundImageOpacity}
+                onDownload={downloadImage}
+                selectedImageUrls={selectedImageUrls}
+                onDeleteImage={handleDeleteImageByUrl}
+                onImageUpload={handleImageUpload}
+                fileInputRef={fileInputRef}
+                onImagesExceedLimit={handleImagesExceedLimit}
+                exportResolution={exportResolution}
+                onExportResolutionChange={setExportResolution}
+                downloadMode={downloadMode}
+                borderWidth={borderWidth}
+                borderColor={borderColor}
+                borderPosition={borderPosition}
+                aspectRatio={aspectRatio}
+                onAspectRatioChange={setAspectRatio}
+                aspectRatioOptions={aspectRatioOptions}
+                unrestrictedRatio={unrestrictedRatio}
+                onSelectionChange={handleSelectionChange}
+              />
+
+              {/* 移动端滤镜面板 - 右侧显示 */}
+              <FilterPanel
+                selectedImageId={selectedImageIdFromCanvas}
+                images={images}
+                puzzleCanvasRef={isMobile ? mobilePuzzleCanvasRef : puzzleCanvasRef}
+                selectedImageUrls={selectedImageUrls}
+                selectedImageIds={selectedImageIds}
+                onImageUpdate={handleImageUpdate}
+                onImagesUpdate={setImages}
+                showPanel={showFilterPanel}
+                onClose={() => setShowFilterPanel(false)}
+                position={{
+                  right: '16px',
+                  top: '80px'
+                }}
+                isMobile={true}
+              />
+
+              {/* 移动端控制面板 - 从右侧滑入 */}
+              {/* 在 hydration 完成前隐藏，避免闪烁 */}
+              <div className={`fixed top-14 right-0 bottom-0 z-[110] transition-transform duration-300 ${!isMounted ? 'hidden' : isMobileSidebarExpanded ? 'translate-x-0' : 'translate-x-full'
+                }`}
+                style={{
+                  // 为底部工具栏预留空间
+                  paddingBottom: 'calc(60px + env(safe-area-inset-bottom))',
+                }}
+              >
+                <ControlSidebar
                   backgroundColor={backgroundColor}
                   backgroundImage={backgroundImage as any}
                   backgroundImageScale={backgroundImageScale}
@@ -1246,8 +1304,8 @@ export default function ImageCollagePage() {
                   onExportResolutionChange={setExportResolution}
                   downloadMode={downloadMode}
                   onDownloadModeChange={setDownloadMode}
-                onDownload={downloadImage}
-                downloading={downloading}
+                  onDownload={downloadImage}
+                  downloading={downloading}
                   borderWidth={borderWidth}
                   onBorderWidthChange={setBorderWidth}
                   borderColor={borderColor}
@@ -1260,30 +1318,36 @@ export default function ImageCollagePage() {
                   maxImages={maxImages}
                   aspectRatio={aspectRatio}
                   onAspectRatioChange={setAspectRatio}
-                aspectRatioOptions={[]} // 移动端不显示比例选项
+                  aspectRatioOptions={[]} // 移动端不显示比例选项
                   unrestrictedRatio={unrestrictedRatio}
                   onUnrestrictedRatioChange={setUnrestrictedRatio}
-                showToggleButton={false} // 移动端不显示内部展开/收起按钮
-                showDownloadButton={false} // 移动端下载按钮在底部工具栏
-              />
+                  showToggleButton={false} // 移动端不显示内部展开/收起按钮
+                  showDownloadButton={false} // 移动端下载按钮在底部工具栏
+                  // 文字控制器
+                  onAddText={handleAddText}
+                  activeObjectType={activeObjectType as any}
+                  activeTextStyle={activeTextStyle}
+                  onUpdateTextStyle={handleUpdateTextStyle}
+                  onDeleteText={handleDeleteText}
+                />
+              </div>
+
+              {/* 遮罩层 - 当控制面板展开时显示 */}
+              {/* 在 hydration 完成前隐藏，避免闪烁 */}
+              {isMounted && isMobileSidebarExpanded && (
+                <div
+                  className="fixed inset-0 bg-black/30 z-[105] lg:hidden"
+                  onClick={() => setIsMobileSidebarExpanded(false)}
+                />
+              )}
             </div>
 
-            {/* 遮罩层 - 当控制面板展开时显示 */}
-            {/* 在 hydration 完成前隐藏，避免闪烁 */}
-            {isMounted && isMobileSidebarExpanded && (
-              <div 
-                className="fixed inset-0 bg-black/30 z-[105] lg:hidden"
-                onClick={() => setIsMobileSidebarExpanded(false)}
-              />
-            )}
           </div>
-
-        </div>
         )}
 
         {/* 移动端底部工具栏 - 移到布局容器外，确保始终可见 */}
         {isMounted && isMobile && (
-          <div 
+          <div
             className="lg:hidden fixed left-0 right-0 bottom-0 w-full bg-white/95 dark:bg-gray-900/95 backdrop-blur-md border-t border-gray-200/50 dark:border-gray-700/50 flex items-center justify-center gap-3 px-4 py-2 z-[100]"
             style={{
               paddingBottom: 'max(0.5rem, env(safe-area-inset-bottom))',
@@ -1292,13 +1356,12 @@ export default function ImageCollagePage() {
           >
             {/* 上传按钮 */}
             {handleImageUpload && fileInputRef && (
-              <label 
-                className={`shrink-0 px-4 py-2 rounded-lg transition-all flex items-center gap-2 ${
-                  images.length >= maxImages
-                    ? 'bg-gray-100 dark:bg-gray-800 text-gray-400 dark:text-gray-500 cursor-not-allowed opacity-50'
-                    : 'bg-orange-500 hover:bg-orange-600 text-white shadow-sm hover:shadow-md cursor-pointer active:scale-95'
-                }`}
-              style={{
+              <label
+                className={`shrink-0 px-4 py-2 rounded-lg transition-all flex items-center gap-2 ${images.length >= maxImages
+                  ? 'bg-gray-100 dark:bg-gray-800 text-gray-400 dark:text-gray-500 cursor-not-allowed opacity-50'
+                  : 'bg-orange-500 hover:bg-orange-600 text-white shadow-sm hover:shadow-md cursor-pointer active:scale-95'
+                  }`}
+                style={{
                   pointerEvents: images.length >= maxImages ? 'none' : 'auto'
                 }}
                 aria-label="上传图片"
@@ -1321,11 +1384,10 @@ export default function ImageCollagePage() {
             <button
               onClick={downloadImage}
               disabled={images.length === 0 || downloading}
-              className={`shrink-0 px-4 py-2 rounded-lg transition-all flex items-center gap-2 ${
-                images.length === 0 || downloading
-                  ? 'bg-gray-100 dark:bg-gray-800 text-gray-400 dark:text-gray-500 cursor-not-allowed opacity-50'
-                  : 'bg-green-500 hover:bg-green-600 text-white shadow-sm hover:shadow-md active:scale-95'
-              }`}
+              className={`shrink-0 px-4 py-2 rounded-lg transition-all flex items-center gap-2 ${images.length === 0 || downloading
+                ? 'bg-gray-100 dark:bg-gray-800 text-gray-400 dark:text-gray-500 cursor-not-allowed opacity-50'
+                : 'bg-green-500 hover:bg-green-600 text-white shadow-sm hover:shadow-md active:scale-95'
+                }`}
               aria-label="下载图片"
             >
               {downloading ? (
@@ -1344,11 +1406,10 @@ export default function ImageCollagePage() {
             {/* 设置按钮 */}
             <button
               onClick={() => setIsMobileSidebarExpanded(!isMobileSidebarExpanded)}
-              className={`shrink-0 px-4 py-2 rounded-lg transition-all flex items-center gap-2 ${
-                isMobileSidebarExpanded
-                  ? 'bg-orange-500 text-white'
-                  : 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700'
-              }`}
+              className={`shrink-0 px-4 py-2 rounded-lg transition-all flex items-center gap-2 ${isMobileSidebarExpanded
+                ? 'bg-orange-500 text-white'
+                : 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700'
+                }`}
               aria-label={isMobileSidebarExpanded ? "收起设置" : "展开设置"}
             >
               <Settings size={18} aria-hidden="true" />

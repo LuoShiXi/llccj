@@ -12,6 +12,8 @@ export const metadata: Metadata = {
   metadataBase: new URL('https://llccj.cn'),
   icons: {
     icon: logo,
+    shortcut: '/img/LOGO-big.png',
+    apple: '/img/LOGO-big.png',
   },
   verification: {
     google: 'HNcrKYpwX0PxOAhc7uTNZcD63cDn2XVC7RzHu66zqPM',

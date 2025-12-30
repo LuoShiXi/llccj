@@ -15,7 +15,7 @@ import { useCanvas } from "../hooks/useCanvas"
 import { useCanvasSizeManager } from "../hooks/useCanvasSizeManager"
 import { useAspectRatioHandler } from "../hooks/useAspectRatioHandler"
 import { useBorder } from "../hooks/useBorder"
-import { loadFabric } from "../utils/fabricLoader"
+import { loadFabric, getFabric } from "../utils/fabricLoader"
 
 // 导入工具函数
 import { exportHighResImage } from "../utils/canvasUtils"
@@ -38,7 +38,7 @@ function CanvasSizeDisplay({ fabricCanvasRef, getCanvasSize }) {
       // 从 fabric canvas 获取实际尺寸
       const canvas = fabricCanvasRef.current
       let newSize = { width: 0, height: 0 }
-      
+
       if (canvas && (canvas.width || canvas.getWidth) && (canvas.height || canvas.getHeight)) {
         // 显示实际画布尺寸（显示尺寸，不是导出尺寸）
         const actualWidth = canvas.width || canvas.getWidth() || 0
@@ -70,26 +70,26 @@ function CanvasSizeDisplay({ fabricCanvasRef, getCanvasSize }) {
 
     // 初始更新
     updateSize()
-    
+
     // 使用 ResizeObserver 监听画布尺寸变化，而不是定时器
     const canvas = fabricCanvasRef.current
     let resizeObserver = null
-    
+
     if (canvas && canvas.lowerCanvasEl) {
       resizeObserver = new ResizeObserver(() => {
         scheduleUpdate()
       })
       resizeObserver.observe(canvas.lowerCanvasEl)
     }
-    
+
     // 监听画布对象变化事件
     if (canvas) {
       canvas.on('after:render', scheduleUpdate)
     }
-    
+
     // 作为后备，使用较长的间隔定期检查（仅在 ResizeObserver 不可用时）
     const fallbackInterval = setInterval(updateSize, 1000)
-    
+
     return () => {
       if (rafIdRef.current) {
         cancelAnimationFrame(rafIdRef.current)
@@ -103,7 +103,7 @@ function CanvasSizeDisplay({ fabricCanvasRef, getCanvasSize }) {
       clearInterval(fallbackInterval)
     }
   }, [fabricCanvasRef, getCanvasSize])
-  
+
   return `${displaySize.width} × ${displaySize.height} px`
 }
 
@@ -169,6 +169,7 @@ function PuzzleCanvas({
   aspectRatioOptions: _aspectRatioOptions = [],
   unrestrictedRatio = false,
   disableImageSelection = false, // 是否禁用图片选择（当图库展开时）
+  onSelectionChange, // (selection: { type: string, style?: object } | null) => void
 }, ref) {
   // canvas DOM 元素的引用
   const canvasRef = useRef(null)
@@ -195,17 +196,17 @@ function PuzzleCanvas({
 
   // 跟踪 canvas 是否已完全初始化
   const [isCanvasReady, setIsCanvasReady] = useState(false)
-  
+
   // 跟踪组件是否已在客户端挂载（用于避免 hydration mismatch）
   const [isMounted, setIsMounted] = useState(false)
-  
+
   // 客户端状态：用于存储容器的实际尺寸（SSR 时使用默认值）
   // 重要：SSR 和客户端初始渲染必须使用相同的默认值，避免 hydration mismatch
   const [containerSize, setContainerSize] = useState({
     width: 1000,
     height: 800
   })
-  
+
   // 标记组件已在客户端挂载（用于避免 hydration mismatch）
   useEffect(() => {
     setIsMounted(true)
@@ -214,20 +215,20 @@ function PuzzleCanvas({
   // 检测移动端设备
   useEffect(() => {
     if (typeof window === 'undefined') return
-    
+
     const checkMobile = () => {
       setIsMobile(window.innerWidth < 768)
     }
-    
+
     checkMobile()
     window.addEventListener('resize', checkMobile)
     return () => window.removeEventListener('resize', checkMobile)
   }, [])
-  
+
   // 客户端 hydration 后更新容器尺寸
   useEffect(() => {
     if (typeof window === 'undefined') return
-    
+
     const updateContainerSize = () => {
       // 优先使用容器的实际尺寸
       if (containerRef.current) {
@@ -246,23 +247,23 @@ function PuzzleCanvas({
         height: window.innerHeight,
       })
     }
-    
+
     // 立即更新一次（使用窗口尺寸作为初始值）
     updateContainerSize()
-    
+
     // 立即设置 ResizeObserver，无需延迟
     let resizeObserver = null
-      // 使用 ResizeObserver 监听容器尺寸变化
-      if (containerRef.current && typeof ResizeObserver !== 'undefined') {
-        resizeObserver = new ResizeObserver(() => {
-          updateContainerSize()
-        })
-        resizeObserver.observe(containerRef.current)
-      }
-    
+    // 使用 ResizeObserver 监听容器尺寸变化
+    if (containerRef.current && typeof ResizeObserver !== 'undefined') {
+      resizeObserver = new ResizeObserver(() => {
+        updateContainerSize()
+      })
+      resizeObserver.observe(containerRef.current)
+    }
+
     // 同时监听窗口大小变化（作为后备）
     window.addEventListener('resize', updateContainerSize)
-    
+
     return () => {
       if (resizeObserver) {
         resizeObserver.disconnect()
@@ -306,10 +307,10 @@ function PuzzleCanvas({
 
   // 使用自定义 Hooks
   // aspectRatio 现在从 props 传入
-  
+
   // 使用 props 中的 aspectRatio，如果没有则使用默认值
   const currentAspectRatio = aspectRatio || "1:1"
-  
+
   // 包装 getCanvasSize，完全基于实际剩余空间计算
   // 核心思路：直接使用 containerRef 的实际尺寸，这个容器就是除去其他界面元素后的剩余空间
   // 预留一小部分边距（20px）避免画布紧贴边缘
@@ -323,22 +324,22 @@ function PuzzleCanvas({
           height: unrestrictedRatio ? 600 : 600,
         }
       }
-      
+
       // 强制触发布局重排，确保获取到最新的容器尺寸
       void containerRef.current.offsetWidth
       void containerRef.current.offsetHeight
-      
+
       // 直接获取容器的实际尺寸 - 这就是剩余空间
       const rect = containerRef.current.getBoundingClientRect()
       let containerWidth = rect.width
       let containerHeight = rect.height
-      
+
       // 如果获取失败，使用 containerSize 状态作为后备
       if (containerWidth <= 0 || containerHeight <= 0) {
         containerWidth = containerSize.width
         containerHeight = containerSize.height
       }
-      
+
       if (unrestrictedRatio) {
         // 不限制比例模式：返回实际容器尺寸（不预留边距）
         return {
@@ -346,13 +347,13 @@ function PuzzleCanvas({
           height: Math.max(200, Math.floor(containerHeight)),
         }
       }
-      
+
       // 固定比例模式：基于实际剩余空间计算，预留边距
       // 预留边距，避免画布紧贴边缘（每边 20px）
       const margin = 20
       const availableWidth = Math.max(200, Math.floor(containerWidth - margin * 2))
       const availableHeight = Math.max(200, Math.floor(containerHeight - margin * 2))
-      
+
       // 解析宽高比
       let ratioW, ratioH
       switch (ratio || aspectRatio) {
@@ -384,18 +385,18 @@ function PuzzleCanvas({
           ratioW = 1
           ratioH = 1
       }
-      
+
       // 计算画布尺寸：在可用空间内最大化，同时保持精确比例
       let canvasWidth, canvasHeight
-      
+
       // 按宽度约束计算
       const widthConstrainedWidth = availableWidth
       const widthConstrainedHeight = (availableWidth * ratioH) / ratioW
-      
+
       // 按高度约束计算
       const heightConstrainedHeight = availableHeight
       const heightConstrainedWidth = (availableHeight * ratioW) / ratioH
-      
+
       // 选择不超出任何约束的方案（尽可能大）
       if (widthConstrainedHeight <= availableHeight) {
         // 按宽度约束的结果没有超出高度限制
@@ -406,36 +407,36 @@ function PuzzleCanvas({
         canvasWidth = heightConstrainedWidth
         canvasHeight = heightConstrainedHeight
       }
-      
+
       // 取整，确保是整数像素
       canvasWidth = Math.floor(canvasWidth)
       canvasHeight = Math.floor(canvasHeight)
-      
+
       // 确保最小尺寸
       const minSize = 200
       canvasWidth = Math.max(canvasWidth, minSize)
       canvasHeight = Math.max(canvasHeight, minSize)
-      
+
       // 最终验证：确保比例精确
       const actualRatio = canvasWidth / canvasHeight
       const expectedRatio = ratioW / ratioH
       const ratioDiff = Math.abs(actualRatio - expectedRatio)
-      
+
       if (ratioDiff > 0.01) {
         // 如果比例偏差过大，重新调整高度以保持比例
         canvasHeight = Math.floor((canvasWidth * ratioH) / ratioW)
       }
-      
+
       return {
         width: canvasWidth,
         height: canvasHeight,
       }
     }
   }, [aspectRatio, unrestrictedRatio, containerSize, isMounted])
-  
+
   const { scale: _scale, setScale, calculateScale } = useAutoScale(getCanvasSize)
   const { calculateMagneticSnap, magneticSnapParamsRef } = useMagneticSnap(magneticSnapEnabled, magneticSnapDistance)
-  
+
   const { imageSpacingRef, applySpacingConstraint, arrangeImagesInGrid } = useImageSpacing(imageSpacing, autoArrange, columns, rows, _onImagesExceedLimit)
   const { generatePiecesFromImages } = usePuzzlePieces({
     images,
@@ -525,7 +526,7 @@ function PuzzleCanvas({
   // 当自动排列参数变化时，如果启用了自动排列，重新排列图片
   useEffect(() => {
     if (!autoArrange) return
-    
+
     const canvas = fabricCanvasRef.current
     if (!canvas) return
 
@@ -542,11 +543,11 @@ function PuzzleCanvas({
     // 注意：arrangeImagesInGrid 不在依赖项中，因为它内部使用 ref 来获取最新的 columns/rows 值
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoArrange, columns, rows, imageSpacing, getCanvasSize])
-  
+
   // 当图片列表变化时，如果启用了自动排列，重新排列图片（按照图片索引从小到大）
   useEffect(() => {
     if (!autoArrange) return
-    
+
     const canvas = fabricCanvasRef.current
     if (!canvas) return
 
@@ -579,6 +580,211 @@ function PuzzleCanvas({
     unrestrictedRatio,
   })
 
+
+  // 添加文字
+  const addText = useCallback(async (text = "双击编辑文字") => {
+    const canvas = fabricCanvasRef.current
+    if (!canvas) return
+
+    // 尝试获取 fabric 对象，如果还没加载则尝试加载
+    let fabric = getFabric()
+    if (!fabric) {
+      try {
+        fabric = await loadFabric()
+      } catch (error) {
+        console.error('Failed to load Fabric.js:', error)
+        return
+      }
+    }
+
+    if (!fabric) {
+      console.warn('Fabric.js not loaded yet, trying window.fabric')
+      fabric = window.fabric
+    }
+
+    if (!fabric) {
+      console.error('Fabric.js failed to load entirely')
+      return
+    }
+
+    console.log('Fabric object:', fabric)
+
+    // Fabric v6 中 IText 是一个类
+    // 尝试不同的可能名称
+    const TextClass = fabric.IText || fabric.iText || (fabric.default && (fabric.default.IText || fabric.default.iText))
+    if (!TextClass) {
+      console.error('IText not found in fabric module', fabric)
+      return
+    }
+
+    const textObj = new TextClass(text, {
+      left: canvas.width / 2,
+      top: canvas.height / 2,
+      fontFamily: 'arial',
+      fill: '#000000',
+      fontSize: 40,
+      originX: 'center',
+      originY: 'center',
+      selectable: true,
+      hasControls: true,
+      // @ts-ignore
+      objectType: 'text' // 自定义标记
+    })
+
+    canvas.add(textObj)
+    canvas.setActiveObject(textObj)
+    canvas.renderAll()
+
+    // 触发选择更新
+    if (selectedImageId) setSelectedImageId(null)
+  }, [selectedImageId])
+
+  // 删除当前选中的对象
+  const deleteActiveObject = useCallback(() => {
+    const canvas = fabricCanvasRef.current
+    if (!canvas) return
+
+    const activeObject = canvas.getActiveObject()
+    if (!activeObject) return
+
+    canvas.remove(activeObject)
+    canvas.discardActiveObject()
+    canvas.renderAll()
+
+    // 触发空状态更新
+    if (onSelectionChange) onSelectionChange(null)
+  }, [onSelectionChange])
+
+  // 监听选择变化
+  useEffect(() => {
+    const canvas = fabricCanvasRef.current
+    if (!canvas) return
+
+    const handleSelection = () => {
+      const activeObject = canvas.getActiveObject()
+
+      if (!activeObject) {
+        if (onSelectionChange) onSelectionChange(null)
+        return
+      }
+
+      const objectType = activeObject.type
+      const customType = activeObject.objectType || (activeObject.get ? activeObject.get('objectType') : null)
+      const isText = objectType === 'i-text' || objectType === 'text' ||
+        customType === 'text' ||
+        (activeObject.isType && (activeObject.isType('i-text') || activeObject.isType('text'))) ||
+        objectType?.toLowerCase().includes('text')
+
+      console.log('Selected object:', { type: objectType, customType: customType, isText, activeObject: activeObject })
+
+      if (isText) {
+        console.log('Detected as text object')
+        if (onSelectionChange) {
+          onSelectionChange({
+            type: 'text',
+            style: {
+              fill: activeObject.get ? activeObject.get('fill') : (activeObject.fill || '#000000'),
+              fontSize: activeObject.get ? activeObject.get('fontSize') : (activeObject.fontSize || 40),
+              fontFamily: activeObject.get ? activeObject.get('fontFamily') : (activeObject.fontFamily || 'arial'),
+              fontWeight: activeObject.get ? activeObject.get('fontWeight') : (activeObject.fontWeight || 'normal'),
+              fontStyle: activeObject.get ? activeObject.get('fontStyle') : (activeObject.fontStyle || 'normal')
+            }
+          })
+        }
+      } else {
+        console.log('Detected as other object')
+        // Image or other
+        if (onSelectionChange) onSelectionChange({ type: 'other' })
+      }
+    }
+
+    // 初始检查
+    handleSelection()
+
+    canvas.on('selection:created', handleSelection)
+    canvas.on('selection:updated', handleSelection)
+    canvas.on('selection:cleared', handleSelection)
+
+    // 添加对象移动限制监听
+    const handleObjectMoving = (e) => {
+      const obj = e.target
+
+      // 判断是否是文字对象
+      const objectType = obj.type
+      const customType = obj.objectType || (obj.get ? obj.get('objectType') : null)
+      const isText = objectType === 'i-text' || objectType === 'text' ||
+        customType === 'text' ||
+        objectType?.toLowerCase().includes('text')
+
+      // 只限制文字对象的移动范围
+      if (isText) {
+        // 获取画布尺寸
+        const canvasWidth = canvas.width
+        const canvasHeight = canvas.height
+
+        // 计算对象边界
+        const objWidth = obj.getScaledWidth()
+        const objHeight = obj.getScaledHeight()
+        const left = obj.left
+        const top = obj.top
+
+        // 获取对象当前的边界框（相对于画布坐标系）
+        const rect = obj.getBoundingRect()
+
+        // 限制左侧边界
+        if (rect.left < 0) {
+          obj.set('left', obj.left - rect.left)
+        }
+
+        // 限制上侧边界
+        if (rect.top < 0) {
+          obj.set('top', obj.top - rect.top)
+        }
+
+        // 限制右侧边界
+        if (rect.left + rect.width > canvasWidth) {
+          obj.set('left', obj.left - (rect.left + rect.width - canvasWidth))
+        }
+
+        // 限制下侧边界
+        if (rect.top + rect.height > canvasHeight) {
+          obj.set('top', obj.top - (rect.top + rect.height - canvasHeight))
+        }
+      }
+    }
+
+    canvas.on('object:moving', handleObjectMoving)
+
+    return () => {
+      canvas.off('selection:created', handleSelection)
+      canvas.off('selection:updated', handleSelection)
+      canvas.off('selection:cleared', handleSelection)
+      canvas.off('object:moving', handleObjectMoving)
+    }
+  }, [onSelectionChange, isCanvasReady])
+
+  // 更新当前选中对象的样式
+  const updateActiveObjectStyle = useCallback((style) => {
+    const canvas = fabricCanvasRef.current
+    if (!canvas) return
+
+    const activeObject = canvas.getActiveObject()
+    if (!activeObject) return
+
+    const objectType = activeObject.type
+    const customType = activeObject.get ? activeObject.get('objectType') : activeObject.objectType
+
+    // 如果是文本对象
+    if (objectType === 'i-text' || objectType === 'text' || customType === 'text') {
+      if (style.fill) activeObject.set('fill', style.fill)
+      if (style.fontSize) activeObject.set('fontSize', parseInt(style.fontSize))
+      if (style.fontFamily) activeObject.set('fontFamily', style.fontFamily)
+      if (style.fontWeight) activeObject.set('fontWeight', style.fontWeight)
+      if (style.fontStyle) activeObject.set('fontStyle', style.fontStyle)
+
+      canvas.renderAll()
+    }
+  }, [])
 
   // 导出高分辨率图片的方法（异步）
   const exportHighResImageCallback = useCallback(async (exportScale = exportResolution, mode = downloadMode) => {
@@ -615,17 +821,18 @@ function PuzzleCanvas({
       canvas.renderAll()
     }
     setSelectedImageId(null)
-  }, [])
+    if (onSelectionChange) onSelectionChange(null)
+  }, [onSelectionChange])
 
   // 获取图片区域的最小尺寸
   const getContentBounds = useCallback(() => {
     const canvas = fabricCanvasRef.current
     if (!canvas) return { width: 0, height: 0 }
-    
+
     const objects = canvas.getObjects()
     let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity
     let hasImages = false
-    
+
     objects.forEach((obj) => {
       const pieceData = obj.get("pieceData")
       if (pieceData) {
@@ -638,11 +845,11 @@ function PuzzleCanvas({
         maxY = Math.max(maxY, bounds.top + bounds.height)
       }
     })
-    
+
     if (!hasImages) {
       return { width: 0, height: 0 }
     }
-    
+
     return {
       width: Math.max(0, maxX - minX),
       height: Math.max(0, maxY - minY),
@@ -667,10 +874,10 @@ function PuzzleCanvas({
   const getMaxImagePixels = useCallback(() => {
     const canvas = fabricCanvasRef.current
     if (!canvas) return { width: 0, height: 0 }
-    
+
     let maxWidth = 0
     let maxHeight = 0
-    
+
     const objects = canvas.getObjects()
     for (const obj of objects) {
       const pieceData = obj.get("pieceData")
@@ -679,7 +886,7 @@ function PuzzleCanvas({
         // 尝试从 fabric 对象获取
         const originalWidth = obj.get('originalWidth')
         const originalHeight = obj.get('originalHeight')
-        
+
         if (originalWidth && originalHeight) {
           maxWidth = Math.max(maxWidth, originalWidth)
           maxHeight = Math.max(maxHeight, originalHeight)
@@ -705,7 +912,7 @@ function PuzzleCanvas({
         }
       }
     }
-    
+
     return { width: Math.ceil(maxWidth), height: Math.ceil(maxHeight) }
   }, [])
 
@@ -713,14 +920,14 @@ function PuzzleCanvas({
   const getCanvasState = useCallback(() => {
     const canvas = fabricCanvasRef.current
     if (!canvas) return null
-    
+
     const canvasSize = getCanvasSize()
     const centerX = canvasSize.width / 2
     const centerY = canvasSize.height / 2
-    
+
     const objects = canvas.getObjects()
     const imageStates = []
-    
+
     objects.forEach((obj) => {
       const pieceData = obj.get("pieceData")
       if (pieceData && pieceData.imageId) {
@@ -728,7 +935,7 @@ function PuzzleCanvas({
         // 计算相对于画布中心的偏移量（与 positionedPiecesRef 格式一致）
         const offsetX = obj.left - centerX
         const offsetY = obj.top - centerY
-        
+
         // 保存所有图片状态参数
         imageStates.push({
           imageId: pieceData.imageId,
@@ -748,21 +955,21 @@ function PuzzleCanvas({
         })
       }
     })
-    
+
     return imageStates
   }, [getCanvasSize])
 
   // 恢复画布状态（设置 positionedPiecesRef）
   const restoreCanvasState = useCallback((canvasState) => {
     if (!canvasState || !Array.isArray(canvasState)) return
-    
+
     const canvas = fabricCanvasRef.current
     if (!canvas) return
-    
+
     const canvasSize = getCanvasSize()
     const centerX = canvasSize.width / 2
     const centerY = canvasSize.height / 2
-    
+
     // 将保存的状态转换为 positionedPiecesRef 格式
     const restoredPositions = {}
     canvasState.forEach((imageState) => {
@@ -782,16 +989,16 @@ function PuzzleCanvas({
         }
       }
     })
-    
+
     // 更新 positionedPiecesRef（完全替换，确保恢复的位置信息正确）
     positionedPiecesRef.current = {
       ...restoredPositions,
     }
-    
+
     // 直接更新画布上现有图片的位置和状态（如果图片已经加载）
     const objects = canvas.getObjects()
     let hasUpdatedObjects = false
-    
+
     objects.forEach((obj) => {
       const pieceData = obj.get("pieceData")
       if (pieceData && pieceData.imageId) {
@@ -800,7 +1007,7 @@ function PuzzleCanvas({
           // 计算绝对位置（从偏移量）
           const newLeft = centerX + restoredState.offsetX
           const newTop = centerY + restoredState.offsetY
-          
+
           // 更新对象的位置和状态
           obj.set({
             left: newLeft,
@@ -813,7 +1020,7 @@ function PuzzleCanvas({
             flipY: restoredState.flipY,
             visible: restoredState.visible,
           })
-          
+
           // 如果有原始尺寸，也保存
           if (restoredState.originalWidth) {
             obj.set('originalWidth', restoredState.originalWidth)
@@ -821,10 +1028,10 @@ function PuzzleCanvas({
           if (restoredState.originalHeight) {
             obj.set('originalHeight', restoredState.originalHeight)
           }
-          
+
           obj.setCoords()
           hasUpdatedObjects = true
-          
+
           // 更新 loadedImagesRef
           if (loadedImagesRef.current[pieceData.imageId]) {
             loadedImagesRef.current[pieceData.imageId].left = newLeft
@@ -836,11 +1043,11 @@ function PuzzleCanvas({
         }
       }
     })
-    
+
     // 如果有更新对象，渲染画布
     if (hasUpdatedObjects) {
       canvas.renderAll()
-      
+
       // 触发边框更新事件，确保边框位置正确
       // 延迟触发，确保对象位置已完全更新
       setTimeout(() => {
@@ -851,7 +1058,7 @@ function PuzzleCanvas({
         }
       }, 50)
     }
-    
+
     // 触发图片重新加载以应用位置和状态（对于还未加载的图片）
     setForceReloadImages(prev => prev + 1)
   }, [getCanvasSize])
@@ -881,8 +1088,11 @@ function PuzzleCanvas({
       restoreCanvasState,
       setPositionedPieces, // 暴露设置位置信息的方法
       fabricCanvasRef, // 暴露 fabricCanvasRef 以便外部检查画布状态
+      addText,
+      updateActiveObjectStyle,
+      deleteActiveObject,
     }),
-    [exportHighResImageCallback, updateImage, selectedImageId, handleClearSelection, getCanvasSize, getActualCanvasSize, getContentBounds, getMaxImagePixels, getCanvasState, restoreCanvasState, setPositionedPieces],
+    [exportHighResImageCallback, updateImage, selectedImageId, handleClearSelection, getCanvasSize, getActualCanvasSize, getContentBounds, getMaxImagePixels, getCanvasState, restoreCanvasState, setPositionedPieces, deleteActiveObject],
   )
 
   // 渲染拼图画布组件
@@ -890,12 +1100,11 @@ function PuzzleCanvas({
     <div className="w-full h-full flex flex-col overflow-hidden relative">
       {/* 支持缩放的画布容器 - 全屏显示，确保严格按比例缩放 */}
       {/* 去除所有 padding，边距已在 useCanvasSize 中精确计算 */}
-      <div 
+      <div
         ref={containerRef}
-        className={`flex-1 bg-gradient-to-br from-gray-50 via-gray-100 to-gray-50 dark:from-[#0a0a0a] dark:via-[#111111] dark:to-[#0a0a0a] relative transition-colors ${
-          unrestrictedRatio ? '' : 'overflow-hidden flex items-center justify-center'
-        }`}
-        style={{ 
+        className={`flex-1 bg-gradient-to-br from-gray-50 via-gray-100 to-gray-50 dark:from-[#0a0a0a] dark:via-[#111111] dark:to-[#0a0a0a] relative transition-colors ${unrestrictedRatio ? '' : 'overflow-hidden flex items-center justify-center'
+          }`}
+        style={{
           zIndex: 10,
           position: 'relative',
           minHeight: unrestrictedRatio ? '0' : 'auto',
@@ -920,9 +1129,8 @@ function PuzzleCanvas({
         }}
       >
         <div
-          className={`puzzle-canvas-container shadow-2xl transition-all ${
-            unrestrictedRatio ? 'overflow-visible' : 'overflow-visible'
-          }`}
+          className={`puzzle-canvas-container shadow-2xl transition-all ${unrestrictedRatio ? 'overflow-visible' : 'overflow-visible'
+            }`}
           style={{
             // 不限制比例时，使用 100% 占满父容器；固定比例时，使用计算的尺寸
             // 在 hydration 完成前（isMounted 为 false），使用固定的默认尺寸，避免 hydration mismatch
@@ -962,7 +1170,7 @@ function PuzzleCanvas({
                   '--canvas-height': unrestrictedRatio ? '100%' : '600px',
                 }
               }
-              
+
               // hydration 完成后，使用实际计算的尺寸
               const canvasSize = getCanvasSize()
               return {
