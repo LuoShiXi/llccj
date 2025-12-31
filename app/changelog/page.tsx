@@ -1,6 +1,6 @@
 'use client'
 
-import { Calendar, Sparkles, BookOpen, ImageIcon, Scissors, Grid3x3, Download, Palette, Zap, Layers, Shield } from "lucide-react";
+import { Calendar, Sparkles, BookOpen, ImageIcon, Scissors, Grid3x3, Download, Palette, Zap, Layers, Shield, Type } from "lucide-react";
 const logo = '/img/LOGO.png';
 import { lightTheme } from "~/theme/homeTheme";
 import Footer from "~/components/Footer";
@@ -16,6 +16,27 @@ interface ChangelogItem {
 }
 
 const changelog: ChangelogItem[] = [
+  {
+    version: "2.0.3",
+    date: "2025-12-30",
+    icon: Type,
+    highlight: true,
+    features: [
+      "新增文字添加与编辑功能：支持在画布上添加文字，自由编辑内容，为作品添加标题、说明或水印",
+      "提供8种预设颜色 + 自定义颜色选择器，满足各种配色需求",
+      "文字大小可调节（10-200px），适应不同场景",
+      "支持删除文字对象，随时调整作品",
+      "文字移动时自动限制在画布边界内，避免超出范围",
+      "高清导出时文字保持清晰，正确缩放和定位",
+      "导出'图片区域'模式时，文字自动裁剪到图片范围"
+    ],
+    improvements: [
+      "优化文字对象在高分辨率导出时的坐标变换算法",
+      "改进文字边界约束逻辑，使用 getBoundingRect() 精确计算",
+      "修复文字在'图片区域'导出模式下缺失的问题",
+      "修复文字无法靠近画布右边界的问题"
+    ]
+  },
   {
     version: "2.0.2",
     date: "2025-12-12",
@@ -187,7 +208,7 @@ export default function Changelog() {
       />
       {/* PC端：统一的顶部导航栏 */}
       <GlobalHeader />
-      
+
       <div className="relative z-10 min-h-screen">
 
         <section className="pt-28 sm:pt-36 pb-14 sm:pb-20 px-4 min-h-screen">
@@ -209,15 +230,14 @@ export default function Changelog() {
                 return (
                   <div
                     key={item.version}
-                    className={`p-6 sm:p-8 rounded-2xl backdrop-blur-sm transition-all ${
-                      item.highlight ? 'ring-2' : ''
-                    }`}
+                    className={`p-6 sm:p-8 rounded-2xl backdrop-blur-sm transition-all ${item.highlight ? 'ring-2' : ''
+                      }`}
                     style={{
-                      backgroundColor: item.highlight 
-                        ? 'rgba(147, 51, 234, 0.05)' 
+                      backgroundColor: item.highlight
+                        ? 'rgba(147, 51, 234, 0.05)'
                         : theme.background.card,
-                      borderColor: item.highlight 
-                        ? theme.gradient.to 
+                      borderColor: item.highlight
+                        ? theme.gradient.to
                         : theme.border.default,
                       borderWidth: '1px',
                       borderStyle: 'solid',
