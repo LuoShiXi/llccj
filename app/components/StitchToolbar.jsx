@@ -43,8 +43,8 @@ export default function StitchToolbar({
       ${isMobile
         ? 'fixed bottom-4 left-1/2 -translate-x-1/2 w-[98%] z-50 py-2.5'
         : 'absolute top-6 left-1/2 -translate-x-1/2 z-40 py-2.5'}
-      bg-white/95 dark:bg-gray-800/95 backdrop-blur-md px-2 lg:px-4 rounded-[2rem] shadow-2xl 
-      border border-gray-200 dark:border-gray-700 flex items-center gap-1.5 lg:gap-4 transition-all
+      bg-white/95 dark:bg-gray-800/95 backdrop-blur-md px-3 lg:px-6 rounded-[2rem] shadow-2xl 
+      border border-gray-200 dark:border-gray-700 flex items-center gap-2 lg:gap-6 transition-all
     `}>
       {/* 拼图方向 */}
       <div className="flex bg-gray-100/80 dark:bg-gray-700/50 p-1 rounded-2xl shrink-0">
@@ -96,50 +96,56 @@ export default function StitchToolbar({
       <div className="flex items-center gap-1 lg:gap-2 shrink-0 pr-1 lg:pr-0">
         {/* 倍率选择器 (Desktop only) */}
         {!isMobile && (
-          <div className="flex bg-gray-100/80 dark:bg-gray-700/50 p-1 rounded-xl gap-0.5">
-            {[1, 2, 4].map((res) => (
-              <button
-                key={res}
-                onClick={() => onExportResolutionChange(res)}
-                className={`px-2 py-1 rounded-lg text-[10px] lg:text-xs font-bold transition-all ${exportResolution === res
-                  ? 'bg-white dark:bg-gray-600 text-blue-600 dark:text-blue-400 shadow-sm'
-                  : 'text-gray-400 hover:text-gray-600 dark:hover:text-gray-300'
-                  }`}
-              >
-                {(res * 0.5).toFixed(1)}x
-              </button>
-            ))}
+          <div className="flex flex-col gap-1 pr-1">
+            <span className="text-[9px] font-bold text-gray-400 leading-none ml-1">分辨率</span>
+            <div className="flex bg-gray-100/80 dark:bg-gray-700/50 p-1 rounded-xl gap-0.5">
+              {[1, 2, 4].map((res) => (
+                <button
+                  key={res}
+                  onClick={() => onExportResolutionChange(res)}
+                  className={`px-2 py-1 rounded-lg text-[10px] lg:text-xs font-bold transition-all ${exportResolution === res
+                    ? 'bg-white dark:bg-gray-600 text-blue-600 dark:text-blue-400 shadow-sm'
+                    : 'text-gray-400 hover:text-gray-600 dark:hover:text-gray-300'
+                    }`}
+                >
+                  {(res * 0.5).toFixed(1)}x
+                </button>
+              ))}
+            </div>
           </div>
         )}
 
         {/* 格式选择器 */}
-        <div className="flex bg-gray-100/80 dark:bg-gray-700/50 p-1 rounded-xl shrink-0">
-          <button
-            onClick={() => onExportFormatChange('png')}
-            className={`px-2 lg:px-3 py-1.5 rounded-lg text-[10px] lg:text-xs font-bold flex items-center gap-1 transition-all ${exportFormat === 'png'
-              ? 'bg-white dark:bg-gray-600 text-blue-600 dark:text-blue-400 shadow-sm'
-              : 'text-gray-400 hover:text-gray-600 dark:hover:text-gray-300'
-              }`}
-          >
-            <FileImage size={14} className="hidden lg:block" />
-            PNG
-          </button>
-          <button
-            onClick={() => onExportFormatChange('jpeg')}
-            className={`px-2 lg:px-3 py-1.5 rounded-lg text-[10px] lg:text-xs font-bold flex items-center gap-1 transition-all ${exportFormat === 'jpeg'
-              ? 'bg-white dark:bg-gray-600 text-orange-600 dark:text-orange-400 shadow-sm'
-              : 'text-gray-400 hover:text-gray-600 dark:hover:text-gray-300'
-              }`}
-          >
-            <ImageIcon size={14} className="hidden lg:block" />
-            JPG
-          </button>
+        <div className="flex flex-col gap-1 px-1">
+          <span className="text-[9px] font-bold text-gray-400 leading-none ml-1">格式</span>
+          <div className="flex bg-gray-100/80 dark:bg-gray-700/50 p-1 rounded-xl shrink-0">
+            <button
+              onClick={() => onExportFormatChange('png')}
+              className={`px-2 lg:px-3 py-1.5 rounded-lg text-[10px] lg:text-xs font-bold flex items-center gap-1 transition-all ${exportFormat === 'png'
+                ? 'bg-white dark:bg-gray-600 text-blue-600 dark:text-blue-400 shadow-sm'
+                : 'text-gray-400 hover:text-gray-600 dark:hover:text-gray-300'
+                }`}
+            >
+              <FileImage size={14} className="hidden lg:block" />
+              PNG
+            </button>
+            <button
+              onClick={() => onExportFormatChange('jpeg')}
+              className={`px-2 lg:px-3 py-1.5 rounded-lg text-[10px] lg:text-xs font-bold flex items-center gap-1 transition-all ${exportFormat === 'jpeg'
+                ? 'bg-white dark:bg-gray-600 text-orange-600 dark:text-orange-400 shadow-sm'
+                : 'text-gray-400 hover:text-gray-600 dark:hover:text-gray-300'
+                }`}
+            >
+              <ImageIcon size={14} className="hidden lg:block" />
+              JPG
+            </button>
+          </div>
         </div>
 
         {/* 质量控制 (Only for JPEG, Desktop only) */}
         {exportFormat === 'jpeg' && !isMobile && (
-          <div className="flex items-center gap-2 pl-2 animate-in slide-in-from-left-2 duration-300 border-l border-gray-100 dark:border-gray-700 ml-1">
-            <div className="flex flex-col">
+          <div className="flex items-center gap-2 pl-3 animate-in fade-in slide-in-from-left-2 duration-300 border-l border-gray-100 dark:border-gray-700 ml-1 pr-2">
+            <div className="flex flex-col gap-1">
               <span className="text-[9px] font-bold text-gray-400 leading-none">质量</span>
               <input
                 type="range"
@@ -151,7 +157,7 @@ export default function StitchToolbar({
                 className="w-16 lg:w-20 accent-orange-500 cursor-pointer h-1"
               />
             </div>
-            <span className="text-[10px] font-bold font-mono text-orange-500 w-7">{Math.round(exportQuality * 100)}%</span>
+            <span className="text-[10px] font-bold font-mono text-orange-500 w-8">{Math.round(exportQuality * 100)}%</span>
           </div>
         )}
 
