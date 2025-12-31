@@ -23,7 +23,8 @@ import {
   Smartphone,
   Hand,
   CheckCircle2,
-  Type
+  Type,
+  Shield
 } from "lucide-react";
 import { Button } from "~/components/ui/Button";
 const logo = '/img/LOGO.png';
@@ -33,116 +34,46 @@ import Footer from "~/components/Footer";
 import GlobalHeader from "~/components/GlobalHeader";
 import { detectPerformance } from "~/utils/performance";
 
-// 核心功能 - 左右布局介绍
-const features = [
+// 功能分类
+const featureCategories = [
   {
-    icon: Upload,
-    title: "多图上传与管理",
-    desc: "支持同时上传最多36张图片，JPG、PNG 等格式全覆盖。图片库提供缩略图预览、拖拽排序、一键删除等完整管理功能。支持图片库折叠展开，让您的创作素材井然有序。",
-    details: [
-      "支持最多36张图片同时上传和处理",
-      "图片库缩略图实时预览，快速找到需要的素材",
-      "支持拖拽排序，自由调整图片在库中的顺序",
-      "一键删除单张或批量删除，轻松管理图片资源",
-      "图片库可折叠展开，节省界面空间"
-    ],
-    imagePosition: 'left'
-  },
-  {
-    icon: Scissors,
-    title: "图片在线裁剪",
-    desc: "专业的在线图片裁剪工具，双击图片即可进入裁剪模式。支持自由调整裁剪区域，通过8个控制点精确控制裁剪范围。裁剪后图片保持原清晰度，不会损失画质。",
-    details: [
-      "双击图片即可进入裁剪模式，操作简单",
-      "支持自由调整裁剪区域，或使用预设比例（1:1、16:9、4:3、3:4、9:16等）",
-      "8个控制点（四角+四边中点）精确调整裁剪区域",
-      "裁剪后保持原图清晰度，支持原始分辨率裁剪",
-      "实时预览裁剪效果，所见即所得"
-    ],
-    imagePosition: 'right'
-  },
-  {
-    icon: ZoomIn,
-    title: "图片缩放与旋转",
-    desc: "灵活的图片变换工具，支持自由缩放和旋转操作。选中图片后可通过拖拽控制点调整大小，支持任意角度旋转，精确控制图片的方向和尺寸。操作流畅自然，满足各种拼图需求。",
-    details: [
-      "支持拖拽缩放：选中图片后拖拽四角控制点即可调整大小，操作直观流畅",
-      "自由旋转功能：支持任意角度旋转，精确控制图片方向，满足多角度拼图需要",
-      "保持图片比例：缩放时自动保持原图宽高比，避免图片变形",
-      "实时预览效果：缩放和旋转操作实时显示，所见即所得",
-      "支持多图操作：可同时选中多张图片进行统一的缩放和旋转操作"
-    ],
-    imagePosition: 'left'
-  },
-  {
-    icon: Sparkles,
-    title: "12种专业滤镜",
-    desc: "提供12种专业照片滤镜效果，包括复古暖色、柔和蓝调、高对比、清新绿调、黑白、复古低保真、柔和灰调、暖调复古、暖色增强、冷调青绿、强对比、柔和暖色等风格。一键应用，实时预览，可随时恢复原图。",
-    details: [
-      "12种精心调校的滤镜风格，覆盖多种艺术风格",
-      "一键应用滤镜，实时预览效果，无需等待",
-      "滤镜可单独应用到每张图片，互不影响",
-      "支持滤镜恢复，可随时回到原图状态",
-      "滤镜处理在本地完成，保护图片隐私"
-    ],
-    imagePosition: 'left'
-  },
-  {
+    title: "拼图与布局",
     icon: Grid3x3,
-    title: "自由排列与自动布局",
-    desc: "多张图片可在画布上自由拖拽排列，支持鼠标和触摸操作。使用自动排列功能可快速生成九宫格、网格等布局。支持自定义行列数（PC端1-10列，移动端1-6列），可设置图片间距（0-20px），让拼接更整齐美观。支持多图拼接和长图制作，轻松将多张图片拼接成一张完整的长图或拼图。",
-    details: [
-      "支持自由拖拽排列，鼠标和触摸操作都流畅",
-      "自动排列生成网格布局，PC端支持1-10列，移动端支持1-6列自定义",
-      "可设置图片间距（0-20px），控制图片之间的空隙，让拼接更整齐",
-      "支持画布比例选择：不限制、16:9、16:10、3:2、4:3、1:1、9:16等",
-      "多图拼接功能：支持最多36张图片同时拼接，制作长图、九宫格拼图等",
-      "长图制作：支持垂直排列多张图片，制作适合社交媒体分享的长图",
-      "图片合成：将多张图片自由组合，创建个性化的图片作品"
-    ],
-    imagePosition: 'right'
+    features: [
+      { id: "collage", title: "图片自由编辑", desc: "支持 1-36 张图片自由布局。您可以随心拖拽、缩放、旋转每一张图片，并配合磁性吸附实现像素级对齐，轻松创作专业海报或个性拼图。" },
+      { id: "stitch", title: "长图拼接", desc: "专为长图制作设计。一键将多张图片纵向或横向无缝拼接，支持自定义图片间距与背景透明度，是电影台词拼接与网页长截图的完美伴侣。" },
+      { id: "grid", title: "自动网格", desc: "提供 1-10 列自定义网格布局，支持一键智能填充。您可以快速在多图布局与自由模式间切换，极大地提升了排版效率。" },
+      { id: "align", title: "磁性吸附", desc: "内置智能对齐引擎，在拖动过程中自动捕捉图片边缘、中心线与画布辅助线，确保非对称布局下依然拥有完美的视觉秩序。" }
+    ]
   },
   {
-    icon: Palette,
-    title: "背景与边框设置",
-    desc: "支持上传背景图片、设置背景颜色、透明背景等多种背景模式。背景图支持缩放（10%-300%）和透明度（0-100%）调整。为作品添加精美边框，自由设置边框宽度（0-50px）和颜色，支持按画布边界或图片区域边界添加。",
-    details: [
-      "支持背景图片上传、背景颜色选择、透明背景三种模式",
-      "背景图可缩放（10%-300%）和调整透明度（0-100%）",
-      "自定义边框宽度（0-50px）和颜色，打造个性化边框",
-      "支持按画布边界或图片内容区域边界添加边框",
-      "背景和边框设置实时预览，所见即所得"
-    ],
-    imagePosition: 'left'
+    title: "编辑与增强",
+    icon: Sparkles,
+    features: [
+      { id: "crop", title: "专业裁剪", desc: "提供 8 点位精准控制裁剪框，预设常用比例。基于原始像素处理，确保裁剪后依然保持极高清清晰度，无细节损失。" },
+      { id: "filter", title: "胶片滤镜", desc: "内置 12 款精心调制的胶片级滤镜，涵盖复古怀旧、清冷蓝调、暖光橘调等多种风格。真实还原胶片质感，让照片瞬间出片。" },
+      { id: "text", title: "文字说明", desc: "自由添加多行文字内容，支持自定义字体大小、颜色与对齐方式。无论是为电影长图添加旁白，还是为海报添加标题，都能信手拈来。" },
+      { id: "rotate", title: "灵活变换", desc: "支持 0-360 度任意角度旋转，并提供镜像水平翻转。配合智能画布缩放功能，在大尺寸编辑下依然能够保持高效的操作响应。" }
+    ]
   },
   {
-    icon: Type,
-    title: "文字添加与编辑",
-    desc: "为您的作品添加文字说明、标题或水印。支持自由编辑文字内容，提供丰富的样式自定义选项。文字可在画布上自由拖动定位，支持颜色和大小调节。导出时文字保持高清晰度，完美融入您的作品。",
-    details: [
-      "一键添加文字，双击即可编辑内容",
-      "提供8种预设颜色 + 自定义颜色选择器，满足各种配色需求",
-      "文字大小可调节（10-200px），适应不同场景",
-      "支持删除文字对象，随时调整作品",
-      "文字移动时自动限制在画布边界内，避免超出范围",
-      "高清导出时文字保持清晰，正确缩放和定位",
-      "导出'图片区域'模式时，文字自动裁剪到图片范围"
-    ],
-    imagePosition: 'right'
-  },
-  {
-    icon: Download,
-    title: "高清无水印导出",
-    desc: "支持1x、2x、3x、4x多倍清晰度导出，针对 RAW 格式等高质量照片，可导出超高清图片。PNG 格式保留透明背景，支持按画布大小或图片区域下载。所有导出完全免费，无水印，满足社交分享和专业用途。",
-    details: [
-      "支持1x、2x、3x、4x多倍清晰度导出，最高可导出4x超高清作品",
-      "PNG格式保留透明背景，适合需要透明底的作品",
-      "支持按画布大小下载（包含背景和边框）",
-      "支持按图片内容区域下载（仅包含拼接的图片）",
-      "完全免费，无水印，所有功能无限制使用"
-    ],
-    imagePosition: 'right'
-  },
+    title: "导出与安全",
+    icon: Shield,
+    features: [
+      { id: "hd", title: "高清导出", desc: "最高支持 4x 缩放导出，将图片渲染至超高清分辨率。您可以自由选择导出倍率，无论是用于社交媒体还是印刷，都能保证细腻画质。" },
+      { id: "privacy", title: "100% 隐私", desc: "纯本地 Canvas 算法处理，您的图片永远不会上传到服务器，整个编辑过程完全断网可用。隐私安全是我们设计的核心准则。" },
+      { id: "format", title: "多格式支持", desc: "支持 JPG 与 PNG 格式一键切换。针对 JPG 提供 0-100% 质量压缩控制，在保持画面观感的同时，极致优化文件体积，方便分享。" },
+      { id: "free", title: "永久免费", desc: "全站所有高级功能完全免费开放，无任何水印强制添加，无需注册登录即可直接下载。我们致力于为全球创作者提供纯净的编辑工具。" }
+    ]
+  }
+];
+
+// 使用场景
+const scenarios = [
+  { title: "电影截图拼接", desc: "快速将电影各帧带有字幕的画面垂直拼接，生成完美的长图对白。支持调节间距与背景色，让故事叙述感更加流畅自然。", icon: Layers },
+  { title: "社交媒体网格", desc: "针对小红书、朋友圈、Instagram 优化。一键生成 1:1 九宫格或 3:4 比例封面，配合滤镜效果，让您的动态瞬间吸引眼球。", icon: Grid3x3 },
+  { title: "专业报告配图", desc: "将多张复杂的数据分析图或软件流程截图整合成一张逻辑清晰的长图或对比图。支持高清导出，即使在放大阅读时细节依然锐利。", icon: ImageIcon },
+  { title: "创意海报设计", desc: "利用自由编辑模式，将人物、背景与文字完美融合。通过 4x 导出功能，您可以直接制作出可用于高清展示甚至大尺寸打印的专业画报。", icon: Maximize2 }
 ];
 
 // 核心优势
@@ -155,17 +86,6 @@ const advantages = [
 export default function HomeClient() {
   const [showBackToTop, setShowBackToTop] = useState(false);
   const theme = lightTheme;
-
-  // 功能卡片颜色配置
-  const getFeatureColors = [
-    { iconColor: '#3b82f6', iconBg: 'rgba(59, 130, 246, 0.1)', textColor: '#1e40af' },
-    { iconColor: '#10b981', iconBg: 'rgba(16, 185, 129, 0.1)', textColor: '#065f46' },
-    { iconColor: '#f59e0b', iconBg: 'rgba(245, 158, 11, 0.1)', textColor: '#92400e' },
-    { iconColor: '#8b5cf6', iconBg: 'rgba(139, 92, 246, 0.1)', textColor: '#5b21b6' },
-    { iconColor: '#ec4899', iconBg: 'rgba(236, 72, 153, 0.1)', textColor: '#9f1239' },
-    { iconColor: '#06b6d4', iconBg: 'rgba(6, 182, 212, 0.1)', textColor: '#164e63' },
-    { iconColor: '#f43f5e', iconBg: 'rgba(244, 63, 94, 0.1)', textColor: '#9f1239' },
-  ];
 
   // 性能检测
   const [enableGalaxy, setEnableGalaxy] = useState(false);
@@ -220,9 +140,9 @@ export default function HomeClient() {
   const structuredData = {
     "@context": "https://schema.org",
     "@type": "WebSite",
-    "name": "免费在线图片编辑器 - 裁剪拼接滤镜高清导出",
+    "name": "免费在线图片编辑工具 - 图片自由编辑与长图拼接工具",
     "alternateName": ["在线图片编辑工具", "llccj.cn", "免费图片编辑工具"],
-    "description": "免费在线图片编辑工具，支持多图拼接、图片在线裁剪、12种照片滤镜、磁性吸附对齐、自动网格排列、自定义背景、边框设置、多倍清晰度导出等功能。所有处理在浏览器本地完成，100%保护隐私，无需注册即可使用。",
+    "description": "免费在线图片编辑工具，提供强大的图片自由编辑、长图拼接、图片裁剪、滤镜、文字添加等功能。所有处理在浏览器本地完成，100%保护隐私，无需注册即可使用，支持高清无水印导出。",
     "url": "https://llccj.cn",
     "image": {
       "@type": "ImageObject",
@@ -232,7 +152,7 @@ export default function HomeClient() {
     },
     "inLanguage": "zh-CN",
     "datePublished": "2024-01-01",
-    "dateModified": "2025-12-11",
+    "dateModified": "2025-12-31",
     "offers": {
       "@type": "Offer",
       "price": "0",
@@ -241,17 +161,23 @@ export default function HomeClient() {
     },
     "applicationCategory": "MultimediaApplication",
     "operatingSystem": "Web浏览器（无需安装）",
-    "potentialAction": {
-      "@type": "SearchAction",
-      "target": {
-        "@type": "EntryPoint",
-        "urlTemplate": "https://llccj.cn/?q={search_term_string}"
+    "mainEntity": [
+      {
+        "@type": "SoftwareApplication",
+        "name": "图片自由编辑工具",
+        "url": "https://llccj.cn/img_collage",
+        "applicationCategory": "DesignApplication"
       },
-      "query-input": "required name=search_term_string"
-    },
+      {
+        "@type": "SoftwareApplication",
+        "name": "长图拼接工具",
+        "url": "https://llccj.cn/stitch",
+        "applicationCategory": "DesignApplication"
+      }
+    ],
     "publisher": {
       "@type": "Organization",
-      "name": "在线图片编辑工具",
+      "name": "免费在线图片编辑工具",
       "url": "https://llccj.cn",
       "logo": {
         "@type": "ImageObject",
@@ -263,7 +189,7 @@ export default function HomeClient() {
     "sameAs": [
       "https://llccj.cn"
     ],
-    "keywords": "在线图片编辑,图片裁剪,图片拼接,照片滤镜,免费图片编辑,图片边框,自动排列,磁性吸附"
+    "keywords": "在线图片编辑,图片裁剪,图片拼接,长图拼接,照片滤镜,免费图片编辑器,拼图工具,电影截图拼接,高清晰度图片导出,图片处理,图片美化,图片合成"
   };
 
   return (
@@ -279,241 +205,155 @@ export default function HomeClient() {
       <GlobalHeader />
 
       {/* 内容层 */}
-      <div className="relative z-10 min-h-screen">
-        {/* 移动端头部已统一使用GlobalHeader */}
+      <div className="relative z-10">
+        {/* Hero Section */}
+        <section className="pt-20 sm:pt-24 pb-12 px-4 flex items-center justify-center overflow-hidden">
+          <div className="container mx-auto max-w-6xl text-center space-y-10 relative">
+            {/* 背景装饰 */}
+            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[150%] h-[150%] bg-gradient-to-r from-blue-50/50 via-purple-50/50 to-orange-50/50 blur-3xl -z-10 rounded-full opacity-50 animate-pulse" />
 
-        {/* Hero 区域 */}
-        <section className="pt-32 sm:pt-40 pb-20 sm:pb-32 px-4 min-h-[85vh] flex items-center justify-center bg-white">
-          <div className="container mx-auto max-w-6xl text-center space-y-8 sm:space-y-12">
-            <div className="space-y-6 sm:space-y-8">
-              <h1 className="text-4xl sm:text-6xl md:text-7xl lg:text-8xl font-bold leading-tight" style={{ color: theme.text.primary }}>
-                <span
-                  className="text-transparent bg-clip-text bg-gradient-to-r"
-                  style={{
-                    backgroundImage: `linear-gradient(to right, ${theme.gradient.from}, ${theme.gradient.to})`
-                  }}
-                >
-                  免费在线图片编辑工具
+            <div className="space-y-6">
+              <nav className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/80 backdrop-blur-sm border border-gray-100 shadow-sm mb-2">
+                <span className="flex h-2 w-2 rounded-full bg-blue-500 animate-pulse"></span>
+                <span className="text-xs font-bold text-gray-500 uppercase tracking-widest">Version 2.1.0 现已发布</span>
+              </nav>
+              <h1 className="text-5xl sm:text-7xl md:text-8xl font-black leading-[1.1] tracking-tight" style={{ color: theme.text.primary }}>
+                <span className="block italic">随心图片拼接</span>
+                <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 via-purple-600 to-orange-500">
+                  自由图片编辑
                 </span>
               </h1>
-              <p className="text-2xl sm:text-3xl md:text-4xl max-w-3xl mx-auto font-medium leading-relaxed" style={{ color: theme.text.secondary }}>
-                裁剪 · 滤镜 · 拼接 · 导出
-              </p>
-              <p className="text-lg sm:text-xl max-w-2xl mx-auto leading-relaxed" style={{ color: theme.text.tertiary }}>
-                专业图片编辑工具，所有处理在浏览器本地完成，100% 保护您的隐私
+              <p className="text-lg sm:text-xl md:text-2xl max-w-2xl mx-auto font-medium leading-relaxed opacity-80" style={{ color: theme.text.secondary }}>
+                专业的在线设计工具。所有处理在浏览器本地完成，100% 保护您的隐私，无需上传，高清导出。
               </p>
 
-              {/* 核心优势 */}
-              <div className="flex flex-wrap items-center justify-center gap-6 sm:gap-8 pt-6">
-                {advantages.map((advantage, index) => {
-                  const Icon = advantage.icon;
-                  return (
-                    <div key={index} className="flex items-center gap-2 px-4 py-2 rounded-full bg-gray-50" style={{ color: theme.text.secondary }}>
-                      <Icon size={18} style={{ color: theme.gradient.from }} aria-hidden="true" />
-                      <span className="text-sm sm:text-base font-medium">{advantage.text}</span>
-                    </div>
-                  );
-                })}
+              {/* 核心双入口按钮 - 首屏可见 */}
+              <div className="flex flex-col sm:flex-row items-center justify-center gap-4 sm:gap-6 pt-4">
+                <a href="/img_collage" className="w-full sm:w-auto px-10 py-5 bg-blue-600 hover:bg-blue-700 text-white rounded-2xl font-black text-xl shadow-xl shadow-blue-500/20 transition-all hover:scale-105 active:scale-95 flex items-center justify-center gap-2">
+                  <Grid3x3 size={24} />
+                  <span>图片自由编辑</span>
+                </a>
+                <a href="/stitch" className="w-full sm:w-auto px-10 py-5 bg-white text-gray-900 border-2 border-orange-200 hover:border-orange-500 rounded-2xl font-black text-xl shadow-lg transition-all hover:scale-105 active:scale-95 flex items-center justify-center gap-2">
+                  <Layers size={24} className="text-orange-500" />
+                  <span>长图无缝拼接</span>
+                </a>
               </div>
             </div>
 
-            {/* CTA 按钮 */}
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-6">
-              <a
-                href="/img_collage"
-                className="w-full sm:w-auto px-10 sm:px-12 py-5 sm:py-6 text-lg sm:text-xl rounded-lg transition-all font-bold shadow-lg hover:shadow-xl touch-manipulation text-center transform hover:scale-105 dark:bg-blue-600 dark:hover:bg-blue-700"
-                style={{
-                  backgroundColor: theme.button.primary,
-                  color: theme.button.primaryText,
-                }}
-              >
-                立即开始编辑
-              </a>
-              <a
-                href="/tutorial"
-                className="w-full sm:w-auto px-10 sm:px-12 py-5 sm:py-6 text-lg sm:text-xl rounded-lg transition-all font-semibold touch-manipulation text-center border-2"
-                style={{
-                  backgroundColor: 'transparent',
-                  borderColor: theme.border.default,
-                  color: theme.text.primary,
-                }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.backgroundColor = theme.background.cardHover;
-                  e.currentTarget.style.borderColor = theme.gradient.from;
-                  e.currentTarget.style.transform = 'scale(1.05)';
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.backgroundColor = 'transparent';
-                  e.currentTarget.style.borderColor = theme.border.default;
-                  e.currentTarget.style.transform = 'scale(1)';
-                }}
-              >
-                查看教程
-              </a>
-              <a
-                href="/about"
-                className="w-full sm:w-auto px-10 sm:px-12 py-5 sm:py-6 text-lg sm:text-xl rounded-lg transition-all font-semibold touch-manipulation text-center border-2"
-                style={{
-                  backgroundColor: 'transparent',
-                  borderColor: theme.border.default,
-                  color: theme.text.primary,
-                }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.backgroundColor = theme.background.cardHover;
-                  e.currentTarget.style.borderColor = theme.gradient.from;
-                  e.currentTarget.style.transform = 'scale(1.05)';
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.backgroundColor = 'transparent';
-                  e.currentTarget.style.borderColor = theme.border.default;
-                  e.currentTarget.style.transform = 'scale(1)';
-                }}
-              >
-                了解更多
-              </a>
+            {/* 核心优势横条 - 紧凑型 */}
+            <div className="flex flex-wrap items-center justify-center gap-6 sm:gap-12 pt-8 opacity-60">
+              {advantages.map((advantage, index) => {
+                const Icon = advantage.icon;
+                return (
+                  <div key={index} className="flex items-center gap-2">
+                    <Icon size={18} className="text-blue-500/70" />
+                    <span className="text-xs sm:text-sm font-bold text-gray-600">{advantage.text}</span>
+                  </div>
+                );
+              })}
             </div>
           </div>
         </section>
 
-        {/* 核心功能 - 左右布局 */}
-        <section className="py-20 sm:py-32 px-4 bg-gray-50">
-          <div className="container mx-auto max-w-7xl">
-            <div className="text-center mb-16 sm:mb-24">
-              <h2 className="text-4xl sm:text-5xl md:text-6xl font-bold mb-6" style={{ color: theme.text.primary }}>
-                核心功能
-              </h2>
-              <p className="text-xl sm:text-2xl max-w-2xl mx-auto" style={{ color: theme.text.secondary }}>
-                专业工具，简单易用，让每一张图片都成为艺术品
-              </p>
+        {/* 功能深度介绍 (取代之前的单纯入口卡片) */}
+        <section className="py-12 px-4">
+          <div className="container mx-auto max-w-6xl">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 lg:gap-12">
+              {/* 自由编辑深度卡片 */}
+              <div className="group bg-white rounded-[2.5rem] border border-gray-100 p-8 sm:p-10 shadow-xl hover:shadow-2xl transition-all">
+                <div className="flex items-start justify-between mb-8">
+                  <div className="w-16 h-16 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center">
+                    <Grid3x3 size={32} />
+                  </div>
+                  <div className="px-4 py-1.5 rounded-full bg-blue-50 text-blue-600 text-xs font-black uppercase tracking-widest">多功能</div>
+                </div>
+                <h2 className="text-3xl font-bold mb-4">图片自由编辑</h2>
+                <div className="space-y-4 mb-8">
+                  <p className="text-gray-500 leading-relaxed text-lg">
+                    不仅仅是拼图。这是一个功能完备的本地编辑器，支持拖拽排版、精准裁剪、照片滤镜以及文字水印。
+                  </p>
+                  <ul className="space-y-3">
+                    {featureCategories[0].features.concat(featureCategories[1].features).slice(0, 4).map((f, i) => (
+                      <li key={i} className="flex items-center gap-2 text-sm text-gray-600 font-medium">
+                        <CheckCircle2 size={16} className="text-green-500" />
+                        <span>{f.title}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+                <a href="/img_collage" className="inline-flex items-center gap-2 text-blue-600 font-bold group-hover:gap-4 transition-all text-lg">
+                  <span>进入实验室</span>
+                  <Zap size={20} />
+                </a>
+              </div>
+
+              {/* 长图拼接深度卡片 */}
+              <div className="group bg-white rounded-[2.5rem] border border-gray-100 p-8 sm:p-10 shadow-xl hover:shadow-2xl transition-all">
+                <div className="flex items-start justify-between mb-8">
+                  <div className="w-16 h-16 rounded-2xl bg-orange-50 text-orange-600 flex items-center justify-center">
+                    <Layers size={32} />
+                  </div>
+                  <div className="px-4 py-1.5 rounded-full bg-orange-50 text-orange-600 text-xs font-black uppercase tracking-widest">极速模式</div>
+                </div>
+                <h2 className="text-3xl font-bold mb-4">长图无缝拼接</h2>
+                <div className="space-y-4 mb-8">
+                  <p className="text-gray-500 leading-relaxed text-lg">
+                    专为电影台词与网页长截图优化。提供纵横双向排列，毫秒级实时预览，支持高清无水印一键下载。
+                  </p>
+                  <ul className="space-y-3">
+                    <li className="flex items-center gap-2 text-sm text-gray-600 font-medium">
+                      <CheckCircle2 size={16} className="text-green-500" />
+                      <span>纵向/横向无缝合成</span>
+                    </li>
+                    <li className="flex items-center gap-2 text-sm text-gray-600 font-medium">
+                      <CheckCircle2 size={16} className="text-green-500" />
+                      <span>自定义间距与透明底纹</span>
+                    </li>
+                    <li className="flex items-center gap-2 text-sm text-gray-600 font-medium">
+                      <CheckCircle2 size={16} className="text-green-500" />
+                      <span>超高清 JPG/PNG 导出</span>
+                    </li>
+                    <li className="flex items-center gap-2 text-sm text-gray-600 font-medium">
+                      <CheckCircle2 size={16} className="text-green-500" />
+                      <span>移动端 100% 适配</span>
+                    </li>
+                  </ul>
+                </div>
+                <a href="/stitch" className="inline-flex items-center gap-2 text-orange-600 font-bold group-hover:gap-4 transition-all text-lg">
+                  <span>立即拼接长图</span>
+                  <Zap size={20} />
+                </a>
+              </div>
             </div>
-            <div className="space-y-6 sm:space-y-8 lg:space-y-16">
-              {features.map((feature, i) => {
-                const Icon = feature.icon;
-                const colorScheme = getFeatureColors[i % getFeatureColors.length];
+          </div>
+        </section>
 
+        {/* 核心功能网格 */}
+        <section className="py-24 px-4 bg-gray-50/50">
+          <div className="container mx-auto max-w-6xl space-y-20">
+            <div className="text-center space-y-4">
+              <h2 className="text-4xl sm:text-5xl font-black">卓越功能，触手可及</h2>
+              <p className="text-xl text-gray-500">我们将复杂的图像算法封装在极简的界面之后</p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+              {featureCategories.map((cat, idx) => {
+                const CatIcon = cat.icon;
                 return (
-                  <div
-                    key={i}
-                    className="w-full"
-                  >
-                    {/* 移动端：卡片样式 */}
-                    <div
-                      className="lg:hidden p-6 sm:p-8 rounded-2xl border transition-all hover:shadow-lg"
-                      style={{
-                        backgroundColor: theme.background.card,
-                        borderColor: theme.border.default,
-                        boxShadow: '0 1px 3px 0 rgba(0, 0, 0, 0.05), 0 1px 2px 0 rgba(0, 0, 0, 0.03)',
-                      }}
-                      onMouseEnter={(e) => {
-                        e.currentTarget.style.borderColor = colorScheme.iconColor;
-                        e.currentTarget.style.boxShadow = '0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)';
-                      }}
-                      onMouseLeave={(e) => {
-                        e.currentTarget.style.borderColor = theme.border.default;
-                        e.currentTarget.style.boxShadow = '0 1px 3px 0 rgba(0, 0, 0, 0.05), 0 1px 2px 0 rgba(0, 0, 0, 0.03)';
-                      }}
-                    >
-                      <div className="space-y-5 sm:space-y-6">
-                        <div className="flex items-center gap-3 sm:gap-4">
-                          <div
-                            className="w-12 h-12 sm:w-14 sm:h-14 rounded-xl flex items-center justify-center shrink-0 transition-transform hover:scale-110"
-                            style={{
-                              backgroundColor: colorScheme.iconBg,
-                            }}
-                          >
-                            <Icon
-                              size={28}
-                              className="sm:w-8 sm:h-8"
-                              style={{ color: colorScheme.iconColor }}
-                              aria-hidden="true"
-                            />
-                          </div>
-                          <h3 className="text-xl sm:text-2xl md:text-3xl font-bold leading-tight" style={{ color: theme.text.primary }}>
-                            {feature.title}
-                          </h3>
-                        </div>
-
-                        <p className="text-base sm:text-lg leading-relaxed mb-2" style={{ color: theme.text.secondary }}>
-                          {feature.desc}
-                        </p>
-
-                        <ul className="space-y-3 sm:space-y-4">
-                          {feature.details.map((detail, idx) => (
-                            <li key={idx} className="flex items-start gap-3">
-                              <div
-                                className="w-1.5 h-1.5 rounded-full mt-2.5 shrink-0"
-                                style={{ backgroundColor: colorScheme.iconColor }}
-                              />
-                              <span className="text-sm sm:text-base leading-relaxed" style={{ color: theme.text.tertiary }}>
-                                {detail}
-                              </span>
-                            </li>
-                          ))}
-                        </ul>
+                  <div key={idx} className="bg-white p-8 rounded-[2rem] border border-gray-100 shadow-sm space-y-8">
+                    <div className="flex items-center gap-4">
+                      <div className="w-12 h-12 rounded-xl bg-gray-50 flex items-center justify-center text-blue-600">
+                        <CatIcon size={24} />
                       </div>
+                      <h3 className="text-2xl font-bold">{cat.title}</h3>
                     </div>
-
-                    {/* PC端：左右布局，更宽 */}
-                    <div
-                      className="hidden lg:flex items-start gap-8 xl:gap-12 p-8 xl:p-12 rounded-3xl border transition-all hover:shadow-xl"
-                      style={{
-                        backgroundColor: theme.background.card,
-                        borderColor: theme.border.default,
-                        boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)',
-                        flexDirection: feature.imagePosition === 'right' ? 'row-reverse' : 'row',
-                      }}
-                      onMouseEnter={(e) => {
-                        e.currentTarget.style.borderColor = colorScheme.iconColor;
-                        e.currentTarget.style.boxShadow = '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)';
-                        e.currentTarget.style.transform = 'translateY(-2px)';
-                      }}
-                      onMouseLeave={(e) => {
-                        e.currentTarget.style.borderColor = theme.border.default;
-                        e.currentTarget.style.boxShadow = '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)';
-                        e.currentTarget.style.transform = 'translateY(0)';
-                      }}
-                    >
-                      {/* 左侧：图标和标题区域 */}
-                      <div className="flex-shrink-0">
-                        <div
-                          className="w-20 h-20 xl:w-24 xl:h-24 rounded-2xl flex items-center justify-center transition-transform hover:scale-110"
-                          style={{
-                            backgroundColor: colorScheme.iconBg,
-                          }}
-                        >
-                          <Icon
-                            size={48}
-                            className="xl:w-14 xl:h-14"
-                            style={{ color: colorScheme.iconColor }}
-                            aria-hidden="true"
-                          />
+                    <div className="space-y-6">
+                      {cat.features.map((feat, fidx) => (
+                        <div key={fidx} className="space-y-1">
+                          <h4 className="font-bold text-gray-800">{feat.title}</h4>
+                          <p className="text-sm text-gray-500">{feat.desc}</p>
                         </div>
-                      </div>
-
-                      {/* 右侧：内容区域 */}
-                      <div className="flex-1 space-y-6">
-                        <h3 className="text-3xl xl:text-4xl font-bold leading-tight" style={{ color: theme.text.primary }}>
-                          {feature.title}
-                        </h3>
-
-                        <p className="text-lg xl:text-xl leading-relaxed" style={{ color: theme.text.secondary }}>
-                          {feature.desc}
-                        </p>
-
-                        <ul className="space-y-4">
-                          {feature.details.map((detail, idx) => (
-                            <li key={idx} className="flex items-start gap-4">
-                              <div
-                                className="w-2 h-2 rounded-full mt-2.5 shrink-0"
-                                style={{ backgroundColor: colorScheme.iconColor }}
-                              />
-                              <span className="text-base xl:text-lg leading-relaxed" style={{ color: theme.text.tertiary }}>
-                                {detail}
-                              </span>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
+                      ))}
                     </div>
                   </div>
                 );
@@ -522,208 +362,65 @@ export default function HomeClient() {
           </div>
         </section>
 
-        {/* 移动端支持说明 */}
-        <section className="py-20 sm:py-32 px-4 bg-white">
-          <div className="container mx-auto max-w-6xl">
-            <div className="text-center mb-12 sm:mb-16">
-              <div className="inline-flex items-center justify-center w-16 h-16 sm:w-20 sm:h-20 rounded-2xl mb-6" style={{ backgroundColor: 'rgba(59, 130, 246, 0.1)' }}>
-                <Smartphone size={40} className="sm:w-12 sm:h-12" style={{ color: '#3b82f6' }} aria-hidden="true" />
-              </div>
-              <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold mb-4" style={{ color: theme.text.primary }}>
-                完美支持移动端
-              </h2>
-              <p className="text-lg sm:text-xl max-w-2xl mx-auto" style={{ color: theme.text.secondary }}>
-                专为移动设备优化，在手机和平板上也能享受完整的编辑体验
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8 mb-12">
-              {/* 触摸操作优化 */}
-              <div className="p-6 sm:p-8 rounded-2xl border" style={{ backgroundColor: theme.background.card, borderColor: theme.border.default }}>
-                <div className="flex items-center gap-3 mb-4">
-                  <div className="w-10 h-10 rounded-lg flex items-center justify-center" style={{ backgroundColor: 'rgba(16, 185, 129, 0.1)' }}>
-                    <Hand size={24} style={{ color: '#10b981' }} aria-hidden="true" />
-                  </div>
-                  <h3 className="text-xl sm:text-2xl font-bold" style={{ color: theme.text.primary }}>触摸操作优化</h3>
-                </div>
-                <ul className="space-y-3">
-                  <li className="flex items-start gap-3">
-                    <CheckCircle2 size={20} className="mt-0.5 flex-shrink-0" style={{ color: '#10b981' }} aria-hidden="true" />
-                    <span className="text-sm sm:text-base leading-relaxed" style={{ color: theme.text.secondary }}>
-                      支持触摸拖拽、缩放、旋转，操作流畅自然，响应速度快
-                    </span>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <CheckCircle2 size={20} className="mt-0.5 flex-shrink-0" style={{ color: '#10b981' }} aria-hidden="true" />
-                    <span className="text-sm sm:text-base leading-relaxed" style={{ color: theme.text.secondary }}>
-                      裁剪功能支持触摸手势，8个控制点适配移动端触摸区域
-                    </span>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <CheckCircle2 size={20} className="mt-0.5 flex-shrink-0" style={{ color: '#10b981' }} aria-hidden="true" />
-                    <span className="text-sm sm:text-base leading-relaxed" style={{ color: theme.text.secondary }}>
-                      图片上传支持多选，从相册批量选择图片，操作便捷
-                    </span>
-                  </li>
-                </ul>
+        {/* 使用场景 */}
+        <section className="py-24 px-4 bg-white overflow-hidden">
+          <div className="container mx-auto max-w-6xl flex flex-col lg:flex-row items-center gap-16">
+            <div className="flex-1 space-y-10">
+              <div className="space-y-4">
+                <h2 className="text-4xl sm:text-5xl font-black leading-tight">满足您的所有<br /><span className="text-blue-600">编辑与拼接</span>需求</h2>
+                <p className="text-xl text-gray-500 leading-relaxed">无论是为了社交媒体展示，还是专业的工作报告，我们都为您提供了最佳的视觉工具。</p>
               </div>
 
-              {/* 界面适配 */}
-              <div className="p-6 sm:p-8 rounded-2xl border" style={{ backgroundColor: theme.background.card, borderColor: theme.border.default }}>
-                <div className="flex items-center gap-3 mb-4">
-                  <div className="w-10 h-10 rounded-lg flex items-center justify-center" style={{ backgroundColor: 'rgba(139, 92, 246, 0.1)' }}>
-                    <Maximize2 size={24} style={{ color: '#8b5cf6' }} aria-hidden="true" />
-                  </div>
-                  <h3 className="text-xl sm:text-2xl font-bold" style={{ color: theme.text.primary }}>界面完美适配</h3>
-                </div>
-                <ul className="space-y-3">
-                  <li className="flex items-start gap-3">
-                    <CheckCircle2 size={20} className="mt-0.5 flex-shrink-0" style={{ color: '#8b5cf6' }} aria-hidden="true" />
-                    <span className="text-sm sm:text-base leading-relaxed" style={{ color: theme.text.secondary }}>
-                      响应式设计，自动适配不同屏幕尺寸（手机、平板、桌面）
-                    </span>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <CheckCircle2 size={20} className="mt-0.5 flex-shrink-0" style={{ color: '#8b5cf6' }} aria-hidden="true" />
-                    <span className="text-sm sm:text-base leading-relaxed" style={{ color: theme.text.secondary }}>
-                      移动端底部操作栏优化，支持安全区域适配，不被系统UI遮挡
-                    </span>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <CheckCircle2 size={20} className="mt-0.5 flex-shrink-0" style={{ color: '#8b5cf6' }} aria-hidden="true" />
-                    <span className="text-sm sm:text-base leading-relaxed" style={{ color: theme.text.secondary }}>
-                      工具栏和面板针对移动端优化，按钮大小和间距更适合触摸操作
-                    </span>
-                  </li>
-                </ul>
-              </div>
-
-              {/* 性能优化 */}
-              <div className="p-6 sm:p-8 rounded-2xl border" style={{ backgroundColor: theme.background.card, borderColor: theme.border.default }}>
-                <div className="flex items-center gap-3 mb-4">
-                  <div className="w-10 h-10 rounded-lg flex items-center justify-center" style={{ backgroundColor: 'rgba(245, 158, 11, 0.1)' }}>
-                    <Zap size={24} style={{ color: '#f59e0b' }} aria-hidden="true" />
-                  </div>
-                  <h3 className="text-xl sm:text-2xl font-bold" style={{ color: theme.text.primary }}>性能优化</h3>
-                </div>
-                <ul className="space-y-3">
-                  <li className="flex items-start gap-3">
-                    <CheckCircle2 size={20} className="mt-0.5 flex-shrink-0" style={{ color: '#f59e0b' }} aria-hidden="true" />
-                    <span className="text-sm sm:text-base leading-relaxed" style={{ color: theme.text.secondary }}>
-                      智能性能检测，根据设备性能自动调整渲染效果
-                    </span>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <CheckCircle2 size={20} className="mt-0.5 flex-shrink-0" style={{ color: '#f59e0b' }} aria-hidden="true" />
-                    <span className="text-sm sm:text-base leading-relaxed" style={{ color: theme.text.secondary }}>
-                      高 DPI 屏幕支持，在 Retina 等高分辨率屏幕上显示清晰锐利
-                    </span>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <CheckCircle2 size={20} className="mt-0.5 flex-shrink-0" style={{ color: '#f59e0b' }} aria-hidden="true" />
-                    <span className="text-sm sm:text-base leading-relaxed" style={{ color: theme.text.secondary }}>
-                      图片处理在本地完成，不占用服务器资源，移动端也能快速响应
-                    </span>
-                  </li>
-                </ul>
-              </div>
-
-              {/* 功能完整支持 */}
-              <div className="p-6 sm:p-8 rounded-2xl border" style={{ backgroundColor: theme.background.card, borderColor: theme.border.default }}>
-                <div className="flex items-center gap-3 mb-4">
-                  <div className="w-10 h-10 rounded-lg flex items-center justify-center" style={{ backgroundColor: 'rgba(236, 72, 153, 0.1)' }}>
-                    <Layers size={24} style={{ color: '#ec4899' }} aria-hidden="true" />
-                  </div>
-                  <h3 className="text-xl sm:text-2xl font-bold" style={{ color: theme.text.primary }}>功能完整支持</h3>
-                </div>
-                <ul className="space-y-3">
-                  <li className="flex items-start gap-3">
-                    <CheckCircle2 size={20} className="mt-0.5 flex-shrink-0" style={{ color: '#ec4899' }} aria-hidden="true" />
-                    <span className="text-sm sm:text-base leading-relaxed" style={{ color: theme.text.secondary }}>
-                      移动端支持1-6列自动排列（PC端1-10列），满足不同布局需求
-                    </span>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <CheckCircle2 size={20} className="mt-0.5 flex-shrink-0" style={{ color: '#ec4899' }} aria-hidden="true" />
-                    <span className="text-sm sm:text-base leading-relaxed" style={{ color: theme.text.secondary }}>
-                      所有功能在移动端完整可用：裁剪、滤镜、拼接、导出等
-                    </span>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <CheckCircle2 size={20} className="mt-0.5 flex-shrink-0" style={{ color: '#ec4899' }} aria-hidden="true" />
-                    <span className="text-sm sm:text-base leading-relaxed" style={{ color: theme.text.secondary }}>
-                      移动端界面针对小屏幕优化，操作按钮和面板布局更紧凑合理
-                    </span>
-                  </li>
-                </ul>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-8">
+                {scenarios.map((s, idx) => {
+                  const SIcon = s.icon;
+                  return (
+                    <div key={idx} className="flex gap-4 p-4 rounded-3xl hover:bg-gray-50 transition-colors">
+                      <div className="shrink-0 w-12 h-12 rounded-2xl bg-gray-100 flex items-center justify-center text-gray-600">
+                        <SIcon size={24} />
+                      </div>
+                      <div className="space-y-1">
+                        <h4 className="font-extrabold text-gray-800">{s.title}</h4>
+                        <p className="text-sm text-gray-500">{s.desc}</p>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             </div>
 
-            {/* 浏览器兼容性说明 */}
-            <div className="mt-12 p-6 sm:p-8 rounded-2xl border" style={{ backgroundColor: theme.background.card, borderColor: theme.border.default }}>
-              <h3 className="text-xl sm:text-2xl font-bold mb-4" style={{ color: theme.text.primary }}>浏览器兼容性</h3>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <p className="text-sm sm:text-base font-medium mb-2" style={{ color: theme.text.secondary }}>移动端浏览器：</p>
-                  <ul className="space-y-1.5">
-                    <li className="flex items-center gap-2 text-sm" style={{ color: theme.text.tertiary }}>
-                      <CheckCircle2 size={16} style={{ color: '#10b981' }} aria-hidden="true" />
-                      <span>iOS Safari（iOS 12+）</span>
-                    </li>
-                    <li className="flex items-center gap-2 text-sm" style={{ color: theme.text.tertiary }}>
-                      <CheckCircle2 size={16} style={{ color: '#10b981' }} aria-hidden="true" />
-                      <span>Chrome（Android）</span>
-                    </li>
-                    <li className="flex items-center gap-2 text-sm" style={{ color: theme.text.tertiary }}>
-                      <CheckCircle2 size={16} style={{ color: '#10b981' }} aria-hidden="true" />
-                      <span>微信内置浏览器</span>
-                    </li>
-                    <li className="flex items-center gap-2 text-sm" style={{ color: theme.text.tertiary }}>
-                      <CheckCircle2 size={16} style={{ color: '#10b981' }} aria-hidden="true" />
-                      <span>其他现代移动浏览器</span>
-                    </li>
-                  </ul>
+            <div className="flex-1 relative">
+              <div className="relative z-10 w-full aspect-square bg-gradient-to-br from-blue-600 p-12 to-indigo-700 rounded-[3rem] shadow-2xl overflow-hidden flex flex-col justify-end">
+                <div className="absolute top-0 right-0 p-8">
+                  <Sparkles size={120} className="text-white/10" />
                 </div>
-                <div>
-                  <p className="text-sm sm:text-base font-medium mb-2" style={{ color: theme.text.secondary }}>桌面端浏览器：</p>
-                  <ul className="space-y-1.5">
-                    <li className="flex items-center gap-2 text-sm" style={{ color: theme.text.tertiary }}>
-                      <CheckCircle2 size={16} style={{ color: '#10b981' }} aria-hidden="true" />
-                      <span>Chrome / Edge（推荐）</span>
-                    </li>
-                    <li className="flex items-center gap-2 text-sm" style={{ color: theme.text.tertiary }}>
-                      <CheckCircle2 size={16} style={{ color: '#10b981' }} aria-hidden="true" />
-                      <span>Firefox</span>
-                    </li>
-                    <li className="flex items-center gap-2 text-sm" style={{ color: theme.text.tertiary }}>
-                      <CheckCircle2 size={16} style={{ color: '#10b981' }} aria-hidden="true" />
-                      <span>Safari（macOS）</span>
-                    </li>
-                    <li className="flex items-center gap-2 text-sm" style={{ color: theme.text.tertiary }}>
-                      <CheckCircle2 size={16} style={{ color: '#10b981' }} aria-hidden="true" />
-                      <span>Opera</span>
-                    </li>
-                  </ul>
+                <div className="space-y-4 text-white">
+                  <h3 className="text-3xl font-black">本地处理，隐私至上</h3>
+                  <p className="text-indigo-100 text-lg">我们的工具完全基于浏览器端的 Canvas API 开发，您的图片永远不会离开您的设备。</p>
+                  <div className="flex items-center gap-4 pt-4">
+                    <div className="flex -space-x-3">
+                      {[1, 2, 3].map(i => <div key={i} className="w-10 h-10 rounded-full border-4 border-indigo-600 bg-indigo-400" />)}
+                    </div>
+                    <span className="text-sm font-bold opacity-75">已有数千位用户选择我们</span>
+                  </div>
                 </div>
               </div>
+              <div className="absolute -bottom-6 -left-6 w-32 h-32 bg-orange-400 rounded-full blur-3xl opacity-30" />
+              <div className="absolute -top-6 -right-6 w-48 h-48 bg-blue-400 rounded-full blur-3xl opacity-20" />
             </div>
+          </div>
+        </section>
 
-            {/* 使用提示 */}
-            <div className="mt-8 p-6 sm:p-8 rounded-2xl" style={{ backgroundColor: 'rgba(59, 130, 246, 0.05)', border: '1px solid rgba(59, 130, 246, 0.2)' }}>
-              <div className="flex items-start gap-4">
-                <div className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0" style={{ backgroundColor: 'rgba(59, 130, 246, 0.1)' }}>
-                  <Zap size={20} style={{ color: '#3b82f6' }} aria-hidden="true" />
-                </div>
-                <div>
-                  <h4 className="text-base sm:text-lg font-semibold mb-2" style={{ color: theme.text.primary }}>移动端使用提示</h4>
-                  <ul className="space-y-2 text-sm sm:text-base" style={{ color: theme.text.secondary }}>
-                    <li>• 建议使用最新版本的浏览器以获得最佳体验</li>
-                    <li>• 首次使用建议允许浏览器访问相册权限，方便上传图片</li>
-                    <li>• 处理大尺寸图片时，建议在WiFi环境下使用，避免消耗过多流量</li>
-                    <li>• 所有图片处理都在本地完成，不会上传到服务器，保护您的隐私安全</li>
-                  </ul>
-                </div>
-              </div>
+        {/* 底部功能栏 */}
+        <section className="py-20 px-4 bg-gray-900 text-white rounded-t-[4rem]">
+          <div className="container mx-auto max-w-6xl text-center space-y-12">
+            <div className="space-y-6">
+              <h2 className="text-3xl sm:text-5xl font-black">准备好开始创作了吗？</h2>
+              <p className="text-xl text-gray-400 max-w-2xl mx-auto">无需注册，无需下载软件。只需轻点按钮，即刻释放您的创意。</p>
+            </div>
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-6">
+              <a href="/img_collage" className="px-12 py-5 bg-blue-600 hover:bg-blue-700 rounded-2xl font-black text-xl shadow-xl shadow-blue-500/20 transition-all hover:scale-105 active:scale-95">图片自由编辑模式</a>
+              <a href="/stitch" className="px-12 py-5 bg-white text-gray-900 hover:bg-gray-100 rounded-2xl font-black text-xl shadow-xl transition-all hover:scale-105 active:scale-95">长图拼接模式</a>
             </div>
           </div>
         </section>
@@ -732,21 +429,10 @@ export default function HomeClient() {
         {showBackToTop && (
           <button
             onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-            className="fixed bottom-6 right-6 sm:bottom-8 sm:right-8 w-12 h-12 rounded-full border backdrop-blur-sm transition-all flex items-center justify-center z-50 shadow-lg hover:shadow-xl"
-            style={{
-              backgroundColor: theme.background.card,
-              borderColor: theme.border.strong,
-              color: theme.text.primary,
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.backgroundColor = theme.background.cardHover;
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.backgroundColor = theme.background.card;
-            }}
+            className="fixed bottom-6 right-6 w-12 h-12 rounded-full bg-white text-gray-900 border border-gray-100 shadow-2xl flex items-center justify-center z-50 hover:scale-110 active:scale-95 transition-all"
             aria-label="返回顶部"
           >
-            <ArrowUp size={20} className="sm:w-6 sm:h-6" aria-hidden="true" />
+            <ArrowUp size={24} />
           </button>
         )}
 

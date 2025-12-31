@@ -1,0 +1,60 @@
+import type { Metadata } from 'next'
+
+const SITE_URL = "https://llccj.cn";
+const PAGE_URL = `${SITE_URL}/stitch`;
+const TITLE_CN = "在线长图拼接工具 - 纵向横向无损拼接高清导出 | IMeL";
+const TITLE_EN = "Online Long Image Stitcher - Vertical & Horizontal Multi-Image Joiner";
+const TITLE = TITLE_CN;
+const DESCRIPTION_CN = "免费在线长图拼接工具，支持多张图片纵向或横向自由拼接。可自定义间距、背景透明，支持 JPG/PNG 高清无损导出，纯本地 Canvas 处理，零上传更安全。";
+// SEO优化：Meta Description 应控制在 25-160 字符之间
+const DESCRIPTION = DESCRIPTION_CN;
+const KEYWORDS = "长图拼接,图片拼接工具,纵向拼图,横向拼图,无损拼接,在线图片合成,电影截图拼接,HTML5图片拼接";
+const IMAGE_URL = `${SITE_URL}/img/LOGO.png`;
+
+export const metadata: Metadata = {
+  title: {
+    absolute: TITLE,
+  },
+  description: DESCRIPTION,
+  keywords: KEYWORDS,
+  authors: [{ name: "IMeL" }],
+  robots: "index, follow",
+  openGraph: {
+    type: "website",
+    url: PAGE_URL,
+    title: TITLE,
+    description: DESCRIPTION_CN,
+    images: [
+      {
+        url: IMAGE_URL,
+        width: 1200,
+        height: 630,
+      },
+    ],
+    locale: "zh_CN",
+    siteName: "在线图片编辑工具",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: TITLE,
+    description: DESCRIPTION_CN,
+    images: [IMAGE_URL],
+  },
+  alternates: {
+    canonical: PAGE_URL,
+  },
+  other: {
+    "mobile-web-app-capable": "yes",
+    "apple-mobile-web-app-capable": "yes",
+    "application-name": "在线图片编辑工具",
+    "theme-color": "#3b82f6",
+  },
+}
+
+export default function StitchLayout({
+  children,
+}: {
+  children: React.ReactNode
+}) {
+  return children
+}

@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 
 const SITE_URL = "https://llccj.cn";
 const PAGE_URL = `${SITE_URL}/about`;
-const TITLE = "关于我们 - 在线图片编辑器介绍 | IMeL";
+const TITLE = "关于我们 - 在线图片编辑工具介绍 | IMeL";
 const DESCRIPTION = "了解免费在线图片编辑工具的开发者 IMeL。一个热爱创意设计的开发者，致力于打造简单易用、完全免费的在线图片编辑工具。专注于图片处理、图片编辑、图片裁剪、照片滤镜等实用工具开发，所有工具100%安全本地处理，保护用户隐私。";
 const KEYWORDS = "关于我,开发者,在线图片编辑工具,IMeL";
 const IMAGE_URL = `${SITE_URL}/img/LOGO.png`;

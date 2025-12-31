@@ -12,7 +12,7 @@ export default function Disclaimer() {
   const structuredData = {
     "@context": "https://schema.org",
     "@type": "WebPage",
-    "name": "免责声明 - 在线图片编辑器",
+    "name": "免责声明 - 在线图片编辑工具",
     "description": "在线图片编辑工具的免责声明和法律声明",
     "url": "https://llccj.cn/disclaimer",
   };
@@ -28,7 +28,7 @@ export default function Disclaimer() {
       />
       {/* PC端：统一的顶部导航栏 */}
       <GlobalHeader />
-      
+
       <div className="relative z-10 min-h-screen">
         <section className="pt-28 sm:pt-36 pb-14 sm:pb-20 px-4 min-h-screen">
           <div className="container mx-auto max-w-4xl space-y-8 sm:space-y-12">

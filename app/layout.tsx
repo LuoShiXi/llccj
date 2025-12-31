@@ -4,7 +4,7 @@ import CloudflareAnalytics from '~/components/CloudflareAnalytics'
 import './globals.css'
 const logo = '/img/LOGO.png'
 
-const title = "免费在线图片编辑器 - 裁剪拼接滤镜高清导出 | IMeL"
+const title = "免费在线图片编辑工具 - 裁剪拼接滤镜高清导出 | IMeL"
 const desc = "免费在线图片编辑工具，支持多图拼接、图片在线裁剪、12种照片滤镜、磁性吸附对齐、自动网格排列、自定义背景、边框设置、多倍清晰度导出等功能。所有处理在浏览器本地完成，100%保护隐私，无需注册即可使用。"
 const keywords = "在线图片编辑,图片裁剪,图片拼接,照片滤镜,免费图片编辑,图片边框,自动排列,磁性吸附"
 

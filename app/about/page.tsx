@@ -13,7 +13,7 @@ export default function About() {
   const structuredData = {
     "@context": "https://schema.org",
     "@type": "AboutPage",
-    "name": "关于我们 - 在线图片编辑器介绍",
+    "name": "关于我们 - 在线图片编辑工具介绍",
     "description": "了解免费在线图片编辑工具的开发者 IMeL。一个热爱创意设计的开发者，致力于打造简单易用、完全免费的在线图片编辑工具。",
     "url": "https://llccj.cn/about",
     "mainEntity": {
@@ -40,7 +40,7 @@ export default function About() {
       />
       {/* PC端：统一的顶部导航栏 */}
       <GlobalHeader />
-      
+
       <div className="relative z-10 min-h-screen">
         {/* 移动端头部已统一使用GlobalHeader */}
 

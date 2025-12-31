@@ -17,10 +17,31 @@ interface ChangelogItem {
 
 const changelog: ChangelogItem[] = [
   {
+    version: "2.1.0",
+    date: "2025-12-31",
+    icon: Layers,
+    highlight: true,
+    features: [
+      "新增'长图拼接'功能：支持多张图片纵向(垂直)或横向(水平)一键拼接，适合电影对白、网页截图或长文拼接",
+      "支持自定义图片间距：0-100px 自由调节，让拼接更有呼吸感",
+      "支持底色透明：拼接缝隙可设为透明，方便在各种设计场景中使用",
+      "新增 JPG/PNG 导出切换：支持导出 JPG 格式并可调节压缩质量（10%-100%），显著减小文件体积",
+      "优化倍率导出：提供 0.5x、1.0x、2.0x 三档导出倍率，平衡清晰度与体积",
+      "全面适配移动端：移动端采用底部操作栏和沉浸式图片库设计，操作体验更流畅",
+      "SEO 强化：为新页面增加 JSON-LD 结构化数据、语义化 HTML 标题及元数据，提升搜索曝光率"
+    ],
+    improvements: [
+      "重构 Canvas 自动缩放逻辑，避免工具栏遮挡内容",
+      "优化图片库管理：移动端增加'打开图片库'引导，提示更直观",
+      "优化导出流程：JPG 格式导出时自动处理背景填充，避免透明区域变黑",
+      "修复多倍率导出时的精度对齐问题"
+    ]
+  },
+  {
     version: "2.0.3",
     date: "2025-12-30",
     icon: Type,
-    highlight: true,
+    highlight: false,
     features: [
       "新增文字添加与编辑功能：支持在画布上添加文字，自由编辑内容，为作品添加标题、说明或水印",
       "提供8种预设颜色 + 自定义颜色选择器，满足各种配色需求",
@@ -182,8 +203,8 @@ export default function Changelog() {
   const structuredData = {
     "@context": "https://schema.org",
     "@type": "CollectionPage",
-    "name": "更新日志 - 在线图片编辑工具版本更新记录",
-    "description": "在线图片编辑工具更新日志，记录所有版本更新内容。包含图片裁剪、照片滤镜、多图拼接、高清导出等功能更新历史。",
+    "name": "更新日志 - 图片自由编辑工具版本更新记录",
+    "description": "图片自由编辑工具更新日志，记录所有版本更新内容。包含图片裁剪、照片滤镜、多图拼接、高清导出等功能更新历史。",
     "url": "https://llccj.cn/changelog",
     "mainEntity": {
       "@type": "ItemList",
