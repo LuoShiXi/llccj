@@ -59,8 +59,8 @@ export default function ImageLibrary({
         {/* 上传按钮 */}
         <div className="mb-3 flex-shrink-0">
           <label className={`flex flex-col items-center justify-center w-full h-28 border-2 border-dashed rounded-xl transition-all duration-200 ${images.length >= maxImages
-              ? 'border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-800/50 cursor-not-allowed opacity-50'
-              : 'border-blue-300 dark:border-blue-600 bg-blue-50/50 dark:bg-blue-900/20 hover:bg-blue-100/50 dark:hover:bg-blue-900/30 hover:border-blue-400 dark:hover:border-blue-500 cursor-pointer'
+            ? 'border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-800/50 cursor-not-allowed opacity-50'
+            : 'border-blue-300 dark:border-blue-600 bg-blue-50/50 dark:bg-blue-900/20 hover:bg-blue-100/50 dark:hover:bg-blue-900/30 hover:border-blue-400 dark:hover:border-blue-500 cursor-pointer'
             }`}>
             <input
               type="file"
@@ -72,12 +72,12 @@ export default function ImageLibrary({
               disabled={images.length >= maxImages}
             />
             <Plus size={24} className={`mb-1 ${images.length >= maxImages
-                ? 'text-gray-400 dark:text-gray-500'
-                : 'text-blue-500 dark:text-blue-400'
+              ? 'text-gray-400 dark:text-gray-500'
+              : 'text-blue-500 dark:text-blue-400'
               }`} aria-hidden="true" />
             <p className={`text-xs lg:text-sm font-medium ${images.length >= maxImages
-                ? 'text-gray-400 dark:text-gray-500'
-                : 'text-gray-700 dark:text-gray-300'
+              ? 'text-gray-400 dark:text-gray-500'
+              : 'text-gray-700 dark:text-gray-300'
               }`}>
               {images.length >= maxImages ? `已达上限 (${maxImages}张)` : '点击上传图片'}
             </p>
@@ -86,7 +86,12 @@ export default function ImageLibrary({
 
         {images.length > 0 ? (
           <div className="flex-1 overflow-y-auto min-h-0">
-            <h3 className="text-xs lg:text-sm font-medium text-gray-700 dark:text-gray-300 mb-2 sticky top-0 bg-white dark:bg-[#111111]">已上传图片</h3>
+            <div className="sticky top-0 bg-white dark:bg-[#111111] z-10 pb-2">
+              <h3 className="text-xs lg:text-sm font-medium text-gray-700 dark:text-gray-300">已上传图片</h3>
+              <p className="text-[10px] sm:text-xs text-gray-400 dark:text-gray-500 mt-0.5">
+                点击图片选中，拖拽可调整列表顺序
+              </p>
+            </div>
             <div className="grid grid-cols-2 gap-2">
               {images.map((img, index) => (
                 <div

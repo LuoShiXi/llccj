@@ -81,7 +81,7 @@ export default function StitchToolbar({
           <input
             type="range"
             min="0"
-            max="100"
+            max="1000"
             value={spacing}
             onChange={(e) => onSpacingChange(parseInt(e.target.value))}
             className="w-full lg:w-32 accent-blue-500 cursor-pointer h-1.5 lg:h-2"

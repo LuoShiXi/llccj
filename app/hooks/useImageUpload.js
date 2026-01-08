@@ -21,9 +21,9 @@ export function useImageUpload({
   setImages,
   selectedImageIds,
   setSelectedImageIds,
-    canvasImageIdsRef,
-    libraryImageIdsRef,
-    rows,
+  canvasImageIdsRef,
+  libraryImageIdsRef,
+  rows,
   columns,
   autoArrange,
 }) {
@@ -38,14 +38,14 @@ export function useImageUpload({
   // 这里只负责同步更新记录的ID集合
   useEffect(() => {
     const currentImageIds = new Set(images.map(img => img.id))
-    
+
     // 初始化：记录当前所有图片的ID
     if (!isInitializedRef.current) {
       images.forEach(img => lastUploadedImageIdsRef.current.add(img.id))
       prevImagesCountRef.current = images.length
       isInitializedRef.current = true
     }
-    
+
     // 同步更新记录的ID集合（删除已不存在的图片ID）
     lastUploadedImageIdsRef.current = new Set(
       Array.from(lastUploadedImageIdsRef.current).filter(id => currentImageIds.has(id))
@@ -57,23 +57,23 @@ export function useImageUpload({
   const handleImageUpload = useCallback((event) => {
     const files = event.target?.files
     if (!files || files.length === 0) return
-    
+
     // 重置提示标志
     alertRef.current = { shouldShow: false, message: '' }
-    
+
     // 先获取当前图片数量，用于计算剩余槽位
     setImages((prevImages) => {
       // 计算还能添加多少张图片
       const currentCount = prevImages.length
       const remainingSlots = maxImages - currentCount
-      
+
       if (remainingSlots <= 0) {
         // 已经达到最大数量
         alertRef.current = {
           shouldShow: true,
           message: `最多只能上传 ${maxImages} 张图片，请先删除一些图片后再上传。`
         }
-        
+
         // 重置文件输入框
         setTimeout(() => {
           if (event.target) {
@@ -85,10 +85,10 @@ export function useImageUpload({
         }, 0)
         return prevImages
       }
-      
+
       // 只处理能够添加的图片数量
       const filesToAdd = Array.from(files).slice(0, remainingSlots)
-      
+
       // 异步获取图片像素值
       const imagePromises = filesToAdd.map((file, index) => {
         return new Promise((resolve) => {
@@ -123,7 +123,7 @@ export function useImageUpload({
           img.src = URL.createObjectURL(file)
         })
       })
-      
+
       // 等待所有图片加载完成后再更新状态（避免重复添加）
       Promise.all(imagePromises).then((newImages) => {
         // 使用函数式更新，确保获取最新的图片列表
@@ -131,12 +131,12 @@ export function useImageUpload({
           // 检查新图片是否已经存在（通过ID去重，防止重复添加）
           const existingIds = new Set(prev.map(img => img.id))
           const uniqueNewImages = newImages.filter(img => !existingIds.has(img.id))
-          
+
           if (uniqueNewImages.length === 0) {
             // 如果所有图片都已存在，不更新状态
             return prev
           }
-          
+
           // 如果选择的文件数量超过剩余槽位，提示用户
           if (files.length > remainingSlots) {
             alertRef.current = {
@@ -144,10 +144,19 @@ export function useImageUpload({
               message: `最多只能上传 ${maxImages} 张图片。已添加 ${uniqueNewImages.length} 张，还有 ${files.length - remainingSlots} 张未添加。`
             }
           }
-          
+
+          // 自动选中新上传的图片
+          const newImageIds = uniqueNewImages.map(img => img.id)
+          setSelectedImageIds(prev => {
+            // 过滤掉已存在的ID，避免重复
+            const existing = new Set(prev)
+            const toAdd = newImageIds.filter(id => !existing.has(id))
+            return [...prev, ...toAdd]
+          })
+
           return [...prev, ...uniqueNewImages]
         })
-        
+
         // 重置文件输入框（延迟执行，确保状态更新完成）
         setTimeout(() => {
           if (event.target) {
@@ -158,11 +167,11 @@ export function useImageUpload({
           }
         }, 0)
       })
-      
+
       // 立即返回，不等待异步操作
       return prevImages
     })
-    
+
     // 在状态更新外部显示提示（只显示一次，避免重复弹窗）
     setTimeout(() => {
       if (alertRef.current.shouldShow && alertRef.current.message) {
@@ -178,13 +187,13 @@ export function useImageUpload({
     // 使用 ref 获取最新的画布图片IDs，避免闭包问题
     const canvasImageIds = canvasImageIdsRef.current
     const libraryImageIds = libraryImageIdsRef.current
-    
+
     // ========== 步骤1：检查图片是否在图库中 ==========
     if (!libraryImageIds.has(id)) {
       // 图片不在图库中，忽略
       return
     }
-    
+
     // ========== 步骤2：检查是否是取消选中操作 ==========
     if (canvasImageIds.has(id)) {
       // 图片已经在画布中，执行取消选中操作
@@ -192,10 +201,10 @@ export function useImageUpload({
       setSelectedImageIds((prevIds) => prevIds.filter((prevId) => prevId !== id))
       return
     }
-    
+
     // ========== 步骤3：检查是否需要应用行列限制 ==========
     const shouldCheckLimit = autoArrange && rows !== null && rows > 0 && columns > 0
-    
+
     if (!shouldCheckLimit) {
       // 未启用自动排列或未设置行列，直接允许添加
       lastLimitAlertTimeRef.current = 0
@@ -206,11 +215,11 @@ export function useImageUpload({
       })
       return
     }
-    
+
     // ========== 步骤4：应用行列限制检查 ==========
     const maxImagesToDisplay = rows * columns
     const currentSelectedCount = canvasImageIds.size
-    
+
     // 如果画布还有空间，允许添加
     if (currentSelectedCount < maxImagesToDisplay) {
       lastLimitAlertTimeRef.current = 0
@@ -221,16 +230,16 @@ export function useImageUpload({
       })
       return
     }
-    
+
     // 画布已满，阻止添加并弹窗提示
     // 防重复弹窗：如果距离上次弹窗不到2秒，不重复弹窗
     const now = Date.now()
     const timeSinceLastAlert = now - lastLimitAlertTimeRef.current
-    
+
     if (timeSinceLastAlert >= 2000) {
       // 更新弹窗时间
       lastLimitAlertTimeRef.current = now
-      
+
       // 延迟弹窗，避免与画布选中事件冲突
       setTimeout(() => {
         const message = `当前行列设置（${rows}行 × ${columns}列）最多只能显示 ${maxImagesToDisplay} 张图片。请先取消选中一些图片后再添加新图片。`
@@ -256,7 +265,7 @@ export function useImageUpload({
       // 同时从选中列表中移除
       setSelectedImageIds((prevIds) => prevIds.filter((id) => id !== image.id))
       // 删除图片
-      handleDeleteImage(image.id, { stopPropagation: () => {} })
+      handleDeleteImage(image.id, { stopPropagation: () => { } })
     }
   }, [images, handleDeleteImage, setSelectedImageIds])
 
@@ -276,7 +285,7 @@ export function useImageUpload({
       // 同时从选中列表中移除
       setSelectedImageIds((prevIds) => prevIds.filter((id) => id !== image.id))
       // 删除图片
-      handleDeleteImage(image.id, { stopPropagation: () => {} })
+      handleDeleteImage(image.id, { stopPropagation: () => { } })
     } else {
       console.warn('handleDeleteImageById: image not found for id/url:', imageIdOrUrl)
     }

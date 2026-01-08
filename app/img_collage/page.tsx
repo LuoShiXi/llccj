@@ -11,6 +11,7 @@ import FloatingToolbar from "~/components/FloatingToolbar"
 import FilterPanel from "~/components/FilterPanel"
 import ControlSidebar from "~/components/ControlSidebar"
 import GlobalHeader from "~/components/GlobalHeader"
+import LoadingOverlay from "~/components/LoadingOverlay"
 
 // 导入 SEO 配置（Next.js 中不需要导出 meta 和 links）
 import { SEO_CONFIG } from "./seo"
@@ -896,6 +897,9 @@ export default function ImageCollagePage() {
       <main className="w-full h-full bg-white dark:bg-[#0a0a0a] p-0 relative transition-colors flex flex-col overflow-hidden">
         {/* PC端：统一的顶部导航栏 */}
         <GlobalHeader />
+
+        {/* 全屏加载遮罩 */}
+        <LoadingOverlay isVisible={downloading} message="正在生成高清图片，请稍候..." />
 
         {/* SEO: H1 标题 - 对屏幕阅读器可见，视觉上隐藏 */}
         <h1 className="sr-only">{TITLE_CN}</h1>

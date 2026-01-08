@@ -10,6 +10,7 @@ import { SEO_CONFIG } from "./seo"
 
 const { TITLE_CN, DESCRIPTION_CN, PAGE_URL, IMAGE_URL } = SEO_CONFIG
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react"
+import LoadingOverlay from "../components/LoadingOverlay"
 
 export default function StitchPage() {
   // 状态管理
@@ -90,6 +91,12 @@ export default function StitchPage() {
 
     try {
       setIsExporting(true)
+
+      // 给浏览器渲染 LoadingOverlay 的时间 (300ms)
+      await new Promise(resolve => setTimeout(resolve, 300))
+
+      if (!stitchCanvasRef.current) return
+
       const dataUrl = await stitchCanvasRef.current.exportImage({
         format: exportFormat,
         quality: exportQuality
@@ -104,6 +111,9 @@ export default function StitchPage() {
         document.body.appendChild(link)
         link.click()
         document.body.removeChild(link)
+
+        // 释放 Blob URL 内存
+        setTimeout(() => URL.revokeObjectURL(dataUrl), 100)
       } else {
         alert("导出失败，请重试")
       }
@@ -170,6 +180,8 @@ export default function StitchPage() {
       </div>
 
       <GlobalHeader />
+
+
 
       <div className="flex-1 flex overflow-hidden relative">
         {/* 左侧图片库 */}
@@ -288,6 +300,9 @@ export default function StitchPage() {
           </div>
         </div>
       </div>
+
+      {/* Loading Overlay placed at the end to ensure it sits on top */}
+      <LoadingOverlay isVisible={isExporting} message="正在生成高清长图，请稍候..." />
     </div>
   )
 }
