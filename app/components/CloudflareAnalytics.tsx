@@ -32,6 +32,11 @@ export default function CloudflareAnalytics() {
       return
     }
 
+    // 排除携带 _rsc 参数的请求（Next.js 内部数据请求），确保统计的是真实用户访问
+    if (window.location.search.includes('_rsc')) {
+      return
+    }
+
     // 动态加载 Cloudflare Web Analytics 脚本
     const script = document.createElement('script')
     script.defer = true
