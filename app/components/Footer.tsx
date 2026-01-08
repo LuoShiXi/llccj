@@ -26,7 +26,7 @@ export default function Footer() {
               </p>
             </div>
 
-            <div className="flex-1 grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-8 sm:gap-10 lg:gap-16">
+            <div className="flex-1 grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-8 sm:gap-10 lg:gap-12">
               {/* 导航链接块 */}
               <div className="flex flex-col">
                 <h3
@@ -123,7 +123,7 @@ export default function Footer() {
               </div>
 
               {/* 友情链接块 */}
-              <div className="flex flex-col col-span-2 sm:col-span-2 lg:col-span-1">
+              <div className="flex flex-col">
                 <h3
                   className="text-base sm:text-base lg:text-lg font-bold mb-4 sm:mb-5 pb-2 border-b"
                   style={{
@@ -167,6 +167,31 @@ export default function Footer() {
                     iLoveIMG
                   </a>
                 </nav>
+              </div>
+
+              {/* 关注我们块 - 新增微信二维码 */}
+              <div className="flex flex-col">
+                <h3
+                  className="text-base sm:text-base lg:text-lg font-bold mb-4 sm:mb-5 pb-2 border-b"
+                  style={{
+                    color: theme.text.primary,
+                    borderColor: theme.border.default
+                  }}
+                >
+                  关注我们
+                </h3>
+                <div className="flex flex-col gap-3">
+                  <div className="bg-white p-2 rounded-xl border border-gray-100 shadow-sm inline-block w-fit">
+                    <img
+                      src="/img/wechat.jpg"
+                      alt="微信公众号"
+                      className="w-24 h-24 sm:w-28 sm:h-28 object-cover rounded-lg"
+                    />
+                  </div>
+                  <p className="text-sm text-gray-500 max-w-[140px]">
+                    扫码关注公众号<br/>获取更多技巧
+                  </p>
+                </div>
               </div>
             </div>
           </div>
