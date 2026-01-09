@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next'
 import BaiduAutoPush from '~/components/BaiduAutoPush'
 import CloudflareAnalytics from '~/components/CloudflareAnalytics'
+import GoogleAnalytics from '~/components/GoogleAnalytics'
 import './globals.css'
 const logo = '/img/LOGO.png'
 
@@ -89,6 +90,7 @@ export default function RootLayout({
         {children}
         <BaiduAutoPush />
         <CloudflareAnalytics />
+        <GoogleAnalytics />
       </body>
     </html>
   )
