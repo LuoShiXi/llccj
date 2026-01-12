@@ -65,7 +65,15 @@
   <url>
     <loc>https://llccj.cn/stitch</loc>
     <lastmod>2025-12-31</lastmod>
-    <changefreq>daily</changefreq>
+    <changefreq>weekly</changefreq>
     <priority>1</priority>
+  </url>
+
+  <!-- 马赛克工具 -->
+  <url>
+    <loc>https://llccj.cn/mosaic</loc>
+    <lastmod>2026-01-13</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
   </url>
 </urlset>

@@ -11,6 +11,7 @@ import { SEO_CONFIG } from "./seo"
 const { TITLE_CN, DESCRIPTION_CN, PAGE_URL, IMAGE_URL } = SEO_CONFIG
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react"
 import LoadingOverlay from "../components/LoadingOverlay"
+import DownloadModal from "../components/DownloadModal"
 
 export default function StitchPage() {
   // 状态管理
@@ -60,6 +61,7 @@ export default function StitchPage() {
   const [exportFormat, setExportFormat] = useState('jpeg') // 'png' | 'jpeg'
   const [exportQuality, setExportQuality] = useState(0.8) // 0 - 1
   const [isExporting, setIsExporting] = useState(false)
+  const [isDownloadModalOpen, setIsDownloadModalOpen] = useState(false)
 
   // 初始化时，如果移动端，默认收起库以显示画布
   useEffect(() => {
@@ -86,7 +88,12 @@ export default function StitchPage() {
   const selectedImages = images.filter(img => selectedImageIds.includes(img.id))
 
   // 导出处理
-  const handleExport = async () => {
+  const handleExport = () => {
+    if (!stitchCanvasRef.current || isExporting) return
+    setIsDownloadModalOpen(true)
+  }
+
+  const performActualExport = async () => {
     if (!stitchCanvasRef.current || isExporting) return
 
     try {
@@ -303,6 +310,12 @@ export default function StitchPage() {
 
       {/* Loading Overlay placed at the end to ensure it sits on top */}
       <LoadingOverlay isVisible={isExporting} message="正在生成高清长图，请稍候..." />
+
+      <DownloadModal
+        isOpen={isDownloadModalOpen}
+        onClose={() => setIsDownloadModalOpen(false)}
+        onConfirm={performActualExport}
+      />
     </div>
   )
 }

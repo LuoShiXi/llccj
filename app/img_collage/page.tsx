@@ -2,16 +2,18 @@
 
 import React, { useState, useRef, useCallback, useMemo, useEffect, lazy, Suspense } from "react"
 import { useRouter } from "next/navigation"
-import { Crop, Trash2, Info, Sparkles, Settings, Upload, Download } from "lucide-react"
+import { Crop, Trash2, Info, Sparkles, Settings, Upload, Download, QrCode } from "lucide-react"
 import PuzzleCanvas from "~/components/PuzzleCanvas"
 // 懒加载 ImageCropper（仅在需要时加载，减少初始包大小）
 const ImageCropper = lazy(() => import("~/components/ImageCropper"))
+const MosaicEditor = lazy(() => import("~/components/Mosaic/MosaicEditor"))
 import ImageThumbnailList from "~/components/ImageThumbnailList"
 import FloatingToolbar from "~/components/FloatingToolbar"
 import FilterPanel from "~/components/FilterPanel"
 import ControlSidebar from "~/components/ControlSidebar"
 import GlobalHeader from "~/components/GlobalHeader"
 import LoadingOverlay from "~/components/LoadingOverlay"
+import DownloadModal from "~/components/DownloadModal"
 
 // 导入 SEO 配置（Next.js 中不需要导出 meta 和 links）
 import { SEO_CONFIG } from "./seo"
@@ -41,6 +43,12 @@ interface CropperState {
 interface AspectRatioOption {
   key: string
   label: string
+}
+
+interface MosaicState {
+  isOpen: boolean
+  imageSrc: string | null
+  imageIndex: number | null
 }
 
 interface PuzzleCanvasRef {
@@ -110,6 +118,7 @@ export default function ImageCollagePage() {
   const [unrestrictedRatio, setUnrestrictedRatio] = useState(false)
   // 下载状态
   const [downloading, setDownloading] = useState(false)
+  const [isDownloadModalOpen, setIsDownloadModalOpen] = useState(false)
 
   // 处理导航（已移除确认提示）
   const handleNavigation = useCallback((targetPath: string) => {
@@ -252,6 +261,13 @@ export default function ImageCollagePage() {
 
   // 裁剪器状态
   const [cropperState, setCropperState] = useState<CropperState>({
+    isOpen: false,
+    imageSrc: null,
+    imageIndex: null,
+  })
+
+  // 马赛克编辑器状态
+  const [mosaicState, setMosaicState] = useState<MosaicState>({
     isOpen: false,
     imageSrc: null,
     imageIndex: null,
@@ -626,19 +642,25 @@ export default function ImageCollagePage() {
       return
     }
 
-    if (downloading) {
-      return // 防止重复点击
+    setIsDownloadModalOpen(true)
+  }, [isMobile])
+
+  const performActualDownload = useCallback(async () => {
+    const currentCanvasRef = isMobile ? mobilePuzzleCanvasRef : puzzleCanvasRef
+    if (!currentCanvasRef.current) {
+      return
     }
 
-    setDownloading(true)
+    if (downloading) return;
+    setDownloading(true);
 
     try {
       // 确保画布完全渲染后再导出
-      const canvas = currentCanvasRef.current.fabricCanvasRef?.current
+      const canvas = currentCanvasRef.current.fabricCanvasRef?.current;
       if (canvas) {
-        canvas.renderAll()
+        canvas.renderAll();
         // 等待一帧，确保渲染完成
-        await new Promise(resolve => requestAnimationFrame(resolve))
+        await new Promise((resolve) => requestAnimationFrame(resolve));
       }
 
       // Call the export function from PuzzleCanvas with selected resolution and download mode
@@ -693,7 +715,7 @@ export default function ImageCollagePage() {
     } finally {
       setDownloading(false)
     }
-  }, [exportResolution, downloadMode, downloading, isMobile])
+  }, [exportResolution, downloadMode, isMobile, downloading])
 
   // 处理画布上图片双击事件
   const handleCanvasImageDoubleClick = useCallback((imageIdOrUrl: string, index: number) => {
@@ -792,6 +814,87 @@ export default function ImageCollagePage() {
     })
   }, [])
 
+  // 处理马赛克操作（从操作面板触发）
+  const handleMosaicImage = useCallback((imageIdOrUrl: string) => {
+    if (!imageIdOrUrl) return
+
+    // 找到对应的图片
+    let image = images.find((img: ImageItem) => img.url === imageIdOrUrl)
+    if (!image) {
+      image = images.find((img: ImageItem) => img.id === imageIdOrUrl)
+    }
+
+    if (!image) {
+      console.warn('handleMosaicImage: image not found for id/url:', imageIdOrUrl)
+      return
+    }
+
+    // 找到该图片在 selectedImageUrls 中的索引
+    const imageIndex = selectedImageUrls.findIndex((url: string) => url === image.url)
+
+    if (imageIndex === -1) {
+      console.warn('handleMosaicImage: image not found in selectedImageUrls')
+      return
+    }
+
+    setMosaicState({
+      isOpen: true,
+      imageSrc: image.url,
+      imageIndex: imageIndex,
+    })
+  }, [images, selectedImageUrls])
+
+  // 处理马赛克完成
+  const handleMosaicComplete = useCallback((mosaicImageUrl: string) => {
+    const currentCanvasRef = isMobile ? mobilePuzzleCanvasRef : puzzleCanvasRef
+    if (mosaicState.imageIndex !== null && currentCanvasRef.current && mosaicState.imageSrc) {
+      // 更新 selectedImageUrls 数组中的 URL
+      const newUrls = [...selectedImageUrls]
+      newUrls[mosaicState.imageIndex] = mosaicImageUrl
+
+      // 同步更新 images 数组中的 URL
+      const selectedId = selectedImageIds[mosaicState.imageIndex]
+      if (selectedId) {
+        setImages((prevImages: ImageItem[]) =>
+          prevImages.map((img: ImageItem) => {
+            if (img.id === selectedId) {
+              const updatedItem: ImageItem = { ...img, url: mosaicImageUrl }
+              if (!updatedItem.originalUrl && mosaicState.imageSrc) {
+                updatedItem.originalUrl = mosaicState.imageSrc
+              }
+              updatedItem.croppedOriginalUrl = mosaicImageUrl
+              return updatedItem
+            }
+            return img
+          })
+        )
+      }
+
+      // 更新画布图片
+      currentCanvasRef.current.updateImage(
+        mosaicState.imageIndex,
+        mosaicState.imageSrc,
+        mosaicImageUrl
+      )
+
+      // 关闭编辑器
+      setMosaicState({
+        isOpen: false,
+        imageSrc: null,
+        imageIndex: null,
+      })
+    }
+  }, [mosaicState, selectedImageUrls, selectedImageIds, isMobile])
+
+  // 关闭马赛克编辑器
+  const handleCloseMosaic = useCallback(() => {
+    setMosaicState({
+      isOpen: false,
+      imageSrc: null,
+      imageIndex: null,
+    })
+  }, [])
+
   // 处理图片更新（用于滤镜组件）
   const handleImageUpdate = useCallback((imageIndex: number, oldUrl: string, newUrl: string) => {
     const currentCanvasRef = isMobile ? mobilePuzzleCanvasRef : puzzleCanvasRef
@@ -863,6 +966,7 @@ export default function ImageCollagePage() {
       "磁性吸附自动对齐",
       "12种专业滤镜（Lomo、黑白、复古等）",
       "自由旋转缩放+在线裁剪",
+      "马赛克防护（方块、模糊、六边形、散点等）",
       "最高4倍分辨率无损导出",
       "纯前端本地处理，绝不上传服务器"
     ],
@@ -900,6 +1004,11 @@ export default function ImageCollagePage() {
 
         {/* 全屏加载遮罩 */}
         <LoadingOverlay isVisible={downloading} message="正在生成高清图片，请稍候..." />
+        <DownloadModal
+          isOpen={isDownloadModalOpen}
+          onClose={() => setIsDownloadModalOpen(false)}
+          onConfirm={performActualDownload}
+        />
 
         {/* SEO: H1 标题 - 对屏幕阅读器可见，视觉上隐藏 */}
         <h1 className="sr-only">{TITLE_CN}</h1>
@@ -1008,6 +1117,22 @@ export default function ImageCollagePage() {
                       />
                     </div>
                     <span className="text-xs text-gray-700 dark:text-gray-300 font-medium">滤镜</span>
+                  </button>
+
+                  {/* 马赛克按钮 */}
+                  <button
+                    onClick={(e: React.MouseEvent<HTMLButtonElement>) => {
+                      e.stopPropagation()
+                      handleMosaicImage(selectedImageIdFromCanvas!)
+                    }}
+                    className="flex flex-col items-center gap-1 transition-all duration-200 active:scale-95 cursor-pointer group"
+                    aria-label="马赛克"
+                    title="马赛克"
+                  >
+                    <div className="w-11 h-11 rounded-lg flex items-center justify-center hover:bg-indigo-50 dark:hover:bg-indigo-900/20">
+                      <QrCode size={20} strokeWidth={2} className="text-indigo-500 dark:text-indigo-400 group-hover:scale-110 transition-transform" aria-hidden="true" />
+                    </div>
+                    <span className="text-xs text-gray-700 dark:text-gray-300 font-medium">马赛克</span>
                   </button>
 
                   {/* 删除按钮 */}
@@ -1179,6 +1304,22 @@ export default function ImageCollagePage() {
                     />
                   </div>
                   <span className="text-xs text-gray-700 dark:text-gray-300 font-medium">滤镜</span>
+                </button>
+
+                {/* 马赛克按钮 */}
+                <button
+                  onClick={(e: React.MouseEvent<HTMLButtonElement>) => {
+                    e.stopPropagation()
+                    handleMosaicImage(selectedImageIdFromCanvas!)
+                  }}
+                  className="flex flex-col items-center gap-1 transition-all duration-200 active:scale-95 cursor-pointer group"
+                  aria-label="马赛克"
+                  title="马赛克"
+                >
+                  <div className="w-11 h-11 rounded-full flex items-center justify-center hover:bg-indigo-50 dark:hover:bg-indigo-900/20 bg-indigo-50/50 dark:bg-indigo-900/20">
+                    <QrCode size={20} strokeWidth={2} className="text-indigo-500 dark:text-indigo-400 group-hover:scale-110 transition-transform" aria-hidden="true" />
+                  </div>
+                  <span className="text-xs text-gray-700 dark:text-gray-300 font-medium">马赛克</span>
                 </button>
 
                 {/* 删除按钮 */}
@@ -1433,6 +1574,32 @@ export default function ImageCollagePage() {
               onCropComplete={handleCropComplete}
             />
           </Suspense>
+        )}
+
+        {/* 马赛克编辑器组件 - 弹窗模式 */}
+        {mosaicState.isOpen && (
+          <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 md:p-8">
+            <div className="bg-white dark:bg-[#111111] w-full h-full max-w-6xl rounded-2xl shadow-2xl overflow-hidden flex flex-col relative animate-in fade-in zoom-in duration-300">
+              <div className="flex-none flex items-center justify-between p-4 border-b border-gray-200 dark:border-gray-800">
+                <h3 className="text-lg font-semibold text-gray-900 dark:text-white">图片马赛克</h3>
+                <button
+                  onClick={handleCloseMosaic}
+                  className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-full transition-colors text-gray-500"
+                >
+                  <Trash2 size={20} />
+                </button>
+              </div>
+              <div className="flex-1 overflow-hidden">
+                <Suspense fallback={<div className="w-full h-full flex items-center justify-center bg-gray-50 dark:bg-black/20"><div className="w-8 h-8 border-4 border-blue-500 border-t-transparent rounded-full animate-spin"></div></div>}>
+                  <MosaicEditor
+                    initialImage={mosaicState.imageSrc}
+                    onApply={handleMosaicComplete}
+                    onCancel={handleCloseMosaic}
+                  />
+                </Suspense>
+              </div>
+            </div>
+          </div>
         )}
 
       </main>

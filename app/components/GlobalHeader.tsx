@@ -1,7 +1,7 @@
 'use client'
 
 import { usePathname } from 'next/navigation'
-import { Home, ImageIcon, Info, BookOpen, FileText, Layers, MessageSquareText } from "lucide-react"
+import { Home, ImageIcon, Info, BookOpen, FileText, Layers, MessageSquareText, QrCode } from "lucide-react"
 import { useState } from 'react'
 import FeedbackModal from './FeedbackModal'
 
@@ -22,11 +22,11 @@ export default function GlobalHeader() {
   // 导航链接配置
   const navLinks = [
     { href: '/', label: '首页', icon: Home, ariaLabel: '返回首页' },
-    // 在图片编辑页面显示"更新日志"，其他所有页面显示"图片编辑"
     isImgCollagePage
       ? { href: '/changelog', label: '更新日志', icon: FileText, ariaLabel: '更新日志' }
       : { href: '/img_collage', label: '图片自由编辑', icon: ImageIcon, ariaLabel: '图片自由编辑工具' },
     { href: '/stitch', label: '长图拼接', icon: Layers, ariaLabel: '长图拼接工具' },
+    { href: '/mosaic', label: '图片马赛克', icon: QrCode, ariaLabel: '图片马赛克工具' },
     { href: '/tutorial', label: '教程', icon: BookOpen, ariaLabel: '使用教程' },
     { href: '/about', label: '关于', icon: Info, ariaLabel: '关于我们' },
   ]
@@ -65,8 +65,8 @@ export default function GlobalHeader() {
                 className="w-6 h-6 sm:w-8 sm:h-8 flex-shrink-0"
               />
               <div className="flex items-center gap-1 sm:gap-2">
-                <span className="text-sm sm:text-base font-bold text-gray-800 dark:text-gray-200">在线图片编辑工具</span>
-                <span className="hidden sm:inline text-xs px-2 py-0.5 bg-orange-100 dark:bg-orange-900/30 text-orange-700 dark:text-orange-300 rounded-full font-medium">
+                <span className="text-sm sm:text-base font-bold text-gray-800 dark:text-gray-200 whitespace-nowrap">在线图片编辑工具</span>
+                <span className="hidden lg:inline text-xs px-2 py-0.5 bg-orange-100 dark:bg-orange-900/30 text-orange-700 dark:text-orange-300 rounded-full font-medium whitespace-nowrap">
                   免费
                 </span>
               </div>
@@ -99,8 +99,8 @@ export default function GlobalHeader() {
                   aria-current={isCurrent ? 'page' : undefined}
                   title={label}
                 >
-                  <Icon size={18} className="sm:w-4 sm:h-4" />
-                  <span className="hidden sm:inline">{label}</span>
+                  <Icon size={18} className="sm:w-4 sm:h-4 shrink-0" />
+                  <span className="hidden lg:inline whitespace-nowrap">{label}</span>
                 </a>
               )
             })}
@@ -112,8 +112,8 @@ export default function GlobalHeader() {
               className="flex items-center gap-1 sm:gap-2 px-2 sm:px-4 py-2 text-sm font-medium rounded-lg text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-all"
               title="建议反馈"
             >
-              <MessageSquareText size={18} className="sm:w-4 sm:h-4" />
-              <span className="hidden sm:inline">反馈</span>
+              <MessageSquareText size={18} className="sm:w-4 sm:h-4 shrink-0" />
+              <span className="hidden lg:inline whitespace-nowrap">反馈</span>
             </button>
           </nav>
         </div>

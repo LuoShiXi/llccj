@@ -24,7 +24,8 @@ import {
   Hand,
   CheckCircle2,
   Type,
-  Shield
+  Shield,
+  QrCode
 } from "lucide-react";
 import { Button } from "~/components/ui/Button";
 const logo = '/img/LOGO.png';
@@ -52,6 +53,7 @@ const featureCategories = [
     features: [
       { id: "crop", title: "专业裁剪", desc: "提供 8 点位精准控制裁剪框，预设常用比例。基于原始像素处理，确保裁剪后依然保持极高清清晰度，无细节损失。" },
       { id: "filter", title: "胶片滤镜", desc: "内置 12 款精心调制的胶片级滤镜，涵盖复古怀旧、清冷蓝调、暖光橘调等多种风格。真实还原胶片质感，让照片瞬间出片。" },
+      { id: "mosaic", title: "马赛克/模糊", desc: "提供方块、模糊、六边形、菱形、散点等多种风格的打码工具。支持智能取色与程度调节，轻松隐去图片中的人脸、车牌或证件等敏感隐私。" },
       { id: "text", title: "文字说明", desc: "自由添加多行文字内容，支持自定义字体大小、颜色与对齐方式。无论是为电影长图添加旁白，还是为海报添加标题，都能信手拈来。" },
       { id: "rotate", title: "灵活变换", desc: "支持 0-360 度任意角度旋转，并提供镜像水平翻转。配合智能画布缩放功能，在大尺寸编辑下依然能够保持高效的操作响应。" }
     ]
@@ -142,7 +144,7 @@ export default function HomeClient() {
     "@type": "WebSite",
     "name": "免费在线图片编辑工具 - 图片自由编辑与长图拼接工具",
     "alternateName": ["在线图片编辑工具", "llccj.cn", "免费图片编辑工具"],
-    "description": "免费在线图片编辑工具，提供强大的图片自由编辑、长图拼接、图片裁剪、滤镜、文字添加等功能。所有处理在浏览器本地完成，100%保护隐私，无需注册即可使用，支持高清无水印导出。",
+    "description": "免费在线图片编辑工具，提供强大的图片自由编辑、长图拼接、马赛克打码、图片裁剪、滤镜、文字添加等功能。所有处理在浏览器本地完成，100%保护隐私，支持高清无水印导出，适用于证件脱敏、社交媒体、电影长图等场景。",
     "url": "https://llccj.cn",
     "image": {
       "@type": "ImageObject",
@@ -173,6 +175,12 @@ export default function HomeClient() {
         "name": "长图拼接工具",
         "url": "https://llccj.cn/stitch",
         "applicationCategory": "DesignApplication"
+      },
+      {
+        "@type": "SoftwareApplication",
+        "name": "图片马赛克工具",
+        "url": "https://llccj.cn/mosaic",
+        "applicationCategory": "DesignApplication"
       }
     ],
     "publisher": {
@@ -189,7 +197,7 @@ export default function HomeClient() {
     "sameAs": [
       "https://llccj.cn"
     ],
-    "keywords": "在线图片编辑,图片裁剪,图片拼接,长图拼接,照片滤镜,免费图片编辑器,拼图工具,电影截图拼接,高清晰度图片导出,图片处理,图片美化,图片合成"
+    "keywords": "在线图片编辑,马赛克工具,图片打码,图片裁剪,图片拼接,长图拼接,照片滤镜,图片脱敏工具,证件保护,高清晰度图片导出,图片处理,图片美化,图片合成"
   };
 
   return (
@@ -228,14 +236,18 @@ export default function HomeClient() {
               </p>
 
               {/* 核心双入口按钮 - 首屏可见 */}
-              <div className="flex flex-col sm:flex-row items-center justify-center gap-4 sm:gap-6 pt-4">
-                <a href="/img_collage" className="w-full sm:w-auto px-10 py-5 bg-blue-600 hover:bg-blue-700 text-white rounded-2xl font-black text-xl shadow-xl shadow-blue-500/20 transition-all hover:scale-105 active:scale-95 flex items-center justify-center gap-2">
+              <div className="flex flex-col md:flex-row items-center justify-center gap-4 sm:gap-6 pt-4">
+                <a href="/img_collage" className="w-full md:w-auto px-8 py-5 bg-blue-600 hover:bg-blue-700 text-white rounded-2xl font-black text-xl shadow-xl shadow-blue-500/20 transition-all hover:scale-105 active:scale-95 flex items-center justify-center gap-2">
                   <Grid3x3 size={24} />
                   <span>图片自由编辑</span>
                 </a>
-                <a href="/stitch" className="w-full sm:w-auto px-10 py-5 bg-white text-gray-900 border-2 border-orange-200 hover:border-orange-500 rounded-2xl font-black text-xl shadow-lg transition-all hover:scale-105 active:scale-95 flex items-center justify-center gap-2">
+                <a href="/stitch" className="w-full md:w-auto px-8 py-5 bg-white text-gray-900 border-2 border-orange-200 hover:border-orange-500 rounded-2xl font-black text-xl shadow-lg transition-all hover:scale-105 active:scale-95 flex items-center justify-center gap-2">
                   <Layers size={24} className="text-orange-500" />
                   <span>长图无缝拼接</span>
+                </a>
+                <a href="/mosaic" className="w-full md:w-auto px-8 py-5 bg-white text-gray-900 border-2 border-indigo-200 hover:border-indigo-500 rounded-2xl font-black text-xl shadow-lg transition-all hover:scale-105 active:scale-95 flex items-center justify-center gap-2">
+                  <QrCode size={24} className="text-indigo-500" />
+                  <span>图片马赛克</span>
                 </a>
               </div>
             </div>
@@ -258,7 +270,7 @@ export default function HomeClient() {
         {/* 功能深度介绍 (取代之前的单纯入口卡片) */}
         <section className="py-12 px-4">
           <div className="container mx-auto max-w-6xl">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 lg:gap-12">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-8 lg:gap-8">
               {/* 自由编辑深度卡片 */}
               <div className="group bg-white rounded-[2.5rem] border border-gray-100 p-8 sm:p-10 shadow-xl hover:shadow-2xl transition-all">
                 <div className="flex items-start justify-between mb-8">
@@ -321,6 +333,44 @@ export default function HomeClient() {
                 </div>
                 <a href="/stitch" className="inline-flex items-center gap-2 text-orange-600 font-bold group-hover:gap-4 transition-all text-lg">
                   <span>立即拼接长图</span>
+                  <Zap size={20} />
+                </a>
+              </div>
+
+              {/* 马赛克深度卡片 */}
+              <div className="group bg-white rounded-[2.5rem] border border-gray-100 p-8 sm:p-10 shadow-xl hover:shadow-2xl transition-all">
+                <div className="flex items-start justify-between mb-8">
+                  <div className="w-16 h-16 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                    <QrCode size={32} />
+                  </div>
+                  <div className="px-4 py-1.5 rounded-full bg-indigo-50 text-indigo-600 text-xs font-black uppercase tracking-widest">隐私防护</div>
+                </div>
+                <h2 className="text-3xl font-bold mb-4">图片马赛克</h2>
+                <div className="space-y-4 mb-8">
+                  <p className="text-gray-500 leading-relaxed text-lg">
+                    专业的隐私脱敏工具。提供多种艺术马赛克风格，支持画笔涂抹与程度调节，让隐私保护也能充满设计感。
+                  </p>
+                  <ul className="space-y-3">
+                    <li className="flex items-center gap-2 text-sm text-gray-600 font-medium">
+                      <CheckCircle2 size={16} className="text-green-500" />
+                      <span>方块/模糊/六边形样式</span>
+                    </li>
+                    <li className="flex items-center gap-2 text-sm text-gray-600 font-medium">
+                      <CheckCircle2 size={16} className="text-green-500" />
+                      <span>画笔大小与马赛克程度任意调</span>
+                    </li>
+                    <li className="flex items-center gap-2 text-sm text-gray-600 font-medium">
+                      <CheckCircle2 size={16} className="text-green-500" />
+                      <span>智能橡皮擦精细化修改</span>
+                    </li>
+                    <li className="flex items-center gap-2 text-sm text-gray-600 font-medium">
+                      <CheckCircle2 size={16} className="text-green-500" />
+                      <span>100% 浏览器本地安全处理</span>
+                    </li>
+                  </ul>
+                </div>
+                <a href="/mosaic" className="inline-flex items-center gap-2 text-indigo-600 font-bold group-hover:gap-4 transition-all text-lg">
+                  <span>去打马赛克</span>
                   <Zap size={20} />
                 </a>
               </div>
@@ -418,9 +468,10 @@ export default function HomeClient() {
               <h2 className="text-3xl sm:text-5xl font-black">准备好开始创作了吗？</h2>
               <p className="text-xl text-gray-400 max-w-2xl mx-auto">无需注册，无需下载软件。只需轻点按钮，即刻释放您的创意。</p>
             </div>
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-6">
-              <a href="/img_collage" className="px-12 py-5 bg-blue-600 hover:bg-blue-700 rounded-2xl font-black text-xl shadow-xl shadow-blue-500/20 transition-all hover:scale-105 active:scale-95">图片自由编辑模式</a>
-              <a href="/stitch" className="px-12 py-5 bg-white text-gray-900 hover:bg-gray-100 rounded-2xl font-black text-xl shadow-xl transition-all hover:scale-105 active:scale-95">长图拼接模式</a>
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-4 sm:gap-6">
+              <a href="/img_collage" className="px-10 py-5 bg-blue-600 hover:bg-blue-700 rounded-2xl font-black text-xl shadow-xl shadow-blue-500/20 transition-all hover:scale-105 active:scale-95">图片自由编辑</a>
+              <a href="/stitch" className="px-10 py-5 bg-orange-600 hover:bg-orange-700 rounded-2xl font-black text-xl shadow-xl shadow-orange-500/20 transition-all hover:scale-105 active:scale-95">长图无缝拼接</a>
+              <a href="/mosaic" className="px-10 py-5 bg-indigo-600 hover:bg-indigo-700 rounded-2xl font-black text-xl shadow-xl shadow-indigo-500/20 transition-all hover:scale-105 active:scale-95">图片马赛克</a>
             </div>
           </div>
         </section>

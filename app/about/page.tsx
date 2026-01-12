@@ -1,6 +1,6 @@
 'use client'
 
-import { Mail, Github, Home, ImageIcon, Shield, Zap, Globe, Lock, Code, Palette, Camera, Sparkles } from "lucide-react";
+import { Mail, Github, Home, ImageIcon, Shield, Zap, Globe, Lock, Code, Palette, Camera, Sparkles, QrCode, Focus } from "lucide-react";
 const logo = '/img/LOGO.png';
 import { lightTheme } from "~/theme/homeTheme";
 import Footer from "~/components/Footer";
@@ -86,10 +86,12 @@ export default function About() {
                 {[
                   { icon: ImageIcon, title: '图片上传与管理', desc: '支持多张图片同时上传，JPG、PNG 等格式全覆盖，最多支持36张图片同时处理' },
                   { icon: Camera, title: '图片裁剪', desc: '在线图片裁剪工具，保持原清晰度，精准裁剪所需部分' },
+                  { icon: QrCode, title: '图片马赛克', desc: '多种打码样式（方块、模糊、六边形、散点等），轻松遮盖敏感隐私信息' },
                   { icon: Sparkles, title: '照片滤镜', desc: '12种专业滤镜效果，一键应用，让照片更具艺术感' },
                   { icon: Palette, title: '背景与边框', desc: '自定义背景颜色、背景图片、边框样式，打造专属视觉' },
                   { icon: Zap, title: '旋转与缩放', desc: '自由旋转、缩放调整，精确控制每张图片的显示效果' },
                   { icon: Globe, title: '多图拼接与长图制作', desc: '支持多图拼接、长图制作、九宫格拼图。自动排列、磁性对齐，支持自由拖拽排列，轻松将多张图片拼接成一张完整的长图或拼图作品' },
+                  { icon: Focus, title: '脱敏处理', desc: '针对证件、车牌、面部等敏感信息进行专业模糊与打码处理' },
                   { icon: Code, title: '高清导出', desc: '多倍清晰度导出，PNG 格式保留透明背景' },
                   { icon: Shield, title: '隐私保护', desc: '100% 本地处理，图片不上传服务器，完全保护隐私' },
                 ].map((feature, index) => {
@@ -197,6 +199,8 @@ export default function About() {
                 {[
                   '多图拼接与合成',
                   '长图制作与生成',
+                  '隐私脱敏与信息遮盖',
+                  '证件人脸打码处理',
                   '社交媒体配图制作',
                   '产品展示图设计',
                   '九宫格拼图制作',
@@ -280,7 +284,7 @@ export default function About() {
             {/* 版本信息 */}
             <div className="text-center pt-4">
               <p className="text-xs sm:text-sm" style={{ color: theme.text.tertiary }}>
-                版本 1.0.0 | 最后更新：{new Date().getFullYear()}年
+                版本 2.1.0 | 最后更新：{new Date().getFullYear()}年
               </p>
             </div>
           </div>

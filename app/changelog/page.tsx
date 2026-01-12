@@ -1,6 +1,6 @@
 'use client'
 
-import { Calendar, Sparkles, BookOpen, ImageIcon, Scissors, Grid3x3, Download, Palette, Zap, Layers, Shield, Type } from "lucide-react";
+import { Calendar, Sparkles, BookOpen, ImageIcon, Scissors, Grid3x3, Download, Palette, Zap, Layers, Shield, Type, QrCode } from "lucide-react";
 const logo = '/img/LOGO.png';
 import { lightTheme } from "~/theme/homeTheme";
 import Footer from "~/components/Footer";
@@ -17,10 +17,27 @@ interface ChangelogItem {
 
 const changelog: ChangelogItem[] = [
   {
+    version: "2.2.0",
+    date: "2026-01-12",
+    icon: QrCode,
+    highlight: true,
+    features: [
+      "新增独立'图片马赛克'工具：支持 7 种艺术风格（方块、模糊、六边形、圆点、菱形、三角形、散点），提供专业的隐私脱敏解决方案",
+      "马赛克工具深度集成：现已集成至'图片自由编辑'工具。在自由拼图中选择任意图片，一键开启马赛克编辑，闭环修图更高效",
+      "首页 UI 重大升级：Hero 区域新增功能直达入口，各核心工具一键开启",
+      "新增多风格交互：马赛克工具支持实时预览、画笔粗细调节、强度调节及智能橡皮擦修改"
+    ],
+    improvements: [
+      "优化导航体验：GlobalHeader 增加马赛克图标入口，全站图标风格统一化",
+      "移动端适配优化：马赛克编辑支持移动端侧边抽屉式交互，优化小屏操作精度",
+      "SEO 与 TDK 优化：首页及核心页面更新马赛克相关长尾词，提升搜索曝光量"
+    ]
+  },
+  {
     version: "2.1.0",
     date: "2025-12-31",
     icon: Layers,
-    highlight: true,
+    highlight: false,
     features: [
       "新增'长图拼接'功能：支持多张图片纵向(垂直)或横向(水平)一键拼接，适合电影对白、网页截图或长文拼接",
       "支持自定义图片间距：0-100px 自由调节，让拼接更有呼吸感",
