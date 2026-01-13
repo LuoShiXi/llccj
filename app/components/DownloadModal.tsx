@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { X, Download, MessageSquare, CheckCircle2 } from 'lucide-react';
+import { trackEvent } from '~/lib/analytics';
 
 interface DownloadModalProps {
   isOpen: boolean;
@@ -32,6 +33,12 @@ export default function DownloadModal({
   }, [isOpen, onConfirm, onClose]);
 
   const handleDownload = () => {
+    // 发送下载按钮点击埋点
+    trackEvent('click_download', {
+      label: 'download_modal',
+      value: dontShowAgain ? 1 : 0, // 是否勾选了"不再弹出"
+    });
+
     if (dontShowAgain) {
       localStorage.setItem('skip_download_modal', 'true');
     }
@@ -47,7 +54,7 @@ export default function DownloadModal({
       <div className="absolute inset-0 cursor-default" onClick={onClose} />
 
       <div
-        className="bg-white dark:bg-gray-800 rounded-[2.5rem] shadow-2xl w-full max-w-sm sm:max-w-2xl overflow-hidden relative animate-in zoom-in-95 duration-300 border border-white/20 z-10"
+        className="bg-white dark:bg-gray-800 rounded-[2.5rem] shadow-2xl w-full max-w-sm sm:max-w-2xl max-h-[90vh] sm:max-h-[85vh] overflow-y-auto relative animate-in zoom-in-95 duration-300 border border-white/20 z-10"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Close Button */}
@@ -112,7 +119,8 @@ export default function DownloadModal({
 
             {/* Right Column: Actions */}
             <div className="flex flex-col justify-center space-y-8">
-              <div className="space-y-4">
+              {/* 移动端隐藏关注后可以部分 */}
+              <div className="hidden sm:block space-y-4">
                 <h3 className="text-sm font-bold text-gray-700 dark:text-gray-300 flex items-center gap-2">
                   <MessageSquare size={16} className="text-blue-500" />
                   关注后可以

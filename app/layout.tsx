@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next'
+import BaiduAnalytics from '~/components/BaiduAnalytics'
 import BaiduAutoPush from '~/components/BaiduAutoPush'
 import CloudflareAnalytics from '~/components/CloudflareAnalytics'
 import GoogleAnalytics from '~/components/GoogleAnalytics'
@@ -88,6 +89,7 @@ export default function RootLayout({
       </head>
       <body>
         {children}
+        <BaiduAnalytics />
         <BaiduAutoPush />
         <CloudflareAnalytics />
         <GoogleAnalytics />
