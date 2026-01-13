@@ -17,9 +17,9 @@ export default function GoogleAnalytics() {
       hostname === 'localhost' ||
       hostname === '127.0.0.1' ||
       hostname === '[::1]' ||
-      /^192\.168\./.test(hostname) ||
-      /^10\./.test(hostname) ||
-      /^172\.(1[6-9]|2\d|3[01])\./.test(hostname)
+      hostname.startsWith('192.168.') ||
+      hostname.startsWith('10.') ||
+      hostname.startsWith('172.')
 
     if (isLocal) {
       console.log('[GoogleAnalytics] 本地环境，已禁用 Google Analytics')
