@@ -16,7 +16,7 @@ export default function DownloadModal({
   onClose,
   onConfirm,
   title = "下载资源",
-  description = "由于维持网站运行需要不少服务器成本，如果该网站对你有帮助，欢迎关注公众号支持一下 🙏"
+  description = "由于维持网站运行需要一定的成本，如果该网站对您有帮助，欢迎关注我的公众号支持一下🙏"
 }: DownloadModalProps) {
   const [dontShowAgain, setDontShowAgain] = useState(false);
 
@@ -115,10 +115,10 @@ export default function DownloadModal({
               <div className="space-y-4">
                 <h3 className="text-sm font-bold text-gray-700 dark:text-gray-300 flex items-center gap-2">
                   <MessageSquare size={16} className="text-blue-500" />
-                  专属特权
+                  关注后可以
                 </h3>
                 <ul className="grid grid-cols-1 gap-3">
-                  {['高清无限制下载', '加入技术交流群', '动态更新抢先看', '回复「入群」加入交流群'].map((item, i) => (
+                  {['获取AI技术/工具分享', '私信加入交流群', '功能更新抢先看', '私信我你想要的其他功能'].map((item, i) => (
                     <li key={i} className="flex items-center gap-3 text-xs sm:text-sm text-gray-500 dark:text-gray-400 bg-gray-50 dark:bg-gray-700/30 p-2 rounded-xl border border-gray-100 dark:border-gray-700/50">
                       <div className="w-1.5 h-1.5 rounded-full bg-blue-400 shrink-0"></div>
                       {item}

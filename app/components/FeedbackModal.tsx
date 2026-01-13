@@ -33,7 +33,7 @@ export default function FeedbackModal({ isOpen, onClose }: FeedbackModalProps) {
           </div>
           <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-2">建议反馈</h2>
           <p className="text-gray-500 dark:text-gray-400 text-sm">
-            您的每一条建议都是我们进步的动力
+            您的每一条建议对网站的优化都至关重要，我都会虚心接受并尽快实现
           </p>
         </div>
 
@@ -54,7 +54,7 @@ export default function FeedbackModal({ isOpen, onClose }: FeedbackModalProps) {
             <div className="flex items-center justify-center gap-2">
               <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse"></span>
               <p className="text-sm text-gray-500 dark:text-gray-400">
-                24小时人工客服在线回复
+                1小时内我会及时回复您
               </p>
             </div>
           </div>
