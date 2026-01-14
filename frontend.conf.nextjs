@@ -156,7 +156,7 @@ server {
     }
 
     # 阻断敏感路径
-    location ~* ^/(?!(robots\.txt|sitemap.*\.xml|favicon\.ico|\.well-known/|feed|rss|atom\.xml$))(api|admin|login|wsman|winrm|actuator|env|\.env|\.git|phpmyadmin|wp-admin|wp-login|xmlrpc|jenkins|grafana|kibana|backup|shell|phpinfo|config|server-status)/? {
+    location ~* ^/(?!(robots\.txt|sitemap.*\.xml|favicon\.ico|\.well-known/|feed|rss|atom\.xml$))(admin|login|wsman|winrm|actuator|env|\.env|\.git|phpmyadmin|wp-admin|wp-login|xmlrpc|jenkins|grafana|kibana|backup|shell|phpinfo|config|server-status)/? {
         deny all;
         access_log off;
         return 403;

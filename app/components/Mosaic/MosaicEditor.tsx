@@ -135,6 +135,7 @@ export default function MosaicEditor({
         isOpen={isDownloadModalOpen}
         onClose={() => setIsDownloadModalOpen(false)}
         onConfirm={performDownload}
+        resourceType="mosaic"
       />
     </div>
   )

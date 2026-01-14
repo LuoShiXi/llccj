@@ -315,6 +315,7 @@ export default function StitchPage() {
         isOpen={isDownloadModalOpen}
         onClose={() => setIsDownloadModalOpen(false)}
         onConfirm={performActualExport}
+        resourceType="stitch"
       />
     </div>
   )

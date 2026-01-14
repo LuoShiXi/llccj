@@ -1008,6 +1008,7 @@ export default function ImageCollagePage() {
           isOpen={isDownloadModalOpen}
           onClose={() => setIsDownloadModalOpen(false)}
           onConfirm={performActualDownload}
+          resourceType="collage"
         />
 
         {/* SEO: H1 标题 - 对屏幕阅读器可见，视觉上隐藏 */}

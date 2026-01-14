@@ -79,7 +79,7 @@ const changelog: ChangelogItem[] = [
     version: "2.0.2",
     date: "2025-12-12",
     icon: Scissors,
-    highlight: true,
+    highlight: false,
     features: [],
     improvements: [
       "修复裁剪弹窗中图片像素失真问题：通过高 DPI（设备像素比）支持，大幅提升裁剪时图片显示清晰度，特别是在高分辨率屏幕上",

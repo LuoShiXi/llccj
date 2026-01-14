@@ -184,12 +184,12 @@ export default function Footer() {
                   <div className="bg-white p-2 rounded-xl border border-gray-100 shadow-sm inline-block w-fit">
                     <img
                       src="/img/wechat.jpg"
-                      alt="微信公众号"
+                      alt="微信 gzh"
                       className="w-24 h-24 sm:w-28 sm:h-28 object-cover rounded-lg"
                     />
                   </div>
                   <p className="text-sm text-gray-500 max-w-[140px]">
-                    扫码关注公众号<br/>获取更多技巧
+                    扫码关注 gzh<br />教你使用 AI 工具
                   </p>
                 </div>
               </div>

@@ -42,14 +42,14 @@ export default function FeedbackModal({ isOpen, onClose }: FeedbackModalProps) {
           <div className="p-3 bg-white border border-gray-100 rounded-2xl shadow-sm">
             <img
               src="/img/wechat.jpg"
-              alt="微信公众号二维码"
+              alt="微信 gzh 二维码"
               className="w-48 h-48 object-cover rounded-xl"
             />
           </div>
 
           <div className="text-center space-y-2">
             <p className="font-bold text-gray-800 dark:text-gray-200">
-              扫码关注公众号私信反馈
+              扫码关注 gzh 私信反馈
             </p>
             <div className="flex items-center justify-center gap-2">
               <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse"></span>

@@ -10,6 +10,7 @@ interface DownloadModalProps {
   onConfirm: () => void;
   title?: string;
   description?: string;
+  resourceType?: string; // e.g., 'stitch', 'collage', 'mosaic'
 }
 
 export default function DownloadModal({
@@ -17,27 +18,54 @@ export default function DownloadModal({
   onClose,
   onConfirm,
   title = "下载资源",
-  description = "由于维持网站运行需要一定的成本，如果该网站对您有帮助，欢迎关注我的公众号支持一下🙏"
+  description = "由于网站运行需要一定的小小成本，如果该网站对您有帮助，欢迎扫码我的 gzh 支持一下，您的支持是我不断改进网站的动力",
+  resourceType = "unknown"
 }: DownloadModalProps) {
   const [dontShowAgain, setDontShowAgain] = useState(false);
+  const [isChecking, setIsChecking] = useState(true);
+
+  // Helper to log download event to server and GA
+  const logDownload = (auto: boolean) => {
+    // GA Tracking
+    trackEvent('click_download', {
+      label: 'download_modal',
+      value: dontShowAgain ? 1 : 0,
+      resource_type: resourceType,
+      auto_download: auto ? 1 : 0
+    });
+
+    // Server-side Logging
+    fetch('/api/log-download', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        resourceType,
+        page: window.location.pathname,
+        timestamp: new Date().toISOString(),
+      }),
+    }).catch(err => console.error('Failed to log download to server:', err));
+  };
 
   // Check if we should skip the modal
   useEffect(() => {
     if (isOpen) {
       const skipModal = localStorage.getItem('skip_download_modal');
       if (skipModal === 'true') {
+        logDownload(true); // Log auto-download
         onConfirm();
         onClose();
+      } else {
+        setIsChecking(false);
       }
+    } else {
+      setIsChecking(true);
     }
-  }, [isOpen, onConfirm, onClose]);
+  }, [isOpen]); // Only run when isOpen changes to true
 
   const handleDownload = () => {
-    // 发送下载按钮点击埋点
-    trackEvent('click_download', {
-      label: 'download_modal',
-      value: dontShowAgain ? 1 : 0, // 是否勾选了"不再弹出"
-    });
+    logDownload(false); // Log manual download
 
     if (dontShowAgain) {
       localStorage.setItem('skip_download_modal', 'true');
@@ -46,7 +74,7 @@ export default function DownloadModal({
     onClose();
   };
 
-  if (!isOpen) return null;
+  if (!isOpen || isChecking) return null;
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-300 pointer-events-auto">
@@ -82,7 +110,7 @@ export default function DownloadModal({
             </p>
             <div className="inline-flex items-center gap-2 text-blue-600 dark:text-blue-400 text-[10px] sm:text-xs font-bold ring-1 ring-blue-500/20 bg-blue-500/5 py-1 px-4 rounded-full">
               <span className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse"></span>
-              作者承诺：本站功能永久免费使用
+              作者承诺：本站功能永久免费使用，不关注也可以，不道德绑架🐶
             </div>
           </div>
         </div>
@@ -97,7 +125,7 @@ export default function DownloadModal({
                 <div className="relative p-3 bg-white border border-gray-100 dark:border-gray-700 rounded-[2rem] shadow-sm overflow-hidden">
                   <img
                     src="/img/wechat.jpg"
-                    alt="微信公众号二维码"
+                    alt="微信 gzh 二维码"
                     className="w-44 h-44 sm:w-56 sm:h-56 object-cover rounded-[1.5rem] transition-transform group-hover:scale-105 duration-500"
                   />
                 </div>
@@ -107,40 +135,22 @@ export default function DownloadModal({
                   扫码关注
                 </div>
               </div>
-              <div className="text-center">
-                <p className="text-sm font-bold text-gray-800 dark:text-gray-200">
-                  微信扫码关注公众号
-                </p>
-                <p className="text-blue-600 dark:text-blue-400 text-xs font-black mt-0.5">
-                  「AI取代你我之前」
+              <div className="text-center opacity-80 hover:opacity-100 transition-opacity">
+                <p className="text-sm font-bold text-gray-400 dark:text-gray-500 select-none">
+                  欢迎关注 gzh
                 </p>
               </div>
             </div>
 
             {/* Right Column: Actions */}
             <div className="flex flex-col justify-center space-y-8">
-              {/* 移动端隐藏关注后可以部分 */}
-              <div className="hidden sm:block space-y-4">
-                <h3 className="text-sm font-bold text-gray-700 dark:text-gray-300 flex items-center gap-2">
-                  <MessageSquare size={16} className="text-blue-500" />
-                  关注后可以
-                </h3>
-                <ul className="grid grid-cols-1 gap-3">
-                  {['获取AI技术/工具分享', '私信加入交流群', '功能更新抢先看', '私信我你想要的其他功能'].map((item, i) => (
-                    <li key={i} className="flex items-center gap-3 text-xs sm:text-sm text-gray-500 dark:text-gray-400 bg-gray-50 dark:bg-gray-700/30 p-2 rounded-xl border border-gray-100 dark:border-gray-700/50">
-                      <div className="w-1.5 h-1.5 rounded-full bg-blue-400 shrink-0"></div>
-                      {item}
-                    </li>
-                  ))}
-                </ul>
-              </div>
 
               <div className="space-y-4 pt-2">
                 <button
                   onClick={handleDownload}
                   className="w-full py-4 bg-blue-600 hover:bg-blue-700 text-white rounded-2xl font-bold text-lg shadow-lg shadow-blue-500/30 transition-all hover:scale-[1.02] active:scale-95 flex items-center justify-center gap-3 group"
                 >
-                  <span>不关注-直接下载</span>
+                  <span>立即下载</span>
                   <Download size={20} className="group-hover:translate-y-0.5 transition-transform" />
                 </button>
 
