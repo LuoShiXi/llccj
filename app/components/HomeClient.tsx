@@ -226,9 +226,9 @@ export default function HomeClient() {
                 <span className="text-xs font-bold text-gray-500 uppercase tracking-widest">Version 2.2.0 现已发布</span>
               </nav>
               <h1 className="text-5xl sm:text-7xl md:text-8xl font-black leading-[1.1] tracking-tight" style={{ color: theme.text.primary }}>
-                <span className="block italic">随心图片拼接</span>
+                {/* <span className="block italic">随心图片拼接</span> */}
                 <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 via-purple-600 to-orange-500">
-                  自由图片编辑
+                  在线图片编辑工具
                 </span>
               </h1>
               <p className="text-lg sm:text-xl md:text-2xl max-w-2xl mx-auto font-medium leading-relaxed opacity-80" style={{ color: theme.text.secondary }}>
@@ -245,10 +245,10 @@ export default function HomeClient() {
                   <Layers size={24} className="text-orange-500" />
                   <span>长图无缝拼接</span>
                 </a>
-                <a href="/mosaic" className="w-full md:w-auto px-8 py-5 bg-white text-gray-900 border-2 border-indigo-200 hover:border-indigo-500 rounded-2xl font-black text-xl shadow-lg transition-all hover:scale-105 active:scale-95 flex items-center justify-center gap-2">
+                {/* <a href="/mosaic" className="w-full md:w-auto px-8 py-5 bg-white text-gray-900 border-2 border-indigo-200 hover:border-indigo-500 rounded-2xl font-black text-xl shadow-lg transition-all hover:scale-105 active:scale-95 flex items-center justify-center gap-2">
                   <QrCode size={24} className="text-indigo-500" />
                   <span>图片马赛克</span>
-                </a>
+                </a> */}
               </div>
             </div>
 

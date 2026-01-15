@@ -34,8 +34,11 @@ export async function POST(request: NextRequest) {
       day: '2-digit'
     }).format(now).replace(/\//g, '-');
 
-    // Logs directory
-    const logsDir = path.join(process.cwd(), 'logs');
+    // Logs directory: use /var/llccj/logs in production, local logs/ in development
+    const logsDir = process.env.NODE_ENV === 'production'
+      ? '/var/llccj/logs'
+      : path.join(process.cwd(), 'logs');
+
     if (!fs.existsSync(logsDir)) {
       fs.mkdirSync(logsDir, { recursive: true });
     }
@@ -49,11 +52,6 @@ export async function POST(request: NextRequest) {
 
     // Log Format: ip, page, formatBeijingTime
     const logEntry = `${ip}, ${page}, ${beijingTime}${EOL}`;
-
-    // Ensure directory exists
-    if (!fs.existsSync(logsDir)) {
-      fs.mkdirSync(logsDir, { recursive: true });
-    }
 
     // If file exists and doesn't end with EOL, append one first
     if (fs.existsSync(logFile)) {
@@ -90,11 +88,14 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     // Log error to error.log
     try {
-      const errorLogFile = path.join(process.cwd(), 'logs', 'error.log');
+      const logsDir = process.env.NODE_ENV === 'production'
+        ? '/var/llccj/logs'
+        : path.join(process.cwd(), 'logs');
+
+      const errorLogFile = path.join(logsDir, 'error.log');
       const time = new Date().toISOString();
       const errorEntry = `[${time}] Error in log-download: ${error instanceof Error ? error.message : String(error)}\n`;
-      // Ensure logs dir exists (in case it failed before creating it, though unlikely if we caught here)
-      const logsDir = path.join(process.cwd(), 'logs');
+
       if (!fs.existsSync(logsDir)) fs.mkdirSync(logsDir, { recursive: true });
 
       fs.appendFileSync(errorLogFile, errorEntry);
