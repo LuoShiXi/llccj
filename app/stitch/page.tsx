@@ -4,7 +4,7 @@ import React, { useState, useRef, useEffect, useCallback } from "react"
 import { useImageUpload } from "../hooks/useImageUpload"
 import ImageLibrary from "../components/ImageLibrary"
 import StitchCanvas from "../components/StitchCanvas"
-import StitchToolbar from "../components/StitchToolbar"
+import StitchSettingsPanel from "../components/StitchSettingsPanel"
 import GlobalHeader from "../components/GlobalHeader"
 import { SEO_CONFIG } from "./seo"
 
@@ -48,15 +48,25 @@ export default function StitchPage() {
     setSelectedImageIds,
     canvasImageIdsRef,
     libraryImageIdsRef,
-    autoArrange: false, // 拼接页面不需要自动排列限制逻辑
-    rows: null as any, // explicit null
-    columns: 3 // explicit default
-  }) as any // Cast to any to avoid strict type checks on hook return
+    autoArrange: false,
+    rows: null as any,
+    columns: 3
+  }) as any
+
+  // 包装选择逻辑
+  const handleImageSelect = (id: string) => {
+    handleImageSelectFromHook(id)
+  }
 
   // 状态管理 - 其他
+  const [layoutMode, setLayoutMode] = useState('linear') // 'linear' | 'grid'
   const [direction, setDirection] = useState('vertical') // 'vertical' | 'horizontal'
+  const [rows, setRows] = useState(1) // Grid rows
+  const [columns, setColumns] = useState(1) // Grid columns
+  const [gridFillMode, setGridFillMode] = useState('fit') // 'fit' | 'cover' | 'contain'
   const [spacing, setSpacing] = useState(0)
   const [isLibraryOpen, setIsLibraryOpen] = useState(true)
+  const [isSettingsPanelOpen, setIsSettingsPanelOpen] = useState(true) // PC端右侧设置面板
   const [exportResolution, setExportResolution] = useState(2)
   const [exportFormat, setExportFormat] = useState('jpeg') // 'png' | 'jpeg'
   const [exportQuality, setExportQuality] = useState(0.8) // 0 - 1
@@ -67,8 +77,10 @@ export default function StitchPage() {
   useEffect(() => {
     if (isMobile) {
       setIsLibraryOpen(false)
+      setIsSettingsPanelOpen(false) // 移动端不显示右侧面板
     } else {
       setIsLibraryOpen(true)
+      setIsSettingsPanelOpen(true)
     }
   }, [isMobile])
 
@@ -85,7 +97,9 @@ export default function StitchPage() {
   }, [images])
 
   // 处理图片选择
-  const selectedImages = images.filter(img => selectedImageIds.includes(img.id))
+  const selectedImages = selectedImageIds
+    .map(id => images.find(img => img.id === id))
+    .filter(Boolean) as any[]
 
   // 导出处理
   const handleExport = () => {
@@ -146,7 +160,8 @@ export default function StitchPage() {
     "featureList": [
       "图片纵向无损拼接",
       "图片横向无损拼接",
-      "自定义图片间距 (0-100px)",
+      "网格布局拼接（1-3行 × 1-3列）",
+      "自定义图片间距 (0-1000px)",
       "透明背景支持",
       "高清 JPG/PNG 导出",
       "多倍分辨率选择 (0.5x, 1.0x, 2.0x)",
@@ -177,12 +192,11 @@ export default function StitchPage() {
       {/* SEO: 页面说明文字 - 对搜索引擎可见，视觉上隐藏 */}
       <div className="sr-only">
         <p>
-          免费在线长图拼接工具，专业的拼图软件。支持多张图片纵向拼接（垂直拼接）和横向拼接（水平拼接）。
-          无论您是想拼接电影台词截图、网页长截图，还是社交媒体配图，这款工具都能满足您的需求。
+          免费在线长图拼接工具，专业的无损拼图制作软件。支持多张图片纵向拼接（垂直拼接）、横向拼接（水平拼接）以及智能网格布局（1-3行×1-3列）。
+          内置“边缘对齐”（Seamless）、“裁剪填满”（Cover）和“比例缩放”（Contain）多种排版模式，让电影台词拼接、手机长图制作与宫格排版更专业。
         </p>
         <p>
-          核心功能包括：自定义图片间距、选择 JPG 或 PNG 格式。支持调整导出倍率，最高可达 2 倍高清导出。
-          采用纯前端 HTML5 Canvas 技术，所有操作在您的浏览器本地完成，100% 保护隐私安全，不上传任何内容到服务器。
+          核心功能：自定义图片间距、无损边缘对齐算法、2倍超高清导出。采用纯本地 Canvas 技术，100% 保护隐私，无需上传。
         </p>
       </div>
 
@@ -220,7 +234,7 @@ export default function StitchPage() {
                 selectedImageIds={selectedImageIds}
                 maxImages={50}
                 isOpen={true}
-                onImageSelect={handleImageSelectFromHook}
+                onImageSelect={handleImageSelect}
                 onImageUpload={handleImageUpload}
                 onDeleteImage={handleDeleteImage}
                 onImageReorder={handleImageReorder}
@@ -269,34 +283,19 @@ export default function StitchPage() {
 
         {/* 中间画布区域 */}
         <div className="flex-1 relative flex flex-col min-w-0">
-
-          {/* 工具栏 */}
-          <StitchToolbar
-            direction={direction}
-            onDirectionChange={setDirection}
-            spacing={spacing}
-            onSpacingChange={setSpacing}
-            onExport={handleExport}
-            isExporting={isExporting}
-            exportResolution={exportResolution}
-            onExportResolutionChange={setExportResolution}
-            exportFormat={exportFormat}
-            onExportFormatChange={setExportFormat}
-            exportQuality={exportQuality}
-            onExportQualityChange={setExportQuality}
-            isMobile={isMobile}
-            hasImages={selectedImageIds.length > 0}
-          />
-
           {/* 画布 */}
-          <div className="flex-1 overflow-hidden relative p-4 pb-20 lg:p-6 lg:pt-24">
+          <div className="flex-1 overflow-hidden relative p-4 lg:p-6">
             {(() => {
               const StitchCanvasAny = StitchCanvas as any
               return (
                 <StitchCanvasAny
                   ref={stitchCanvasRef}
                   images={selectedImages}
+                  layoutMode={layoutMode}
                   direction={direction}
+                  rows={rows}
+                  columns={columns}
+                  gridFillMode={gridFillMode}
                   spacing={spacing}
                   exportResolution={exportResolution}
                   onOpenLibrary={() => setIsLibraryOpen(true)}
@@ -306,6 +305,34 @@ export default function StitchPage() {
             })()}
           </div>
         </div>
+
+        {/* 右侧设置面板 */}
+        <StitchSettingsPanel
+          layoutMode={layoutMode}
+          onLayoutModeChange={setLayoutMode}
+          direction={direction}
+          onDirectionChange={setDirection}
+          rows={rows}
+          onRowsChange={setRows}
+          columns={columns}
+          onColumnsChange={setColumns}
+          gridFillMode={gridFillMode}
+          onGridFillModeChange={setGridFillMode}
+          spacing={spacing}
+          onSpacingChange={setSpacing}
+          onExport={handleExport}
+          isExporting={isExporting}
+          exportResolution={exportResolution}
+          onExportResolutionChange={setExportResolution}
+          exportFormat={exportFormat}
+          onExportFormatChange={setExportFormat}
+          exportQuality={exportQuality}
+          onExportQualityChange={setExportQuality}
+          isMobile={isMobile}
+          hasImages={selectedImageIds.length > 0}
+          isOpen={isSettingsPanelOpen}
+          onToggle={() => setIsSettingsPanelOpen(!isSettingsPanelOpen)}
+        />
       </div>
 
       {/* Loading Overlay placed at the end to ensure it sits on top */}

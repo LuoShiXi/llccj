@@ -167,7 +167,7 @@ export default function ImageLibrary({
                       return
                     }
                     e.stopPropagation() // 阻止事件冒泡，防止画布点击误触发
-                    onImageSelect(img.id, e)
+                    onImageSelect(img.id)
                   }}
                 >
                   <img src={img.url || "/placeholder.svg"} alt={img.name || `拼图图片 ${img.id || ''}`} className="w-full h-full object-cover pointer-events-none select-none" draggable="false" />

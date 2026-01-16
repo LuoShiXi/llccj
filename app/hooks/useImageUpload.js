@@ -183,20 +183,17 @@ export function useImageUpload({
   }, [maxImages, setImages])
 
   // 选择图片处理函数
-  const handleImageSelect = useCallback((id, _event) => {
-    // 使用 ref 获取最新的画布图片IDs，避免闭包问题
-    const canvasImageIds = canvasImageIdsRef.current
-    const libraryImageIds = libraryImageIdsRef.current
-
+  const handleImageSelect = useCallback((id) => {
     // ========== 步骤1：检查图片是否在图库中 ==========
+    const libraryImageIds = libraryImageIdsRef.current
     if (!libraryImageIds.has(id)) {
-      // 图片不在图库中，忽略
       return
     }
 
     // ========== 步骤2：检查是否是取消选中操作 ==========
-    if (canvasImageIds.has(id)) {
-      // 图片已经在画布中，执行取消选中操作
+    // 直接使用 selectedImageIds，保证实时性
+    if (selectedImageIds.includes(id)) {
+      // 图片已经在选中列表中，执行取消选中操作
       lastLimitAlertTimeRef.current = 0
       setSelectedImageIds((prevIds) => prevIds.filter((prevId) => prevId !== id))
       return
@@ -218,7 +215,7 @@ export function useImageUpload({
 
     // ========== 步骤4：应用行列限制检查 ==========
     const maxImagesToDisplay = rows * columns
-    const currentSelectedCount = canvasImageIds.size
+    const currentSelectedCount = selectedImageIds.length
 
     // 如果画布还有空间，允许添加
     if (currentSelectedCount < maxImagesToDisplay) {
@@ -232,21 +229,17 @@ export function useImageUpload({
     }
 
     // 画布已满，阻止添加并弹窗提示
-    // 防重复弹窗：如果距离上次弹窗不到2秒，不重复弹窗
     const now = Date.now()
     const timeSinceLastAlert = now - lastLimitAlertTimeRef.current
 
     if (timeSinceLastAlert >= 2000) {
-      // 更新弹窗时间
       lastLimitAlertTimeRef.current = now
-
-      // 延迟弹窗，避免与画布选中事件冲突
       setTimeout(() => {
         const message = `当前行列设置（${rows}行 × ${columns}列）最多只能显示 ${maxImagesToDisplay} 张图片。请先取消选中一些图片后再添加新图片。`
         alert(message)
       }, 50)
     }
-  }, [rows, columns, autoArrange, canvasImageIdsRef, libraryImageIdsRef, setSelectedImageIds])
+  }, [rows, columns, autoArrange, selectedImageIds, libraryImageIdsRef, setSelectedImageIds])
 
   // 删除图片处理函数
   const handleDeleteImage = useCallback((id, event) => {

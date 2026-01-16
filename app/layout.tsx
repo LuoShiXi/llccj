@@ -76,7 +76,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="zh-CN">
+    <html lang="zh-CN" suppressHydrationWarning>
       <head>
         {/* 百度验证码 */}
         <meta name="baidu-site-verification" content="codeva-KvTPGPM6Gy" />

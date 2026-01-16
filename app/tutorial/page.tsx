@@ -41,7 +41,7 @@ export default function Tutorial() {
       />
       {/* PC端：统一的顶部导航栏 */}
       <GlobalHeader />
-      
+
       <div className="relative z-10 min-h-screen">
 
         {/* SEO: H1 标题 - 对屏幕阅读器可见，视觉上隐藏 */}
@@ -57,9 +57,8 @@ export default function Tutorial() {
             支持自由调整裁剪区域，无固定比例限制，可裁剪成多种比例（如1:1、16:9、9:16、4:3、3:2等），满足不同场景需求。
           </p>
           <p>
-            多图拼接教程：手把手教你如何将多张图片拼接成一张完整的长图或拼图。
-            包括图片上传、选择图片、自由排列、自动排列、长图制作、导出拼接结果等完整流程。
-            支持最多36张图片同时拼接，适合制作九宫格拼图、长图、横向拼图等多种布局。
+            长图拼接制作教程：手把手教你如何将多张图片拼接成一张完整的长图或拼拼矩阵。支持纵向/横向无缝合成以及灵活的网格布局（1-3行×1-3列）。
+            内置“边缘对齐”（Seamless）算法，专门优化电影对白拼接，确保图片宽高度和谐对齐。
           </p>
           <p>
             所有教程配有详细步骤说明和操作技巧，帮助您快速掌握在线图片编辑工具的使用方法。
@@ -125,28 +124,28 @@ export default function Tutorial() {
                         >
                           <Icon size={28} aria-hidden="true" />
                         </div>
-                      <div className="flex-1">
-                        <h3 className="text-xl sm:text-2xl font-bold mb-3 leading-tight" style={{ color: theme.text.primary }}>
-                          {tutorial.title}
-                        </h3>
-                        <p className="text-sm sm:text-base leading-relaxed mb-2" style={{ color: theme.text.secondary }}>
-                          {tutorial.subtitle}
-                        </p>
-                        <div className="flex flex-wrap gap-1 mt-2">
-                          {tutorial.keywords.slice(0, 3).map((keyword, idx) => (
-                            <span
-                              key={idx}
-                              className="text-xs px-2 py-0.5 rounded"
-                              style={{
-                                backgroundColor: 'rgba(59, 130, 246, 0.1)',
-                                color: theme.gradient.to,
-                              }}
-                            >
-                              {keyword}
-                            </span>
-                          ))}
+                        <div className="flex-1">
+                          <h3 className="text-xl sm:text-2xl font-bold mb-3 leading-tight" style={{ color: theme.text.primary }}>
+                            {tutorial.title}
+                          </h3>
+                          <p className="text-sm sm:text-base leading-relaxed mb-2" style={{ color: theme.text.secondary }}>
+                            {tutorial.subtitle}
+                          </p>
+                          <div className="flex flex-wrap gap-1 mt-2">
+                            {tutorial.keywords.slice(0, 3).map((keyword, idx) => (
+                              <span
+                                key={idx}
+                                className="text-xs px-2 py-0.5 rounded"
+                                style={{
+                                  backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                                  color: theme.gradient.to,
+                                }}
+                              >
+                                {keyword}
+                              </span>
+                            ))}
+                          </div>
                         </div>
-                      </div>
                       </div>
                       <div className="flex items-center gap-2 text-sm" style={{ color: theme.gradient.to }}>
                         <span>查看详细教程</span>

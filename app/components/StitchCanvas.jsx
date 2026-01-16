@@ -10,14 +10,22 @@ const MAX_PREVIEW_DIMENSION = 4096 // 预览画布最大尺寸，防止浏览器
  * 
  * @param {Object} props
  * @param {Array} props.images - 图片列表 [{id, url, ...}]
- * @param {string} props.direction - 拼接方向 'vertical' | 'horizontal'
+ * @param {string} props.layoutMode - 布局模式 'linear' | 'grid'
+ * @param {string} props.direction - 拼接方向 'vertical' | 'horizontal' (linear mode)
+ * @param {number} props.rows - 网格行数 (grid mode)
+ * @param {number} props.columns - 网格列数 (grid mode)
+ * @param {string} props.gridFillMode - 网格填充模式 'cover' | 'fit'
  * @param {number} props.spacing - 图片间距
  * @param {string} props.backgroundColor - 背景颜色
  * @param {number} props.exportResolution - 导出倍率
  */
 const StitchCanvas = React.forwardRef(({
   images = [],
+  layoutMode = 'linear', // 'linear' | 'grid'
   direction = 'vertical', // 'vertical' | 'horizontal'
+  rows = 1,
+  columns = 1,
+  gridFillMode = 'cover', // 'cover' | 'fit'
   spacing = 0,
   backgroundColor = null, // 透明背景
   exportResolution = 2,
@@ -119,7 +127,7 @@ const StitchCanvas = React.forwardRef(({
       wrapperEl.style.transform = `scale(${zoom})`
       wrapperEl.style.transformOrigin = 'center center'
     }
-  }, [])
+  }, [isMobile])
 
   // 预加载所有图片
   useEffect(() => {
@@ -173,173 +181,410 @@ const StitchCanvas = React.forwardRef(({
     const canvas = fabricCanvasRef.current
     let isCancelled = false
 
-    // 计算交叉轴（对齐方向）的最大宽度/高度，作为对齐基准
+    const renderLayout = async () => {
+      if (images.length === 0) {
+        canvas.clear()
+        canvas.setDimensions({ width: 0, height: 0 })
+        return
+      }
+
+      // 清除画布并设置背景
+      canvas.clear()
+      canvas.backgroundColor = backgroundColor
+
+      if (layoutMode === 'grid') {
+        await renderGridStitch(canvas, isCancelled)
+      } else {
+        await renderLinearStitch(canvas, isCancelled)
+      }
+
+      if (!isCancelled) {
+        resizeCanvas()
+      }
+    }
+
+    renderLayout()
+
+    return () => {
+      isCancelled = true
+    }
+  }, [images, loadedImages, layoutMode, direction, rows, columns, gridFillMode, spacing, backgroundColor, isCanvasReady, resizeCanvas])
+
+  // 线性拼接逻辑 (纵向/横向)
+  const renderLinearStitch = async (canvas, isCancelled) => {
+    if (images.length === 0) return
+
+    // 计算交叉轴最大值
     const crossAxisMax = images.reduce((max, img) => {
       const imgData = loadedImages[img.id]
       if (!imgData) return max
       return Math.max(max, direction === 'vertical' ? imgData.width : imgData.height)
     }, 0)
 
-    if (crossAxisMax === 0) return
+    if (crossAxisMax === 0 || isCancelled) return
 
-    // 检查画布上的对象是否已经与 images 列表一致（用于优化 update）
-    const canvasObjects = canvas.getObjects().filter(obj => obj.imageId)
-    const isStructureSame = canvasObjects.length === images.length &&
-      canvasObjects.every((obj, i) => obj.imageId === images[i].id)
+    let currentPos = 0
+    let totalMainAxis = 0
 
-    // 如果结构一致，只更新位置（不闪烁）
-    if (isStructureSame) {
-      // 仍然需要计算某些尺寸参数
-      let totalLength = 0
-      images.forEach(img => {
-        const imgData = loadedImages[img.id]
-        if (direction === 'vertical') {
-          const ratio = crossAxisMax / imgData.width
-          totalLength += (imgData.height * ratio) + spacing
-        } else {
-          const ratio = crossAxisMax / imgData.height
-          totalLength += (imgData.width * ratio) + spacing
-        }
-      })
-      if (images.length > 0 && spacing > 0) totalLength -= spacing
-
-      const maxDim = Math.max(crossAxisMax, totalLength)
-      let currentPreviewScale = 1
-      if (maxDim > MAX_PREVIEW_DIMENSION) {
-        currentPreviewScale = MAX_PREVIEW_DIMENSION / maxDim
-      }
-      setPreviewScale(currentPreviewScale)
-
-      const scaledCrossAxisMax = crossAxisMax * currentPreviewScale
-      const scaledSpacing = spacing * currentPreviewScale
-
-      let currentPos = 0
-
-      canvasObjects.forEach((obj, idx) => {
-        const img = images[idx]
-        const imgData = loadedImages[img.id]
-
-        if (direction === 'vertical') {
-          const scale = scaledCrossAxisMax / imgData.width // 必须用原图宽度计算比例，以保证对齐
-          obj.scale(scale)
-          obj.set({ left: 0, top: currentPos })
-          currentPos += obj.getScaledHeight() + scaledSpacing
-        } else {
-          const scale = scaledCrossAxisMax / imgData.height
-          obj.scale(scale)
-          obj.set({ left: currentPos, top: 0 })
-          currentPos += obj.getScaledWidth() + scaledSpacing
-        }
-        obj.setCoords()
-      })
-
-      // 更新画布尺寸
-      let finalTotalSize = currentPos
-      if (images.length > 0 && spacing > 0) finalTotalSize -= scaledSpacing
-
+    // 计算总长度
+    images.forEach(img => {
+      const imgData = loadedImages[img.id]
+      if (!imgData) return
       if (direction === 'vertical') {
-        canvas.setDimensions({ width: scaledCrossAxisMax, height: finalTotalSize })
+        totalMainAxis += (imgData.height * (crossAxisMax / imgData.width)) + spacing
       } else {
-        canvas.setDimensions({ width: finalTotalSize, height: scaledCrossAxisMax })
+        totalMainAxis += (imgData.width * (crossAxisMax / imgData.height)) + spacing
       }
+    })
+    if (images.length > 0) totalMainAxis -= spacing
 
-      canvas.renderAll()
-      resizeCanvas()
-      return
+    // 预览缩放
+    const maxDim = Math.max(crossAxisMax, totalMainAxis)
+    const currentPreviewScale = maxDim > MAX_PREVIEW_DIMENSION ? MAX_PREVIEW_DIMENSION / maxDim : 1
+
+    if (isCancelled) return
+    setPreviewScale(currentPreviewScale)
+
+    const scaledCrossAxis = crossAxisMax * currentPreviewScale
+    const scaledSpacing = spacing * currentPreviewScale
+
+    for (const img of images) {
+      if (isCancelled) return
+      const imgData = loadedImages[img.id]
+      if (!imgData) continue
+
+      const fabricImg = imgData.object
+      const clonedImg = await fabricImg.clone()
+
+      if (isCancelled) return
+
+      const scale = direction === 'vertical'
+        ? scaledCrossAxis / imgData.width
+        : scaledCrossAxis / imgData.height
+
+      clonedImg.set({
+        scaleX: scale,
+        scaleY: scale,
+        left: direction === 'vertical' ? 0 : currentPos,
+        top: direction === 'vertical' ? currentPos : 0,
+        selectable: false,
+        imageId: img.id
+      })
+
+      canvas.add(clonedImg)
+      currentPos += (direction === 'vertical' ? clonedImg.getScaledHeight() : clonedImg.getScaledWidth()) + scaledSpacing
     }
 
-    // 如果结构不一致（初始化或图片列表变更），执行全量渲染
-    // 清除画布
-    canvas.clear()
-    canvas.backgroundColor = backgroundColor
+    if (isCancelled) return
+    const finalMainSize = currentPos - (images.length > 0 ? scaledSpacing : 0)
+    canvas.setDimensions({
+      width: direction === 'vertical' ? scaledCrossAxis : finalMainSize,
+      height: direction === 'vertical' ? finalMainSize : scaledCrossAxis
+    })
+    canvas.renderAll()
+  }
 
-    const setupImages = async () => {
-      let currentPos = 0
-      let totalLength = 0
+  // 网格拼接逻辑 (三模式：裁剪填满 vs 比例缩放 vs 边缘对齐)
+  const renderGridStitch = async (canvas, isCancelled) => {
+    if (images.length === 0 || isCancelled) return
 
-      // 首先计算总体长度（主轴）
-      images.forEach(img => {
-        const imgData = loadedImages[img.id]
-        if (!imgData) return
+    const capacity = rows * columns
+    const displayImages = images.slice(0, capacity)
 
-        if (direction === 'vertical') {
-          const ratio = crossAxisMax / imgData.width
-          totalLength += (imgData.height * ratio) + spacing
-        } else {
-          const ratio = crossAxisMax / imgData.height
-          totalLength += (imgData.width * ratio) + spacing
-        }
-      })
-      if (images.length > 0 && spacing > 0) totalLength -= spacing
+    if (gridFillMode === 'cover') {
+      // 1. Cover 模式：标准单元格对齐 (带裁剪)
+      await renderGridCoverMode(canvas, isCancelled, displayImages)
+    } else if (gridFillMode === 'contain') {
+      // 2. Contain 模式：标准单元格对齐 (等比缩放，不裁剪)
+      await renderGridContainMode(canvas, isCancelled, displayImages)
+    } else {
+      // 3. Fit 模式：行高度归一化，宽度完美对齐 (边缘对齐，无缝不裁剪)
+      await renderGridFitMode(canvas, isCancelled, displayImages)
+    }
+  }
 
-      // 计算预览缩放比例，如果超过 MAX_PREVIEW_DIMENSION 则按比例缩小
-      let currentPreviewScale = 1
-      const maxDim = Math.max(crossAxisMax, totalLength)
-      if (maxDim > MAX_PREVIEW_DIMENSION) {
-        currentPreviewScale = MAX_PREVIEW_DIMENSION / maxDim
+  // Cover 模式：标准化单元格对齐 (带裁剪)
+  const renderGridCoverMode = async (canvas, isCancelled, displayImages) => {
+    let totalAspect = 0
+    let count = 0
+    displayImages.forEach(img => {
+      const imgData = loadedImages[img.id]
+      if (imgData) {
+        totalAspect += imgData.width / imgData.height
+        count++
       }
-      setPreviewScale(currentPreviewScale)
+    })
 
-      const scaledCrossAxisMax = crossAxisMax * currentPreviewScale
-      const scaledSpacing = spacing * currentPreviewScale
+    const avgAspect = count > 0 ? (totalAspect / count) : 1
+    const cellWidth = 1200
+    const cellHeight = cellWidth / avgAspect
+    const actualRows = Math.ceil(displayImages.length / columns)
+    const renderRows = Math.min(rows, actualRows)
+    const totalWidth = cellWidth * columns + spacing * (columns - 1)
+    const totalHeight = cellHeight * renderRows + spacing * (renderRows - 1)
 
-      for (const img of images) {
+    const maxDim = Math.max(totalWidth, totalHeight)
+    const currentPreviewScale = maxDim > MAX_PREVIEW_DIMENSION ? MAX_PREVIEW_DIMENSION / maxDim : 1
+
+    if (isCancelled) return
+    setPreviewScale(currentPreviewScale)
+
+    const scaledCellWidth = cellWidth * currentPreviewScale
+    const scaledCellHeight = cellHeight * currentPreviewScale
+    const scaledSpacing = spacing * currentPreviewScale
+
+    const fabric = getFabric()
+
+    for (let r = 0; r < renderRows; r++) {
+      for (let c = 0; c < columns; c++) {
         if (isCancelled) return
+        const index = r * columns + c
+        const img = displayImages[index]
+        if (!img) continue
 
         const imgData = loadedImages[img.id]
         if (!imgData) continue
 
         const fabricImg = imgData.object
         const clonedImg = await fabricImg.clone()
+        if (isCancelled) return
 
-        clonedImg.set({
-          angle: 0,
-          originX: 'left',
-          originY: 'top',
-          selectable: false,
-          hoverCursor: 'default'
+        const scaleX = scaledCellWidth / imgData.width
+        const scaleY = scaledCellHeight / imgData.height
+        const scale = Math.max(scaleX, scaleY)
+
+        const imgW = imgData.width * scale
+        const imgH = imgData.height * scale
+        const cellLeft = c * (scaledCellWidth + scaledSpacing)
+        const cellTop = r * (scaledCellHeight + scaledSpacing)
+        const imgLeft = cellLeft + (scaledCellWidth - imgW) / 2
+        const imgTop = cellTop + (scaledCellHeight - imgH) / 2
+
+        const clipRect = new fabric.Rect({
+          left: cellLeft,
+          top: cellTop,
+          width: scaledCellWidth,
+          height: scaledCellHeight,
+          absolutePositioned: true
         })
 
-        if (direction === 'vertical') {
-          const scale = scaledCrossAxisMax / clonedImg.width
-          clonedImg.scale(scale)
-          clonedImg.set({ left: 0, top: currentPos })
-          currentPos += clonedImg.getScaledHeight() + scaledSpacing
-        } else {
-          const scale = scaledCrossAxisMax / clonedImg.height
-          clonedImg.scale(scale)
-          clonedImg.set({ left: currentPos, top: 0 })
-          currentPos += clonedImg.getScaledWidth() + scaledSpacing
-        }
-
+        clonedImg.set({
+          scaleX: scale,
+          scaleY: scale,
+          left: imgLeft,
+          top: imgTop,
+          selectable: false,
+          imageId: img.id,
+          clipPath: clipRect
+        })
         canvas.add(clonedImg)
       }
+    }
 
+    if (isCancelled) return
+    canvas.setDimensions({
+      width: scaledCellWidth * columns + scaledSpacing * (columns - 1),
+      height: scaledCellHeight * renderRows + scaledSpacing * (renderRows - 1)
+    })
+    canvas.renderAll()
+  }
+
+  // Contain 模式：标准化单元格对齐 (等比缩放完整显示，不带裁剪)
+  const renderGridContainMode = async (canvas, isCancelled, displayImages) => {
+    // 确定统一的单元格比例 (基于所有选中图片的平均宽高比)
+    let totalAspect = 0
+    let count = 0
+    displayImages.forEach(img => {
+      const imgData = loadedImages[img.id]
+      if (imgData) {
+        totalAspect += imgData.width / imgData.height
+        count++
+      }
+    })
+
+    const avgAspect = count > 0 ? (totalAspect / count) : 1
+    const cellWidth = 1200
+    const cellHeight = cellWidth / avgAspect
+    const actualRows = Math.ceil(displayImages.length / columns)
+    const renderRows = Math.min(rows, actualRows)
+    const totalWidth = cellWidth * columns + spacing * (columns - 1)
+    const totalHeight = cellHeight * renderRows + spacing * (renderRows - 1)
+
+    const maxDim = Math.max(totalWidth, totalHeight)
+    const currentPreviewScale = maxDim > MAX_PREVIEW_DIMENSION ? MAX_PREVIEW_DIMENSION / maxDim : 1
+
+    if (isCancelled) return
+    setPreviewScale(currentPreviewScale)
+
+    const scaledCellWidth = cellWidth * currentPreviewScale
+    const scaledCellHeight = cellHeight * currentPreviewScale
+    const scaledSpacing = spacing * currentPreviewScale
+
+    for (let r = 0; r < renderRows; r++) {
+      for (let c = 0; c < columns; c++) {
+        if (isCancelled) return
+        const index = r * columns + c
+        const img = displayImages[index]
+        if (!img) continue
+
+        const imgData = loadedImages[img.id]
+        if (!imgData) continue
+
+        const fabricImg = imgData.object
+        const clonedImg = await fabricImg.clone()
+        if (isCancelled) return
+
+        const scaleX = scaledCellWidth / imgData.width
+        const scaleY = scaledCellHeight / imgData.height
+        const scale = Math.min(scaleX, scaleY) // 使用 min 保证完整显示
+
+        const imgW = imgData.width * scale
+        const imgH = imgData.height * scale
+        const cellLeft = c * (scaledCellWidth + scaledSpacing)
+        const cellTop = r * (scaledCellHeight + scaledSpacing)
+        const imgLeft = cellLeft + (scaledCellWidth - imgW) / 2
+        const imgTop = cellTop + (scaledCellHeight - imgH) / 2
+
+        clonedImg.set({
+          scaleX: scale,
+          scaleY: scale,
+          left: imgLeft,
+          top: imgTop,
+          selectable: false,
+          imageId: img.id
+        })
+        canvas.add(clonedImg)
+      }
+    }
+
+    if (isCancelled) return
+    canvas.setDimensions({
+      width: scaledCellWidth * columns + scaledSpacing * (columns - 1),
+      height: scaledCellHeight * renderRows + scaledSpacing * (renderRows - 1)
+    })
+    canvas.renderAll()
+  }
+
+  // Fit 模式：行高度归一化，宽度智能对齐 (无损且视觉均衡)
+  const renderGridFitMode = async (canvas, isCancelled, displayImages) => {
+    // 1. 将图片按列数分组
+    const rowGroups = []
+    for (let i = 0; i < displayImages.length; i += columns) {
+      rowGroups.push(displayImages.slice(i, i + columns))
+    }
+
+    // 2. 计算所有图片的平均宽高比，作为全局基准高度的参考
+    let totalAspectAll = 0
+    let countAll = 0
+    displayImages.forEach(img => {
+      const imgData = loadedImages[img.id]
+      if (imgData) {
+        totalAspectAll += imgData.width / imgData.height
+        countAll++
+      }
+    })
+    const avgAspectGlobal = countAll > 0 ? totalAspectAll / countAll : 1
+
+    // 我们设定一个目标宽度
+    const targetCanvasWidth = 1200 * columns
+    // 基准行高：目标宽度 / (列数 * 平均比例)
+    const baseRowHeight = targetCanvasWidth / (columns * avgAspectGlobal)
+
+    // 3. 预计算每一行的自然状态
+    const rowsSpec = rowGroups.map((group, rowIndex) => {
+      const groupData = group.map(img => loadedImages[img.id]).filter(Boolean)
+      if (groupData.length === 0) return null
+
+      let totalWidthRatio = 0
+      const items = groupData.map(data => {
+        const ratio = data.width / data.height
+        totalWidthRatio += ratio
+        return { data, ratio }
+      })
+
+      const isLastRow = rowIndex === rowGroups.length - 1
+      const isFullRow = group.length === columns
+
+      return {
+        items,
+        totalWidthRatio,
+        baseRowHeight,
+        count: group.length,
+        isFullRow,
+        isLastRow
+      }
+    }).filter(Boolean)
+
+    if (rowsSpec.length === 0 || isCancelled) return
+
+    // 4. 计算总高度和缩放
+    // 为了防止预览卡顿，我们需要计算最大维度来确定预览缩放
+    const totalEstHeight = rowsSpec.reduce((sum, row) => {
+      // 满行：强制对齐宽度。如果不满行：使用平均行高
+      const h = row.isFullRow ? (targetCanvasWidth / row.totalWidthRatio) : baseRowHeight
+      return sum + h + spacing
+    }, 0)
+
+    const maxDim = Math.max(targetCanvasWidth, totalEstHeight)
+    const currentPreviewScale = maxDim > MAX_PREVIEW_DIMENSION ? MAX_PREVIEW_DIMENSION / maxDim : 1
+
+    if (isCancelled) return
+    setPreviewScale(currentPreviewScale)
+
+    const scaledTargetWidth = targetCanvasWidth * currentPreviewScale
+    const scaledSpacing = spacing * currentPreviewScale
+    const scaledBaseHeight = baseRowHeight * currentPreviewScale
+
+    // 5. 开始渲染
+    let currentY = 0
+    let maxRenderedWidth = 0
+    for (const row of rowsSpec) {
       if (isCancelled) return
 
-      // 去掉最后一个多余的 spacing
-      let finalTotalSize = currentPos
-      if (images.length > 0 && spacing > 0) {
-        finalTotalSize -= scaledSpacing
-      }
+      let rowHeight
+      let rowWidth
 
-      // 设置画布最终大小 (预览大小)
-      if (direction === 'vertical') {
-        canvas.setDimensions({ width: scaledCrossAxisMax, height: finalTotalSize })
+      if (row.isFullRow) {
+        // 满行：强制拉伸/压缩至目标宽度以达到“边缘对齐”，高度随之变化
+        const usableWidth = scaledTargetWidth - (row.count - 1) * scaledSpacing
+        rowHeight = usableWidth / row.totalWidthRatio
+        rowWidth = scaledTargetWidth
       } else {
-        canvas.setDimensions({ width: finalTotalSize, height: scaledCrossAxisMax })
+        // 非满行（通常是最后一行）：保持全局平均高度，宽度随内容自然延伸
+        rowHeight = scaledBaseHeight
+        rowWidth = (rowHeight * row.totalWidthRatio) + (row.count - 1) * scaledSpacing
       }
 
-      canvas.renderAll()
-      resizeCanvas()
+      let currentX = 0
+      for (const item of row.items) {
+        if (isCancelled) return
+        const fabricImg = item.data.object
+        const clonedImg = await fabricImg.clone()
+
+        const scale = rowHeight / item.data.height
+        clonedImg.set({
+          scaleX: scale,
+          scaleY: scale,
+          left: currentX,
+          top: currentY,
+          selectable: false,
+          imageId: item.data.id
+        })
+
+        canvas.add(clonedImg)
+        currentX += clonedImg.getScaledWidth() + scaledSpacing
+      }
+      currentY += rowHeight + scaledSpacing
     }
 
-    setupImages()
-
-    return () => {
-      isCancelled = true
-    }
-  }, [images, loadedImages, direction, spacing, backgroundColor, isCanvasReady, resizeCanvas])
+    if (isCancelled) return
+    const finalHeight = currentY - (rowsSpec.length > 0 ? scaledSpacing : 0)
+    canvas.setDimensions({
+      width: scaledTargetWidth,
+      height: finalHeight
+    })
+    canvas.renderAll()
+  }
 
   // 导出功能暴露给父组件
   useImperativeHandle(ref, () => ({
@@ -354,8 +599,6 @@ const StitchCanvas = React.forwardRef(({
         // 让 UI 有机会更新
         await new Promise(resolve => setTimeout(resolve, 100))
 
-        // 如果是 JPEG，确保背景不是透明的（JPEG不支持透明，通常会变黑）
-        // 临时设置背景色为白色（如果当前是透明的）
         const originalBg = canvas.backgroundColor
         if (format === 'jpeg' && !originalBg) {
           canvas.backgroundColor = '#ffffff'
@@ -374,11 +617,8 @@ const StitchCanvas = React.forwardRef(({
           finalMultiplier *= ratio
         }
 
-        // 再次yield以确保在此之前的任何渲染（如背景色更改）已应用
         await new Promise(resolve => setTimeout(resolve, 50))
 
-        // 使用 toCanvasElement 获取原生 canvas 对象，再使用 toBlob 进行异步导出
-        // 这比 toDataURL 更高效，且不会阻塞主线程太久，且支持更大的图片
         const tempCanvas = canvas.toCanvasElement(finalMultiplier, {
           format: format,
           quality: quality,
@@ -395,7 +635,6 @@ const StitchCanvas = React.forwardRef(({
           }, format === 'jpeg' ? 'image/jpeg' : 'image/png', quality)
         })
 
-        // 恢复背景色
         if (format === 'jpeg' && !originalBg) {
           canvas.backgroundColor = originalBg
           canvas.renderAll()
@@ -409,12 +648,41 @@ const StitchCanvas = React.forwardRef(({
     }
   }))
 
+  const getStatusTip = () => {
+    if (images.length === 0 || layoutMode !== 'grid') return null
+
+    const capacity = rows * columns
+    const total = images.length
+
+    if (total > capacity) {
+      return { text: `已选 ${total} 张，网格模式仅显示前 ${capacity} 张`, type: 'warn' }
+    } else if (total === capacity) {
+      return { text: `网格已填满 (${total}/${capacity})`, type: 'success' }
+    } else {
+      return { text: `网格已放入 ${total} 张，还可添加 ${capacity - total} 张`, type: 'info' }
+    }
+  }
+
+  const tip = getStatusTip()
+
   return (
     <div
       ref={containerRef}
-      className="w-full h-full flex items-center justify-center bg-gray-100 dark:bg-gray-900 overflow-hidden relative"
+      className="w-full h-full flex flex-col items-center justify-center bg-gray-100 dark:bg-gray-900 overflow-hidden relative"
     >
-      <canvas ref={canvasRef} />
+      {tip && (
+        <div className={`mt-6 mb-2 px-4 py-1.5 rounded-full text-[10px] uppercase tracking-wider font-black shadow-sm transition-all animate-in fade-in slide-in-from-top-2
+          ${tip.type === 'info' ? 'bg-blue-500 text-white' : ''}
+          ${tip.type === 'success' ? 'bg-green-500 text-white' : ''}
+          ${tip.type === 'warn' ? 'bg-orange-500 text-white' : ''}
+        `}>
+          {tip.text}
+        </div>
+      )}
+
+      <div className="flex-1 w-full flex items-center justify-center overflow-hidden p-4">
+        <canvas ref={canvasRef} />
+      </div>
 
       {!isCanvasReady && (
         <div className="absolute inset-0 flex items-center justify-center bg-white/50 dark:bg-black/50 z-10">

@@ -42,7 +42,7 @@ const featureCategories = [
     icon: Grid3x3,
     features: [
       { id: "collage", title: "图片自由编辑", desc: "支持 1-36 张图片自由布局。您可以随心拖拽、缩放、旋转每一张图片，并配合磁性吸附实现像素级对齐，轻松创作专业海报或个性拼图。" },
-      { id: "stitch", title: "长图拼接", desc: "专为长图制作设计。一键将多张图片纵向或横向无缝拼接，支持自定义图片间距与背景透明度，是电影台词拼接与网页长截图的完美伴侣。" },
+      { id: "stitch", title: "长图拼接", desc: "专为高清长图制作设计。支持纵向/横向无缝拼接与灵活的网格布局。内置“边缘平齐”（自适应高度）、“中心裁剪”（固定宫格）与“等比完整”（保留全貌）三种排版模式，满足从电影台词到社交媒体配图的专业需求。" },
       { id: "grid", title: "自动网格", desc: "提供 1-10 列自定义网格布局，支持一键智能填充。您可以快速在多图布局与自由模式间切换，极大地提升了排版效率。" },
       { id: "align", title: "磁性吸附", desc: "内置智能对齐引擎，在拖动过程中自动捕捉图片边缘、中心线与画布辅助线，确保非对称布局下依然拥有完美的视觉秩序。" }
     ]
@@ -72,7 +72,8 @@ const featureCategories = [
 
 // 使用场景
 const scenarios = [
-  { title: "电影截图拼接", desc: "快速将电影各帧带有字幕的画面垂直拼接，生成完美的长图对白。支持调节间距与背景色，让故事叙述感更加流畅自然。", icon: Layers },
+  { title: "纵横网格拼接", desc: "不再局限于单向排列。支持 1-3 行 × 1-3 列的多种网格矩阵布局，通过“边缘对齐”算法确保每一行图片高度均衡，轻松制作专业摄影作品集或对比图。", icon: Grid3x3 },
+  { title: "电影截图拼接", desc: "快速将电影各帧带有字幕的画面垂直拼接，生成完美的长图对白。支持“智能裁剪”与“无损对齐”，让故事叙述感更加流畅自然。", icon: Layers },
   { title: "社交媒体网格", desc: "针对小红书、朋友圈、Instagram 优化。一键生成 1:1 九宫格或 3:4 比例封面，配合滤镜效果，让您的动态瞬间吸引眼球。", icon: Grid3x3 },
   { title: "专业报告配图", desc: "将多张复杂的数据分析图或软件流程截图整合成一张逻辑清晰的长图或对比图。支持高清导出，即使在放大阅读时细节依然锐利。", icon: ImageIcon },
   { title: "创意海报设计", desc: "利用自由编辑模式，将人物、背景与文字完美融合。通过 4x 导出功能，您可以直接制作出可用于高清展示甚至大尺寸打印的专业画报。", icon: Maximize2 }
@@ -310,24 +311,24 @@ export default function HomeClient() {
                 <h2 className="text-3xl font-bold mb-4">长图无缝拼接</h2>
                 <div className="space-y-4 mb-8">
                   <p className="text-gray-500 leading-relaxed text-lg">
-                    专为电影台词与网页长截图优化。提供纵横双向排列，毫秒级实时预览，支持高清无水印一键下载。
+                    专业的纵横网格拼接工具。支持“边缘平齐”（自适应高度）与各类固定宫格布局，轻松制作电影台词拼接长图与朋友圈九宫格。
                   </p>
                   <ul className="space-y-3">
                     <li className="flex items-center gap-2 text-sm text-gray-600 font-medium">
                       <CheckCircle2 size={16} className="text-green-500" />
-                      <span>纵向/横向无缝合成</span>
+                      <span>1-3行×1-3列 响应式网格布局</span>
                     </li>
                     <li className="flex items-center gap-2 text-sm text-gray-600 font-medium">
                       <CheckCircle2 size={16} className="text-green-500" />
-                      <span>自定义间距与透明底纹</span>
+                      <span>边缘平齐 (自适应行高) 无损算法</span>
                     </li>
                     <li className="flex items-center gap-2 text-sm text-gray-600 font-medium">
                       <CheckCircle2 size={16} className="text-green-500" />
-                      <span>超高清 JPG/PNG 导出</span>
+                      <span>电影字幕拼接 & 手机长图导出</span>
                     </li>
                     <li className="flex items-center gap-2 text-sm text-gray-600 font-medium">
                       <CheckCircle2 size={16} className="text-green-500" />
-                      <span>移动端 100% 适配</span>
+                      <span>JPG/PNG 高清 (2.0x) 本地下载</span>
                     </li>
                   </ul>
                 </div>
