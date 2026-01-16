@@ -9,7 +9,7 @@ const DESCRIPTION_CN = "免费在线图片编辑器，支持多张图片自由�
 const DESCRIPTION_EN = "Free online image editor with crop, filter, and collage features. All processing is done locally in your browser, 100% secure, no registration required.";
 // SEO优化：Meta Description 应控制在 25-160 字符之间
 const DESCRIPTION = DESCRIPTION_CN;
-const KEYWORDS = "图片拼接,图片裁剪,在线图片编辑器,照片滤镜,拼图工具,HTML5图片编辑";
+const KEYWORDS = "图片拼接,图片裁剪,在线图片编辑器,照片滤镜,拼图工具,HTML5图片编辑,图片在线编辑,在线编辑图片,图片在线处理,在线裁剪,图片旋转,在线P图,照片拼贴,图片合成,图片美化,在线修图,网页版修图,图片调整大小";;
 const IMAGE_URL = `${SITE_URL}/img/LOGO.png`;
 
 export const metadata: Metadata = {

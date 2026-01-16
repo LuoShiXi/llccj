@@ -111,7 +111,7 @@ const StitchCanvas = React.forwardRef(({
     const contentHeight = canvas.height || 600
 
     const horizontalPadding = 40
-    const verticalPadding = isMobile ? 120 : 160 // 为移动端底部工具栏和PC端顶部工具栏留出更多空间
+    const verticalPadding = isMobile ? 260 : 160 // Adjust padding to match visual safe area
 
     const availableWidth = containerWidth - horizontalPadding
     const availableHeight = containerHeight - verticalPadding
@@ -125,7 +125,7 @@ const StitchCanvas = React.forwardRef(({
       wrapperEl.style.width = `${contentWidth}px`
       wrapperEl.style.height = `${contentHeight}px`
       wrapperEl.style.transform = `scale(${zoom})`
-      wrapperEl.style.transformOrigin = 'center center'
+      wrapperEl.style.transformOrigin = 'center center' // Always center
     }
   }, [isMobile])
 
@@ -655,11 +655,11 @@ const StitchCanvas = React.forwardRef(({
     const total = images.length
 
     if (total > capacity) {
-      return { text: `已选 ${total} 张，网格模式仅显示前 ${capacity} 张`, type: 'warn' }
+      return { text: `共 ${total} 张，网格显示前 ${capacity} 张`, type: 'warn' }
     } else if (total === capacity) {
-      return { text: `网格已填满 (${total}/${capacity})`, type: 'success' }
+      return { text: `共 ${total} 张，网格已填满`, type: 'success' }
     } else {
-      return { text: `网格已放入 ${total} 张，还可添加 ${capacity - total} 张`, type: 'info' }
+      return { text: `共 ${total} 张，网格还可放 ${capacity - total} 张`, type: 'info' }
     }
   }
 
@@ -671,7 +671,9 @@ const StitchCanvas = React.forwardRef(({
       className="w-full h-full flex flex-col items-center justify-center bg-gray-100 dark:bg-gray-900 overflow-hidden relative"
     >
       {tip && (
-        <div className={`mt-6 mb-2 px-4 py-1.5 rounded-full text-[10px] uppercase tracking-wider font-black shadow-sm transition-all animate-in fade-in slide-in-from-top-2
+        <div className={`
+          ${isMobile ? 'absolute top-4 left-1/2 -translate-x-1/2 z-20' : 'mt-6 mb-2'}
+          px-4 py-1.5 rounded-full text-[10px] uppercase tracking-wider font-black shadow-sm transition-all animate-in fade-in slide-in-from-top-2
           ${tip.type === 'info' ? 'bg-blue-500 text-white' : ''}
           ${tip.type === 'success' ? 'bg-green-500 text-white' : ''}
           ${tip.type === 'warn' ? 'bg-orange-500 text-white' : ''}
@@ -680,7 +682,7 @@ const StitchCanvas = React.forwardRef(({
         </div>
       )}
 
-      <div className="flex-1 w-full flex items-center justify-center overflow-hidden p-4">
+      <div className={`flex-1 w-full flex overflow-hidden p-4 ${isMobile ? 'pb-[240px] items-center justify-center' : 'items-center justify-center'}`}>
         <canvas ref={canvasRef} />
       </div>
 

@@ -28,6 +28,7 @@ import { Rows, Columns, Download, Loader2, Image as ImageIcon, FileImage, Grid3x
  * @param {number} props.exportQuality
  * @param {Function} props.onExportQualityChange
  * @param {boolean} props.isMobile
+ * @param {boolean} [props.mobileVisible] - 移动端是否显示 (控制底部栏)
  * @param {boolean} props.hasImages
  * @param {boolean} props.isOpen
  * @param {Function} props.onToggle
@@ -54,6 +55,7 @@ export default function StitchSettingsPanel({
   exportQuality = 0.8,
   onExportQualityChange,
   isMobile = false,
+  mobileVisible = true,
   hasImages = false,
   isOpen = true,
   onToggle,
@@ -114,54 +116,158 @@ export default function StitchSettingsPanel({
 
   // 移动端：底部浮动工具栏
   if (isMobile) {
+    if (!mobileVisible) return null
+
     return (
-      <div className="fixed bottom-4 left-1/2 -translate-x-1/2 w-[98%] z-50 bg-white/95 dark:bg-gray-800/95 backdrop-blur-md px-3 py-2.5 rounded-[2rem] shadow-2xl border border-gray-200 dark:border-gray-700 flex items-center gap-2">
-        {/* 布局模式切换 */}
-        <div className="flex bg-gray-100/80 dark:bg-gray-700/50 p-1 rounded-2xl shrink-0">
-          <button
-            onClick={() => onLayoutModeChange('linear')}
-            className={`p-2 rounded-xl transition-all ${layoutMode === 'linear'
-              ? 'bg-white dark:bg-gray-600 shadow-md text-blue-600 dark:text-blue-400'
-              : 'text-gray-500'
-              }`}
-            title="线性拼接"
-          >
-            {direction === 'vertical' ? <Rows size={16} /> : <Columns size={16} />}
-          </button>
-          <button
-            onClick={() => onLayoutModeChange('grid')}
-            className={`p-2 rounded-xl transition-all ${layoutMode === 'grid'
-              ? 'bg-white dark:bg-gray-600 shadow-md text-blue-600 dark:text-blue-400'
-              : 'text-gray-500'
-              }`}
-            title="网格布局"
-          >
-            <Grid3x3 size={16} />
-          </button>
-        </div>
-
-        {/* 间距控制 */}
-        <div className="flex-1 flex items-center gap-1 min-w-0 mx-1">
-          <input
-            type="range"
-            min="0"
-            max="100"
-            value={spacing}
-            onChange={(e) => onSpacingChange(parseInt(e.target.value))}
-            className="w-full accent-blue-500 cursor-pointer h-1.5"
-          />
-        </div>
-
-        {/* 下载按钮 */}
-        {hasImages && (
-          <button
-            onClick={onExport}
-            disabled={isExporting}
-            className="bg-blue-600 hover:bg-blue-700 text-white p-2 rounded-xl shadow-lg shadow-blue-500/30 transition-all active:scale-95 disabled:opacity-50"
-          >
-            {isExporting ? <Loader2 className="animate-spin" size={18} /> : <Download size={18} />}
-          </button>
+      <div className="fixed bottom-4 left-1/2 -translate-x-1/2 w-[95%] max-w-md z-50 flex flex-col gap-2">
+        {/* Linear Settings Row (Only in Linear Mode) */}
+        {layoutMode === 'linear' && (
+          <div className="bg-white/95 dark:bg-gray-800/95 backdrop-blur-md px-4 py-3 rounded-2xl shadow-xl border border-gray-200 dark:border-gray-700 animate-in slide-in-from-bottom-2 fade-in duration-200">
+            <div className="flex items-center justify-between gap-4">
+              <span className="text-xs font-semibold text-gray-500">拼接方向</span>
+              <div className="flex bg-gray-100 dark:bg-gray-700 rounded-lg p-0.5 w-full max-w-[200px]">
+                <button
+                  onClick={() => onDirectionChange('vertical')}
+                  className={`flex-1 py-1.5 text-[10px] font-bold rounded-md transition-all flex items-center justify-center gap-1.5 ${direction === 'vertical'
+                    ? 'bg-white dark:bg-gray-600 shadow text-blue-600 dark:text-blue-400'
+                    : 'text-gray-500 dark:text-gray-400'
+                    }`}
+                >
+                  <Rows size={14} />
+                  纵向
+                </button>
+                <button
+                  onClick={() => onDirectionChange('horizontal')}
+                  className={`flex-1 py-1.5 text-[10px] font-bold rounded-md transition-all flex items-center justify-center gap-1.5 ${direction === 'horizontal'
+                    ? 'bg-white dark:bg-gray-600 shadow text-blue-600 dark:text-blue-400'
+                    : 'text-gray-500 dark:text-gray-400'
+                    }`}
+                >
+                  <Columns size={14} />
+                  横向
+                </button>
+              </div>
+            </div>
+          </div>
         )}
+
+        {/* Grid Settings Row (Only in Grid Mode) */}
+        {layoutMode === 'grid' && (
+          <div className="bg-white/95 dark:bg-gray-800/95 backdrop-blur-md px-4 py-3 rounded-2xl shadow-xl border border-gray-200 dark:border-gray-700 animate-in slide-in-from-bottom-2 fade-in duration-200">
+            <div className="space-y-3">
+              {/* Rows & Columns */}
+              <div className="flex items-center justify-between gap-4">
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-semibold text-gray-500">行</span>
+                  <div className="flex bg-gray-100 dark:bg-gray-700 rounded-lg p-0.5">
+                    {[1, 2, 3].map(r => (
+                      <button
+                        key={r}
+                        onClick={() => onRowsChange(r)}
+                        className={`w-8 h-7 text-xs font-bold rounded-md transition-all ${rows === r
+                          ? 'bg-white dark:bg-gray-600 shadow text-blue-600 dark:text-blue-400'
+                          : 'text-gray-400 hover:text-gray-600'
+                          }`}
+                      >
+                        {r}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-semibold text-gray-500">列</span>
+                  <div className="flex bg-gray-100 dark:bg-gray-700 rounded-lg p-0.5">
+                    {[1, 2, 3].map(c => (
+                      <button
+                        key={c}
+                        onClick={() => onColumnsChange(c)}
+                        className={`w-8 h-7 text-xs font-bold rounded-md transition-all ${columns === c
+                          ? 'bg-white dark:bg-gray-600 shadow text-blue-600 dark:text-blue-400'
+                          : 'text-gray-400 hover:text-gray-600'
+                          }`}
+                      >
+                        {c}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* Fill Mode */}
+              <div className="flex bg-gray-100 dark:bg-gray-700 rounded-lg p-1">
+                {[
+                  { id: 'fit', label: '边缘对齐' },
+                  { id: 'cover', label: '中心裁剪' },
+                  { id: 'contain', label: '等比完整' }
+                ].map((mode) => (
+                  <button
+                    key={mode.id}
+                    onClick={() => onGridFillModeChange(mode.id)}
+                    className={`flex-1 py-1.5 text-[10px] font-bold rounded-md transition-all ${gridFillMode === mode.id
+                      ? 'bg-white dark:bg-gray-600 shadow text-blue-600 dark:text-blue-400'
+                      : 'text-gray-500 dark:text-gray-400'
+                      }`}
+                  >
+                    {mode.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Main Toolbar */}
+        <div className="bg-white/95 dark:bg-gray-800/95 backdrop-blur-md px-3 py-2.5 rounded-[2rem] shadow-2xl border border-gray-200 dark:border-gray-700 flex items-center gap-2">
+          {/* Layout Mode Switch */}
+          <div className="flex bg-gray-100/80 dark:bg-gray-700/50 p-1 rounded-2xl shrink-0">
+            <button
+              onClick={() => onLayoutModeChange('linear')}
+              className={`p-2 rounded-xl transition-all ${layoutMode === 'linear'
+                ? 'bg-white dark:bg-gray-600 shadow-md text-blue-600 dark:text-blue-400'
+                : 'text-gray-500'
+                }`}
+              title="线性拼接"
+            >
+              <div className="flex flex-col items-center gap-0.5">
+                {direction === 'vertical' ? <Rows size={18} /> : <Columns size={18} />}
+              </div>
+            </button>
+            <button
+              onClick={() => onLayoutModeChange('grid')}
+              className={`p-2 rounded-xl transition-all ${layoutMode === 'grid'
+                ? 'bg-white dark:bg-gray-600 shadow-md text-blue-600 dark:text-blue-400'
+                : 'text-gray-500'
+                }`}
+              title="网格布局"
+            >
+              <Grid3x3 size={18} />
+            </button>
+          </div>
+
+          {/* Spacing Slider */}
+          <div className="flex-1 flex items-center gap-2 min-w-0 mx-1">
+            <span className="text-[10px] font-bold text-gray-400 shrink-0">间距</span>
+            <input
+              type="range"
+              min="0"
+              max="100"
+              value={spacing}
+              onChange={(e) => onSpacingChange(parseInt(e.target.value))}
+              className="w-full accent-blue-500 cursor-pointer h-1.5"
+            />
+          </div>
+
+          {/* Export Button */}
+          {hasImages && (
+            <button
+              onClick={onExport}
+              disabled={isExporting}
+              className="bg-blue-600 hover:bg-blue-700 text-white p-2.5 rounded-xl shadow-lg shadow-blue-500/30 transition-all active:scale-95 disabled:opacity-50 flex items-center justify-center"
+            >
+              {isExporting ? <Loader2 className="animate-spin" size={20} /> : <Download size={20} />}
+            </button>
+          )}
+        </div>
       </div>
     )
   }

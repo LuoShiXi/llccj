@@ -158,8 +158,8 @@ export default function StitchPage() {
     "operatingSystem": "Web浏览器（无需安装）",
     "browserRequirements": "Chrome、Edge、Firefox、Safari最新版",
     "featureList": [
-      "图片纵向无损拼接",
-      "图片横向无损拼接",
+      "图片纵向一键拼接",
+      "图片横向一键拼接",
       "网格布局拼接（1-3行 × 1-3列）",
       "自定义图片间距 (0-1000px)",
       "透明背景支持",
@@ -239,6 +239,8 @@ export default function StitchPage() {
                 onDeleteImage={handleDeleteImage}
                 onImageReorder={handleImageReorder}
                 mobileActiveTab={mobileActiveTab}
+                isMobile={isMobile}
+                onClose={() => setIsLibraryOpen(false)}
               />
             </div>
           </div>
@@ -271,7 +273,7 @@ export default function StitchPage() {
             `}
           >
             <PanelLeftOpen size={20} />
-            <span className="text-sm font-bold">打开图片库</span>
+            {selectedImageIds.length === 0 && <span className="text-sm font-bold">打开图片库</span>}
             {selectedImageIds.length === 0 && (
               <span className="absolute -top-1 -right-1 flex h-3 w-3">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
@@ -329,6 +331,7 @@ export default function StitchPage() {
           exportQuality={exportQuality}
           onExportQualityChange={setExportQuality}
           isMobile={isMobile}
+          mobileVisible={!isLibraryOpen}
           hasImages={selectedImageIds.length > 0}
           isOpen={isSettingsPanelOpen}
           onToggle={() => setIsSettingsPanelOpen(!isSettingsPanelOpen)}

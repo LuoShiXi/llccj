@@ -6,7 +6,7 @@ const TITLE_CN = "在线图片马赛克工具 - 图片部分模糊打码保护�
 const TITLE = TITLE_CN;
 const DESCRIPTION_CN = "免费在线图片马赛克工具，支持图片局部打码、像素化和高斯模糊处理。画笔粗细可调，支持马赛克和毛玻璃两种样式，保护您的隐私信息。纯本地 Canvas 处理，零上传更安全。";
 const DESCRIPTION = DESCRIPTION_CN;
-const KEYWORDS = "图片马赛克,在线马赛克,图片打码,局部模糊,隐私保护,像素化,毛玻璃效果,在线图片处理,HTML5图片处理";
+const KEYWORDS = "图片马赛克,在线马赛克,图片打码,局部模糊,隐私保护,像素化,毛玻璃效果,在线图片处理,HTML5图片处理,图片在线编辑,在线编辑图片,图片在线处理,身份证打码,车牌打码,人脸打码,照片模糊处理,隐私遮挡,敏感信息消除,图片去敏,在线打码工具,照片打马赛克";;
 const IMAGE_URL = `${SITE_URL}/img/LOGO.png`;
 
 export const metadata: Metadata = {

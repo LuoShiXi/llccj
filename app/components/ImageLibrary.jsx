@@ -16,6 +16,8 @@ import ImageThumbnailList from "./ImageThumbnailList"
  * @param {Function} props.onDeleteImage - 删除图片的回调
  * @param {Function} props.onImageReorder - 图片重新排序的回调 (fromIndex, toIndex)
  * @param {string} props.mobileActiveTab - 移动端当前激活的标签 ('images' | 'settings')
+ * @param {boolean} [props.isMobile] - 是否为移动端
+ * @param {Function} [props.onClose] - 关闭回调 (移动端)
  */
 export default function ImageLibrary({
   images = [],
@@ -27,6 +29,8 @@ export default function ImageLibrary({
   onDeleteImage,
   onImageReorder,
   mobileActiveTab,
+  isMobile = false,
+  onClose,
 }) {
   const fileInputRef = useRef(null)
 
@@ -50,10 +54,22 @@ export default function ImageLibrary({
         "
       >
         <div className="flex items-center justify-between mb-3 flex-shrink-0">
-          <h2 className="text-base lg:text-lg font-semibold text-gray-800 dark:text-gray-200">图片库</h2>
-          <span className="text-xs lg:text-sm bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-300 px-2 py-1 rounded-full font-medium">
-            {images.length}/{maxImages}
-          </span>
+          <div className="flex items-center gap-2">
+            <h2 className="text-base lg:text-lg font-semibold text-gray-800 dark:text-gray-200">图片库</h2>
+            <span className="text-xs lg:text-sm bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-300 px-2 py-1 rounded-full font-medium">
+              {images.length}/{maxImages}
+            </span>
+          </div>
+
+          {/* Mobile "Done" Button */}
+          {isMobile && images.length > 0 && (
+            <button
+              onClick={onClose}
+              className="text-xs font-bold text-white bg-blue-600 px-3 py-1.5 rounded-full shadow-sm active:scale-95 transition-all"
+            >
+              完成 ({images.length})
+            </button>
+          )}
         </div>
 
         {/* 上传按钮 */}
@@ -85,19 +101,20 @@ export default function ImageLibrary({
         </div>
 
         {images.length > 0 ? (
-          <div className="flex-1 overflow-y-auto min-h-0">
+          <div className={`flex-1 overflow-y-auto min-h-0 touch-pan-y ${isMobile ? 'pb-48' : ''}`}>
             <div className="sticky top-0 bg-white dark:bg-[#111111] z-10 pb-2">
               <h3 className="text-xs lg:text-sm font-medium text-gray-700 dark:text-gray-300">已上传图片</h3>
               <p className="text-[10px] sm:text-xs text-gray-400 dark:text-gray-500 mt-0.5">
-                点击图片选中，拖拽可调整列表顺序
+                {isMobile ? '点击图片选中' : '点击图片选中，拖拽可调整列表顺序'}
               </p>
             </div>
             <div className="grid grid-cols-2 gap-2">
               {images.map((img, index) => (
                 <div
                   key={img.id}
-                  draggable
+                  draggable={!isMobile}
                   onDragStart={(e) => {
+                    if (isMobile) return
                     e.dataTransfer.effectAllowed = 'move'
                     e.dataTransfer.setData('text/plain', index.toString())
                     if (e.currentTarget instanceof HTMLElement) {
@@ -106,6 +123,7 @@ export default function ImageLibrary({
                     }
                   }}
                   onDragEnd={(e) => {
+                    if (isMobile) return
                     if (e.currentTarget instanceof HTMLElement) {
                       e.currentTarget.style.opacity = ''
                       e.currentTarget.style.cursor = ''
@@ -120,6 +138,7 @@ export default function ImageLibrary({
                     })
                   }}
                   onDragOver={(e) => {
+                    if (isMobile) return
                     e.preventDefault()
                     e.stopPropagation()
                     e.dataTransfer.dropEffect = 'move'
@@ -129,12 +148,14 @@ export default function ImageLibrary({
                     }
                   }}
                   onDragLeave={(e) => {
+                    if (isMobile) return
                     if (e.currentTarget instanceof HTMLElement) {
                       e.currentTarget.style.borderColor = ''
                       e.currentTarget.style.backgroundColor = ''
                     }
                   }}
                   onDrop={(e) => {
+                    if (isMobile) return
                     e.preventDefault()
                     e.stopPropagation()
                     if (e.currentTarget && e.currentTarget instanceof HTMLElement) {
@@ -156,7 +177,8 @@ export default function ImageLibrary({
                       onImageReorder(fromIndex, toIndex)
                     }
                   }}
-                  className={`relative rounded-lg overflow-hidden border cursor-grab active:cursor-grabbing transition-all duration-200 group h-20
+                  className={`relative rounded-lg overflow-hidden border transition-all duration-200 group h-20
+                    ${!isMobile ? 'cursor-grab active:cursor-grabbing' : ''}
                     ${selectedImageIds.includes(img.id)
                       ? "border-blue-400 dark:border-blue-500 shadow-md"
                       : "border-gray-300 dark:border-gray-600 hover:border-gray-400 dark:hover:border-gray-500"
@@ -196,8 +218,7 @@ export default function ImageLibrary({
             </div>
           </div>
         )}
-      </Card>
+      </Card >
     </>
   )
 }
-
