@@ -33,6 +33,7 @@ export default function ImageLibrary({
   onClose,
 }) {
   const fileInputRef = useRef(null)
+  const lastDropTimeRef = useRef(0)
 
   // 调试：监控 images prop 变化
   React.useEffect(() => {
@@ -158,18 +159,13 @@ export default function ImageLibrary({
                     if (isMobile) return
                     e.preventDefault()
                     e.stopPropagation()
+
+                    // 记录拖拽完成时间
+                    lastDropTimeRef.current = Date.now()
+
                     if (e.currentTarget && e.currentTarget instanceof HTMLElement) {
                       e.currentTarget.style.borderColor = ''
                       e.currentTarget.style.backgroundColor = ''
-                      // 标记刚刚完成拖拽，避免触发点击
-                      if (e.currentTarget.dataset) {
-                        e.currentTarget.dataset.justDragged = 'true'
-                        setTimeout(() => {
-                          if (e.currentTarget && e.currentTarget.dataset) {
-                            delete e.currentTarget.dataset.justDragged
-                          }
-                        }, 100)
-                      }
                     }
                     const fromIndex = parseInt(e.dataTransfer.getData('text/plain'))
                     const toIndex = index
@@ -184,8 +180,8 @@ export default function ImageLibrary({
                       : "border-gray-300 dark:border-gray-600 hover:border-gray-400 dark:hover:border-gray-500"
                     }`}
                   onClick={(e) => {
-                    // 如果刚刚完成拖拽，不触发点击
-                    if (e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.justDragged === 'true') {
+                    // 如果刚刚完成拖拽（200ms内），不触发点击
+                    if (Date.now() - lastDropTimeRef.current < 200) {
                       return
                     }
                     e.stopPropagation() // 阻止事件冒泡，防止画布点击误触发

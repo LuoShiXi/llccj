@@ -97,9 +97,7 @@ export default function StitchPage() {
   }, [images])
 
   // 处理图片选择
-  const selectedImages = selectedImageIds
-    .map(id => images.find(img => img.id === id))
-    .filter(Boolean) as any[]
+  const selectedImages = images.filter(img => selectedImageIds.includes(img.id))
 
   // 导出处理
   const handleExport = () => {
