@@ -53,6 +53,19 @@ export default function Footer() {
                     首页
                   </a>
                   <a
+                    href="/crop"
+                    className="text-sm sm:text-base transition-colors duration-200 touch-manipulation"
+                    style={{ color: theme.text.tertiary }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.color = theme.gradient.from;
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.color = theme.text.tertiary;
+                    }}
+                  >
+                    在线图片裁剪
+                  </a>
+                  <a
                     href="/img_collage"
                     className="text-sm sm:text-base transition-colors duration-200 touch-manipulation"
                     style={{ color: theme.text.tertiary }}

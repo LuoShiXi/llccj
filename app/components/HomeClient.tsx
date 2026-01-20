@@ -51,7 +51,7 @@ const featureCategories = [
     title: "编辑与增强",
     icon: Sparkles,
     features: [
-      { id: "crop", title: "专业裁剪", desc: "提供 8 点位精准控制裁剪框，预设常用比例。基于原始像素处理，确保裁剪后依然保持极高清清晰度，无细节损失。" },
+      { id: "crop", title: "在线图片裁剪", desc: "支持 1寸/2寸证件照裁剪与 9+ 种异形形状蒙版（心形、圆形、云朵等）。内置 PNG 透明导出，确保边缘平滑且保持 4K 超高清画质。" },
       { id: "filter", title: "胶片滤镜", desc: "内置 12 款精心调制的胶片级滤镜，涵盖复古怀旧、清冷蓝调、暖光橘调等多种风格。真实还原胶片质感，让照片瞬间出片。" },
       { id: "mosaic", title: "马赛克/模糊", desc: "提供方块、模糊、六边形、菱形、散点等多种风格的打码工具。支持智能取色与程度调节，轻松隐去图片中的人脸、车牌或证件等敏感隐私。" },
       { id: "text", title: "文字说明", desc: "自由添加多行文字内容，支持自定义字体大小、颜色与对齐方式。无论是为电影长图添加旁白，还是为海报添加标题，都能信手拈来。" },
@@ -167,6 +167,12 @@ export default function HomeClient() {
     "mainEntity": [
       {
         "@type": "SoftwareApplication",
+        "name": "在线图片裁剪工具",
+        "url": "https://llccj.cn/crop",
+        "applicationCategory": "DesignApplication"
+      },
+      {
+        "@type": "SoftwareApplication",
         "name": "图片自由编辑工具",
         "url": "https://llccj.cn/img_collage",
         "applicationCategory": "DesignApplication"
@@ -198,7 +204,7 @@ export default function HomeClient() {
     "sameAs": [
       "https://llccj.cn"
     ],
-    "keywords": "在线图片编辑,马赛克工具,图片打码,图片裁剪,图片拼接,长图拼接,照片滤镜,图片脱敏工具,证件保护,高清晰度图片导出,图片处理,图片美化,图片合成"
+    "keywords": "在线图片编辑,不规则裁剪,图片裁剪,心形裁剪,证件照裁剪,透明背景制作,马赛克工具,图片打码,图片拼接,长图拼接,照片滤镜,图片脱敏工具,证件保护,高清晰度图片导出,图片处理,图片美化,图片合成"
   };
 
   return (
@@ -268,12 +274,40 @@ export default function HomeClient() {
           </div>
         </section>
 
-        {/* 功能深度介绍 (取代之前的单纯入口卡片) */}
         <section className="py-12 px-4">
           <div className="container mx-auto max-w-6xl">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-8 lg:gap-8">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-6">
+              {/* 1. 在线图片不规则裁剪深度卡片 */}
+              <div className="group bg-white rounded-[2.5rem] border border-gray-100 p-8 shadow-xl hover:shadow-2xl transition-all flex flex-col">
+                <div className="flex items-start justify-between mb-8">
+                  <div className="w-16 h-16 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                    <Scissors size={32} />
+                  </div>
+                  <div className="px-4 py-1.5 rounded-full bg-emerald-50 text-emerald-600 text-xs font-black uppercase tracking-widest">精选</div>
+                </div>
+                <h2 className="text-3xl font-bold mb-4">不规则形状裁剪</h2>
+                <div className="space-y-4 mb-8 flex-1">
+                  <p className="text-gray-500 leading-relaxed text-base">
+                    支持 1寸/2寸证件照一键裁剪与创意不规则蒙版。内置心形、圆形、五角星等 9+ 种形状，自动处理透明背景，导出 4K 高清画质。
+                  </p>
+                  <ul className="space-y-3">
+                    <li className="flex items-center gap-2 text-sm text-gray-600 font-medium">
+                      <CheckCircle2 size={16} className="text-green-500" />
+                      <span>证件照/免冠照 比例自动适配</span>
+                    </li>
+                    <li className="flex items-center gap-2 text-sm text-gray-600 font-medium">
+                      <CheckCircle2 size={16} className="text-green-500" />
+                      <span>不规则形状裁剪 & 透明 PNG 导出</span>
+                    </li>
+                  </ul>
+                </div>
+                <a href="/crop" className="inline-flex items-center gap-2 text-emerald-600 font-bold group-hover:gap-4 transition-all text-lg mt-auto">
+                  <span>去裁剪图片</span>
+                  <Zap size={20} />
+                </a>
+              </div>
               {/* 自由编辑深度卡片 */}
-              <div className="group bg-white rounded-[2.5rem] border border-gray-100 p-8 sm:p-10 shadow-xl hover:shadow-2xl transition-all">
+              <div className="group bg-white rounded-[2.5rem] border border-gray-100 p-8 shadow-xl hover:shadow-2xl transition-all flex flex-col">
                 <div className="flex items-start justify-between mb-8">
                   <div className="w-16 h-16 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center">
                     <Grid3x3 size={32} />
@@ -281,12 +315,12 @@ export default function HomeClient() {
                   <div className="px-4 py-1.5 rounded-full bg-blue-50 text-blue-600 text-xs font-black uppercase tracking-widest">多功能</div>
                 </div>
                 <h2 className="text-3xl font-bold mb-4">图片自由编辑</h2>
-                <div className="space-y-4 mb-8">
-                  <p className="text-gray-500 leading-relaxed text-lg">
-                    不仅仅是拼图。这是一个功能完备的本地编辑器，支持拖拽排版、精准裁剪、照片滤镜以及文字水印。
+                <div className="space-y-4 mb-8 flex-1">
+                  <p className="text-gray-500 leading-relaxed text-base">
+                    不仅仅是拼图。支持拖拽排版、照片滤镜以及文字水印。配合磁性吸附功能，轻松实现像素级对齐编辑。
                   </p>
                   <ul className="space-y-3">
-                    {featureCategories[0].features.concat(featureCategories[1].features).slice(0, 4).map((f, i) => (
+                    {featureCategories[0].features.concat(featureCategories[1].features).slice(0, 3).map((f, i) => (
                       <li key={i} className="flex items-center gap-2 text-sm text-gray-600 font-medium">
                         <CheckCircle2 size={16} className="text-green-500" />
                         <span>{f.title}</span>
@@ -294,84 +328,60 @@ export default function HomeClient() {
                     ))}
                   </ul>
                 </div>
-                <a href="/img_collage" className="inline-flex items-center gap-2 text-blue-600 font-bold group-hover:gap-4 transition-all text-lg">
+                <a href="/img_collage" className="inline-flex items-center gap-2 text-blue-600 font-bold group-hover:gap-4 transition-all text-lg mt-auto">
                   <span>进入实验室</span>
                   <Zap size={20} />
                 </a>
               </div>
 
               {/* 长图拼接深度卡片 */}
-              <div className="group bg-white rounded-[2.5rem] border border-gray-100 p-8 sm:p-10 shadow-xl hover:shadow-2xl transition-all">
+              <div className="group bg-white rounded-[2.5rem] border border-gray-100 p-8 shadow-xl hover:shadow-2xl transition-all flex flex-col">
                 <div className="flex items-start justify-between mb-8">
                   <div className="w-16 h-16 rounded-2xl bg-orange-50 text-orange-600 flex items-center justify-center">
                     <Layers size={32} />
                   </div>
-                  <div className="px-4 py-1.5 rounded-full bg-orange-50 text-orange-600 text-xs font-black uppercase tracking-widest">极速模式</div>
+                  <div className="px-4 py-1.5 rounded-full bg-orange-50 text-orange-600 text-xs font-black uppercase tracking-widest">极速</div>
                 </div>
                 <h2 className="text-3xl font-bold mb-4">长图无缝拼接</h2>
-                <div className="space-y-4 mb-8">
-                  <p className="text-gray-500 leading-relaxed text-lg">
-                    专业的纵横网格拼接工具。支持“边缘平齐”（自适应高度）与各类固定宫格布局，轻松制作电影台词拼接长图与朋友圈九宫格。
+                <div className="space-y-4 mb-8 flex-1">
+                  <p className="text-gray-500 leading-relaxed text-base">
+                    专业的纵横网格拼接工具。支持“边缘平齐”（高度自适应）算法，轻松制作电影台词长图与朋友圈九宫格。
                   </p>
                   <ul className="space-y-3">
                     <li className="flex items-center gap-2 text-sm text-gray-600 font-medium">
                       <CheckCircle2 size={16} className="text-green-500" />
-                      <span>1-3行×1-3列 响应式网格布局</span>
-                    </li>
-                    <li className="flex items-center gap-2 text-sm text-gray-600 font-medium">
-                      <CheckCircle2 size={16} className="text-green-500" />
-                      <span>边缘平齐 (自适应行高) 无损算法</span>
-                    </li>
-                    <li className="flex items-center gap-2 text-sm text-gray-600 font-medium">
-                      <CheckCircle2 size={16} className="text-green-500" />
-                      <span>电影字幕拼接 & 手机长图导出</span>
-                    </li>
-                    <li className="flex items-center gap-2 text-sm text-gray-600 font-medium">
-                      <CheckCircle2 size={16} className="text-green-500" />
-                      <span>JPG/PNG 高清 (2.0x) 本地下载</span>
+                      <span>自适应高度无损对齐算法</span>
                     </li>
                   </ul>
                 </div>
-                <a href="/stitch" className="inline-flex items-center gap-2 text-orange-600 font-bold group-hover:gap-4 transition-all text-lg">
-                  <span>立即拼接长图</span>
+                <a href="/stitch" className="inline-flex items-center gap-2 text-orange-600 font-bold group-hover:gap-4 transition-all text-lg mt-auto">
+                  <span>立即拼接</span>
                   <Zap size={20} />
                 </a>
               </div>
 
               {/* 马赛克深度卡片 */}
-              <div className="group bg-white rounded-[2.5rem] border border-gray-100 p-8 sm:p-10 shadow-xl hover:shadow-2xl transition-all">
+              <div className="group bg-white rounded-[2.5rem] border border-gray-100 p-8 shadow-xl hover:shadow-2xl transition-all flex flex-col">
                 <div className="flex items-start justify-between mb-8">
                   <div className="w-16 h-16 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
                     <QrCode size={32} />
                   </div>
-                  <div className="px-4 py-1.5 rounded-full bg-indigo-50 text-indigo-600 text-xs font-black uppercase tracking-widest">隐私防护</div>
+                  <div className="px-4 py-1.5 rounded-full bg-indigo-50 text-indigo-600 text-xs font-black uppercase tracking-widest">隐私</div>
                 </div>
                 <h2 className="text-3xl font-bold mb-4">图片马赛克</h2>
-                <div className="space-y-4 mb-8">
-                  <p className="text-gray-500 leading-relaxed text-lg">
-                    专业的隐私脱敏工具。提供多种艺术马赛克风格，支持画笔涂抹与程度调节，让隐私保护也能充满设计感。
+                <div className="space-y-4 mb-8 flex-1">
+                  <p className="text-gray-500 leading-relaxed text-base">
+                    专业的脱敏工具。提供多种艺术马赛克风格，支持画笔涂抹，让隐私保护也能充满设计感。
                   </p>
                   <ul className="space-y-3">
                     <li className="flex items-center gap-2 text-sm text-gray-600 font-medium">
                       <CheckCircle2 size={16} className="text-green-500" />
-                      <span>方块/模糊/六边形样式</span>
-                    </li>
-                    <li className="flex items-center gap-2 text-sm text-gray-600 font-medium">
-                      <CheckCircle2 size={16} className="text-green-500" />
-                      <span>画笔大小与马赛克程度任意调</span>
-                    </li>
-                    <li className="flex items-center gap-2 text-sm text-gray-600 font-medium">
-                      <CheckCircle2 size={16} className="text-green-500" />
-                      <span>智能橡皮擦精细化修改</span>
-                    </li>
-                    <li className="flex items-center gap-2 text-sm text-gray-600 font-medium">
-                      <CheckCircle2 size={16} className="text-green-500" />
-                      <span>100% 浏览器本地安全处理</span>
+                      <span>方块/模糊/六边形 多种样式可选</span>
                     </li>
                   </ul>
                 </div>
-                <a href="/mosaic" className="inline-flex items-center gap-2 text-indigo-600 font-bold group-hover:gap-4 transition-all text-lg">
-                  <span>去打马赛克</span>
+                <a href="/mosaic" className="inline-flex items-center gap-2 text-indigo-600 font-bold group-hover:gap-4 transition-all text-lg mt-auto">
+                  <span>去打码</span>
                   <Zap size={20} />
                 </a>
               </div>
