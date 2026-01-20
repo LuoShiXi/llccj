@@ -6,3 +6,4 @@ https://llccj.cn/tutorial/crop
 https://llccj.cn/tutorial/collage
 https://llccj.cn/stitch
 https://llccj.cn/mosaic
+https://llccj.cn/crop
