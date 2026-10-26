@@ -1,13 +1,63 @@
 "use client"
 
-import React from "react"
+import React, { useEffect, useRef, useState } from "react"
 import GlobalHeader from "../components/GlobalHeader"
 import MosaicEditor from "../components/Mosaic/MosaicEditor"
+import FileDropOverlay from "../components/FileDropOverlay"
+import ToastViewport from "../components/ui/ToastViewport"
+import { useFileDrop } from "../hooks/useFileDrop"
+import { useToast } from "../hooks/useToast"
+import {
+  validateImageFile,
+  getImageRejectMessage,
+} from "../lib/imageFileValidation"
 import { SEO_CONFIG } from "./seo"
 
 const { TITLE_CN, DESCRIPTION_CN, PAGE_URL, IMAGE_URL } = SEO_CONFIG
 
 export default function MosaicPage() {
+  const [droppedImage, setDroppedImage] = useState<string | null>(null)
+  const droppedUrlRef = useRef<string | null>(null)
+
+  // 全局消息提示
+  const { toasts, show: showToast, dismiss: dismissToast } = useToast()
+
+  // 整页拖拽添加图片
+  const { isDragging: isFileDragging, fileCount: draggedFileCount } = useFileDrop({
+    enabled: true,
+    onFiles: async (files) => {
+      if (files.length > 1) {
+        showToast("一次只能添加 1 张图片，已使用第 1 张", "info")
+      }
+
+      const file = files[0]
+      if (!file) return
+
+      const result = await validateImageFile(file)
+      if (!result.ok) {
+        showToast(getImageRejectMessage(result.reason), "error")
+        return
+      }
+
+      if (droppedUrlRef.current) {
+        URL.revokeObjectURL(droppedUrlRef.current)
+      }
+
+      droppedUrlRef.current = result.url
+      setDroppedImage(result.url)
+      showToast("图片已添加，开始涂抹马赛克", "success")
+    },
+  })
+
+  useEffect(() => {
+    return () => {
+      if (droppedUrlRef.current) {
+        URL.revokeObjectURL(droppedUrlRef.current)
+        droppedUrlRef.current = null
+      }
+    }
+  }, [])
+
   // 结构化数据 (JSON-LD Schema)
   const structuredData = {
     "@context": "https://schema.org",
@@ -61,8 +111,23 @@ export default function MosaicPage() {
       </div>
 
       <GlobalHeader />
+
+      {/* 文件拖拽提示层 */}
+      <FileDropOverlay
+        visible={isFileDragging}
+        count={draggedFileCount}
+        maxImages={1}
+      />
+
+      {/* 全局消息提示 */}
+      <ToastViewport toasts={toasts} onDismiss={dismissToast} />
+
       <main className="flex-1 overflow-hidden relative flex flex-col">
-        <MosaicEditor />
+        <MosaicEditor
+          initialImage={droppedImage}
+          onNotify={showToast}
+          showDragHint
+        />
       </main>
     </div>
   )

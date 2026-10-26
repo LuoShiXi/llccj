@@ -1,6 +1,14 @@
 "use client"
 
 import React, { useRef, useEffect, useLayoutEffect, useState } from "react"
+import { useFileDrop } from "~/hooks/useFileDrop"
+import { useToast } from "~/hooks/useToast"
+import FileDropOverlay from "~/components/FileDropOverlay"
+import ToastViewport from "~/components/ui/ToastViewport"
+import {
+  validateImageFile,
+  getImageRejectMessage,
+} from "~/lib/imageFileValidation"
 import {
   Upload,
   X,
@@ -64,6 +72,51 @@ export default function CropClient() {
   const [initialPinchDist, setInitialPinchDist] = useState<number | null>(null)
   const [initialScale, setInitialScale] = useState(1)
 
+  // 全局消息提示
+  const { toasts, show: showToast, dismiss: dismissToast } = useToast()
+  const objectUrlRef = useRef<string | null>(null)
+
+  const loadImageFile = async (file: File) => {
+    const result = await validateImageFile(file)
+
+    if (!result.ok) {
+      showToast(getImageRejectMessage(result.reason), "error")
+      return false
+    }
+
+    if (objectUrlRef.current) {
+      URL.revokeObjectURL(objectUrlRef.current)
+    }
+
+    objectUrlRef.current = result.url
+    setFileType(file.type)
+    setImageSrc(result.url)
+    showToast("图片已添加，开始裁剪", "success")
+    return true
+  }
+
+  // 整页拖拽添加图片
+  const { isDragging: isFileDragging, fileCount: draggedFileCount } = useFileDrop({
+    enabled: true,
+    onFiles: (files) => {
+      if (files.length > 1) {
+        showToast("一次只能裁剪 1 张图片，已使用第 1 张", "info")
+      }
+      if (files[0]) {
+        void loadImageFile(files[0])
+      }
+    },
+  })
+
+  useEffect(() => {
+    return () => {
+      if (objectUrlRef.current) {
+        URL.revokeObjectURL(objectUrlRef.current)
+        objectUrlRef.current = null
+      }
+    }
+  }, [])
+
   // 检测移动端
   useEffect(() => {
     const checkMobile = () => setIsMobile(window.innerWidth < 1024)
@@ -72,40 +125,22 @@ export default function CropClient() {
     return () => window.removeEventListener('resize', checkMobile)
   }, [])
 
-  // 文件上传处理
+  // 文件上传处理：点击上传和拖拽上传共用同一套校验
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
+    e.target.value = ""
     if (file) {
-      setFileType(file.type)
-      const reader = new FileReader()
-      reader.onload = (e) => {
-        if (typeof e.target?.result === 'string') {
-          setImageSrc(e.target.result)
-        }
-      }
-      reader.readAsDataURL(file)
+      void loadImageFile(file)
     }
   }
 
-  const handleDrop = (e: React.DragEvent) => {
-    e.preventDefault()
-    e.stopPropagation()
-    const file = e.dataTransfer.files?.[0]
-    if (file && file.type.startsWith('image/')) {
-      setFileType(file.type)
-      const reader = new FileReader()
-      reader.onload = (e) => {
-        if (typeof e.target?.result === 'string') {
-          setImageSrc(e.target.result)
-        }
-      }
-      reader.readAsDataURL(file)
+  const clearImage = () => {
+    if (objectUrlRef.current) {
+      URL.revokeObjectURL(objectUrlRef.current)
+      objectUrlRef.current = null
     }
-  }
-
-  const handleDragOver = (e: React.DragEvent) => {
-    e.preventDefault()
-    e.stopPropagation()
+    setImage(null)
+    setImageSrc(null)
   }
 
   // 加载图片并计算初始显示尺寸
@@ -703,10 +738,24 @@ export default function CropClient() {
     { id: 'cloud', label: '云朵', icon: Cloud },
   ] as const
 
+  // 拖拽提示和消息提示在“未上传”和“编辑中”两个状态都要显示
+  const overlays = (
+    <>
+      <FileDropOverlay
+        visible={isFileDragging}
+        count={draggedFileCount}
+        maxImages={1}
+      />
+      <ToastViewport toasts={toasts} onDismiss={dismissToast} />
+    </>
+  )
+
   // 上传状态渲染
   if (!imageSrc) {
     return (
-      <div className="flex-1 flex flex-col items-center justify-start bg-[#f8f9fb] dark:bg-[#0a0a0a] overflow-y-auto overflow-x-hidden pt-12 lg:pt-24 pb-20 px-6">
+      <>
+        {overlays}
+        <div className="flex-1 flex flex-col items-center justify-start bg-[#f8f9fb] dark:bg-[#0a0a0a] overflow-y-auto overflow-x-hidden pt-12 lg:pt-24 pb-20 px-6">
         {/* Background Decorative Elements */}
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-7xl h-[500px] opacity-20 pointer-events-none blur-[120px] bg-gradient-to-br from-blue-400 via-purple-400 to-pink-400 rounded-full" />
 
@@ -726,15 +775,12 @@ export default function CropClient() {
         </div>
 
         {/* Mega CTA Section */}
-        <div
-          className="relative group w-full max-w-4xl"
-          onDrop={handleDrop}
-          onDragOver={handleDragOver}
-        >
+        <div className="relative group w-full max-w-4xl">
           <div className="absolute -inset-1 bg-gradient-to-r from-blue-600 to-purple-600 rounded-[48px] blur opacity-20 group-hover:opacity-40 transition duration-1000"></div>
           <div
             onClick={() => fileInputRef.current?.click()}
             className="relative bg-white dark:bg-zinc-900 border-2 border-dashed border-zinc-200 dark:border-white/10 rounded-[40px] p-12 lg:p-20 flex flex-col items-center justify-center gap-8 cursor-pointer hover:border-blue-500/50 hover:shadow-2xl transition-all duration-500 group"
+            title="点击上传，或拖拽图片到页面任意位置"
           >
             <input type="file" ref={fileInputRef} onChange={handleFileChange} accept="image/*" className="hidden" />
 
@@ -753,8 +799,8 @@ export default function CropClient() {
                 </span>
                 <span className="h-px w-8 bg-zinc-200 dark:bg-zinc-700" />
               </div>
-              <p className="text-zinc-400 font-bold uppercase tracking-widest text-xs mt-4 flex items-center justify-center gap-2">
-                <MousePointerClick size={14} /> 立即开启您的专业裁剪之旅
+              <p className="text-zinc-400 font-bold tracking-wide text-xs mt-4 flex items-center justify-center gap-2">
+                <MousePointerClick size={14} /> {isMobile ? '点击上传图片开始裁剪' : '点击上传，或直接把图片拖拽到页面任意位置'}
               </p>
             </div>
           </div>
@@ -876,6 +922,7 @@ export default function CropClient() {
           </div>
         </footer>
       </div>
+      </>
     )
   }
 
@@ -904,7 +951,7 @@ export default function CropClient() {
           <div className="w-px h-5 bg-gray-200 dark:bg-white/10 mx-1" />
           <button onClick={handleReset} className="p-2 hover:bg-gray-100 dark:hover:bg-white/10 rounded-xl text-gray-600 dark:text-gray-300 transition-colors"><RefreshCcw size={18} /></button>
           <div className="w-px h-5 bg-gray-200 dark:bg-white/10 mx-1" />
-          <button onClick={() => setImageSrc(null)} className="p-2 hover:bg-red-50 dark:hover:bg-red-500/20 text-red-500 dark:text-red-400 rounded-xl transition-colors"><X size={20} /></button>
+          <button onClick={clearImage} className="p-2 hover:bg-red-50 dark:hover:bg-red-500/20 text-red-500 dark:text-red-400 rounded-xl transition-colors"><X size={20} /></button>
         </div>
       </div>
 
@@ -1050,7 +1097,7 @@ export default function CropClient() {
     <div className="flex-1 flex flex-col h-full bg-[#f8f9fb] dark:bg-[#0a0a0a] overflow-hidden">
       {/* 顶部导航 */}
       <div className="flex-none h-14 bg-white/90 dark:bg-zinc-900/90 backdrop-blur-md border-b dark:border-white/5 flex items-center justify-between px-4 z-20">
-        <button onClick={() => setImageSrc(null)} className="p-2 text-gray-400 active:bg-gray-100 rounded-full transition-colors"><X size={20} /></button>
+        <button onClick={clearImage} className="p-2 text-gray-400 active:bg-gray-100 rounded-full transition-colors"><X size={20} /></button>
         <span className="text-base font-black text-gray-900 dark:text-white">裁剪编辑器</span>
         <button onClick={handleDownload} className="flex items-center gap-1.5 px-4 py-1.5 bg-blue-600 text-white rounded-full text-sm font-black shadow-lg shadow-blue-500/20 active:scale-95 transition-all">
           <Download size={16} />保存
@@ -1145,5 +1192,10 @@ export default function CropClient() {
     </div>
   )
 
-  return isMobile ? renderMobileView() : renderDesktopView()
+  return (
+    <>
+      {overlays}
+      {isMobile ? renderMobileView() : renderDesktopView()}
+    </>
+  )
 }

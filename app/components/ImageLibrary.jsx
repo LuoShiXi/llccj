@@ -18,6 +18,7 @@ import ImageThumbnailList from "./ImageThumbnailList"
  * @param {string} props.mobileActiveTab - 移动端当前激活的标签 ('images' | 'settings')
  * @param {boolean} [props.isMobile] - 是否为移动端
  * @param {Function} [props.onClose] - 关闭回调 (移动端)
+ * @param {boolean} [props.dragDropHint] - 是否显示拖拽上传提示
  */
 export default function ImageLibrary({
   images = [],
@@ -31,6 +32,7 @@ export default function ImageLibrary({
   mobileActiveTab,
   isMobile = false,
   onClose,
+  dragDropHint = false,
 }) {
   const fileInputRef = useRef(null)
   const lastDropTimeRef = useRef(0)
@@ -75,7 +77,7 @@ export default function ImageLibrary({
 
         {/* 上传按钮 */}
         <div className="mb-3 flex-shrink-0">
-          <label className={`flex flex-col items-center justify-center w-full h-28 border-2 border-dashed rounded-xl transition-all duration-200 ${images.length >= maxImages
+          <label className={`flex flex-col items-center justify-center w-full h-32 border-2 border-dashed rounded-xl transition-all duration-200 ${images.length >= maxImages
             ? 'border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-800/50 cursor-not-allowed opacity-50'
             : 'border-blue-300 dark:border-blue-600 bg-blue-50/50 dark:bg-blue-900/20 hover:bg-blue-100/50 dark:hover:bg-blue-900/30 hover:border-blue-400 dark:hover:border-blue-500 cursor-pointer'
             }`}>
@@ -96,8 +98,17 @@ export default function ImageLibrary({
               ? 'text-gray-400 dark:text-gray-500'
               : 'text-gray-700 dark:text-gray-300'
               }`}>
-              {images.length >= maxImages ? `已达上限 (${maxImages}张)` : '点击上传图片'}
+              {images.length >= maxImages
+                ? `已达上限 (${maxImages}张)`
+                : dragDropHint && !isMobile
+                  ? '点击上传或拖拽图片'
+                  : '点击上传图片'}
             </p>
+            {dragDropHint && !isMobile && images.length < maxImages && (
+              <span className="mt-0.5 text-[10px] text-gray-400 dark:text-gray-500">
+                也可拖拽到页面任意位置
+              </span>
+            )}
           </label>
         </div>
 
@@ -211,6 +222,11 @@ export default function ImageLibrary({
             <div className="text-center py-4 px-2">
               <ImageIcon size={32} className="text-gray-300 dark:text-gray-600 mx-auto mb-2" aria-label="空状态图标" aria-hidden="true" />
               <p className="text-xs text-gray-500 dark:text-gray-400 font-medium">还没有上传图片</p>
+              {dragDropHint && !isMobile && (
+                <p className="mt-1 text-[10px] text-gray-400 dark:text-gray-500">
+                  也可以直接拖拽图片到页面
+                </p>
+              )}
             </div>
           </div>
         )}

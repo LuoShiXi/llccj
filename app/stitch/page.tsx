@@ -2,10 +2,14 @@
 
 import React, { useState, useRef, useEffect, useCallback } from "react"
 import { useImageUpload } from "../hooks/useImageUpload"
+import { useFileDrop } from "../hooks/useFileDrop"
+import { useToast } from "../hooks/useToast"
 import ImageLibrary from "../components/ImageLibrary"
 import StitchCanvas from "../components/StitchCanvas"
 import StitchSettingsPanel from "../components/StitchSettingsPanel"
 import GlobalHeader from "../components/GlobalHeader"
+import FileDropOverlay from "../components/FileDropOverlay"
+import ToastViewport from "../components/ui/ToastViewport"
 import { SEO_CONFIG } from "./seo"
 
 const { TITLE_CN, DESCRIPTION_CN, PAGE_URL, IMAGE_URL } = SEO_CONFIG
@@ -34,8 +38,12 @@ export default function StitchPage() {
   const canvasImageIdsRef = useRef(new Set())
   const libraryImageIdsRef = useRef(new Set())
 
+  // 全局消息提示
+  const { toasts, show: showToast, dismiss: dismissToast } = useToast()
+
   // 图片管理 hook
   const {
+    addFiles,
     handleImageUpload,
     handleDeleteImage,
     handleImageReorder,
@@ -50,7 +58,8 @@ export default function StitchPage() {
     libraryImageIdsRef,
     autoArrange: false,
     rows: null as any,
-    columns: 3
+    columns: 3,
+    onNotify: showToast,
   }) as any
 
   // 包装选择逻辑
@@ -98,6 +107,21 @@ export default function StitchPage() {
 
   // 处理图片选择
   const selectedImages = images.filter(img => selectedImageIds.includes(img.id))
+
+  // 整页拖拽添加图片
+  const isFileDropBlocked = isDownloadModalOpen || isExporting
+  const { isDragging: isFileDragging, fileCount: draggedFileCount } = useFileDrop({
+    enabled: !isFileDropBlocked,
+    onFiles: async (files) => {
+      const result = await addFiles(files)
+      if (result.added > 0) {
+        showToast(`已添加 ${result.added} 张图片`, "success")
+      }
+    },
+    onDisabledDrop: () => {
+      showToast("正在导出图片，请稍后再添加", "info")
+    },
+  })
 
   // 导出处理
   const handleExport = () => {
@@ -200,6 +224,16 @@ export default function StitchPage() {
 
       <GlobalHeader />
 
+      {/* 文件拖拽提示层 */}
+      <FileDropOverlay
+        visible={isFileDragging}
+        count={draggedFileCount}
+        maxImages={50}
+      />
+
+      {/* 全局消息提示 */}
+      <ToastViewport toasts={toasts} onDismiss={dismissToast} />
+
 
 
       <div className="flex-1 flex overflow-hidden relative">
@@ -239,6 +273,7 @@ export default function StitchPage() {
                 mobileActiveTab={mobileActiveTab}
                 isMobile={isMobile}
                 onClose={() => setIsLibraryOpen(false)}
+                dragDropHint
               />
             </div>
           </div>

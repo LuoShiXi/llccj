@@ -1,4 +1,40 @@
-import { useCallback, useRef, useEffect } from "react"
+import { useCallback, useEffect, useRef } from "react"
+import {
+  MAX_FILE_SIZE,
+  MAX_IMAGE_SIDE,
+  MAX_IMAGE_PIXELS,
+  MEMORY_WARNING_PIXELS,
+  DECODE_CONCURRENCY,
+  getImageFileRejectReason,
+  loadImageDimensions,
+  buildImageRejectMessage,
+} from "../lib/imageFileValidation"
+
+/**
+ * 图片上传限制说明：
+ * - 30MB 只是 UX 保护，不是浏览器硬限制。
+ * - 真正影响稳定性的是解码后的像素内存（宽 × 高 × 4 bytes）。
+ * - 单边超过 16384px 或总像素超过 1 亿时，Canvas / Fabric 可能无法正常渲染。
+ * - 解码并发限制在 3，避免一次拖入大量图片时内存瞬间飙升。
+ */
+async function mapWithConcurrency(items, limit, worker) {
+  const results = new Array(items.length)
+  let nextIndex = 0
+
+  const runners = Array.from(
+    { length: Math.min(limit, items.length) },
+    async () => {
+      while (true) {
+        const index = nextIndex++
+        if (index >= items.length) return
+        results[index] = await worker(items[index], index)
+      }
+    }
+  )
+
+  await Promise.all(runners)
+  return results
+}
 
 /**
  * 图片上传和管理 Hook
@@ -13,7 +49,8 @@ import { useCallback, useRef, useEffect } from "react"
  * @param {number} params.rows - 自动排列时的行数
  * @param {number} params.columns - 自动排列时的列数
  * @param {boolean} params.autoArrange - 自动排列开关
- * @returns {Object} { handleImageUpload, handleImageSelect, handleDeleteImage, handleDeleteImageByUrl, handleDeleteImageById, handleImageReorder, alertRef, lastLimitAlertTimeRef }
+ * @param {Function} [params.onNotify] - 消息提示回调 (message, type)
+ * @returns {Object} { addFiles, handleImageUpload, handleImageSelect, ... }
  */
 export function useImageUpload({
   maxImages,
@@ -26,161 +63,208 @@ export function useImageUpload({
   rows,
   columns,
   autoArrange,
+  onNotify,
 }) {
   const fileInputRef = useRef(null)
   const alertRef = useRef({ shouldShow: false, message: '' })
   const lastLimitAlertTimeRef = useRef(0)
-  const prevImagesCountRef = useRef(0)
-  const lastUploadedImageIdsRef = useRef(new Set())
-  const isInitializedRef = useRef(false)
+  const imagesRef = useRef(images)
+  // 串行处理多次拖拽 / 选择，避免并发导致超过 maxImages
+  const processingRef = useRef(Promise.resolve())
 
-  // 注意：自动选中新上传图片的逻辑已移到 page.tsx 中，分别处理PC端和移动端
-  // 这里只负责同步更新记录的ID集合
   useEffect(() => {
-    const currentImageIds = new Set(images.map(img => img.id))
-
-    // 初始化：记录当前所有图片的ID
-    if (!isInitializedRef.current) {
-      images.forEach(img => lastUploadedImageIdsRef.current.add(img.id))
-      prevImagesCountRef.current = images.length
-      isInitializedRef.current = true
-    }
-
-    // 同步更新记录的ID集合（删除已不存在的图片ID）
-    lastUploadedImageIdsRef.current = new Set(
-      Array.from(lastUploadedImageIdsRef.current).filter(id => currentImageIds.has(id))
-    )
-    prevImagesCountRef.current = images.length
+    imagesRef.current = images
   }, [images])
 
-  // 上传图片处理函数
-  const handleImageUpload = useCallback((event) => {
-    const files = event.target?.files
-    if (!files || files.length === 0) return
+  const notify = useCallback((message, type = "info") => {
+    if (!message) return
 
-    // 重置提示标志
-    alertRef.current = { shouldShow: false, message: '' }
+    if (onNotify) {
+      onNotify(message, type)
+      return
+    }
 
-    // 先获取当前图片数量，用于计算剩余槽位
-    setImages((prevImages) => {
-      // 计算还能添加多少张图片
-      const currentCount = prevImages.length
-      const remainingSlots = maxImages - currentCount
+    if (typeof window !== "undefined") {
+      window.alert(message)
+    }
+  }, [onNotify])
 
-      if (remainingSlots <= 0) {
-        // 已经达到最大数量
-        alertRef.current = {
-          shouldShow: true,
-          message: `最多只能上传 ${maxImages} 张图片，请先删除一些图片后再上传。`
+  /**
+   * 统一的添加文件入口，点击上传和拖拽上传共用。
+   * 返回 { added, rejected, limitSkipped, limitReached, memoryWarning, reasons }
+   */
+  const addFiles = useCallback((fileList, options = {}) => {
+    const silent = options.silent === true
+    const inputFiles = fileList ? Array.from(fileList) : []
+
+    const run = async () => {
+      const result = {
+        added: 0,
+        rejected: 0,
+        limitSkipped: 0,
+        limitReached: false,
+        memoryWarning: false,
+        reasons: {},
+      }
+
+      if (inputFiles.length === 0) return result
+
+      const seen = new Set()
+      const validFiles = []
+
+      for (const file of inputFiles) {
+        const reason = getImageFileRejectReason(file)
+
+        if (reason) {
+          result.rejected += 1
+          result.reasons[reason] = (result.reasons[reason] || 0) + 1
+          continue
         }
 
-        // 重置文件输入框
-        setTimeout(() => {
-          if (event.target) {
-            event.target.value = ''
-          }
-          if (fileInputRef.current) {
-            fileInputRef.current.value = ''
-          }
-        }, 0)
-        return prevImages
+        if (file.size > MAX_FILE_SIZE) {
+          result.rejected += 1
+          result.reasons.tooLarge = (result.reasons.tooLarge || 0) + 1
+          continue
+        }
+
+        const duplicateKey = `${file.name}|${file.size}|${file.lastModified}`
+        if (seen.has(duplicateKey)) {
+          result.rejected += 1
+          result.reasons.duplicate = (result.reasons.duplicate || 0) + 1
+          continue
+        }
+
+        seen.add(duplicateKey)
+        validFiles.push(file)
       }
 
-      // 只处理能够添加的图片数量
-      const filesToAdd = Array.from(files).slice(0, remainingSlots)
+      if (validFiles.length === 0) {
+        if (!silent) {
+          notify(buildImageRejectMessage(result.reasons, maxImages, 0), "error")
+        }
+        return result
+      }
 
-      // 异步获取图片像素值
-      const imagePromises = filesToAdd.map((file, index) => {
-        return new Promise((resolve) => {
-          const img = new Image()
-          img.onload = () => {
-            // 确保使用原始像素尺寸（naturalWidth/naturalHeight）
-            const pixelWidth = img.naturalWidth || img.width || 0
-            const pixelHeight = img.naturalHeight || img.height || 0
-            const objectUrl = URL.createObjectURL(file)
-            resolve({
-              // 使用时间戳+随机数+索引确保ID唯一性
-              id: `img_${Date.now()}_${index}_${Math.random().toString(36).substr(2, 9)}`,
-              url: objectUrl,
-              originalUrl: objectUrl,
-              name: file.name,
-              pixelWidth: pixelWidth,
-              pixelHeight: pixelHeight,
-            })
+      const remainingSlots = Math.max(0, maxImages - imagesRef.current.length)
+
+      if (remainingSlots <= 0) {
+        result.limitReached = true
+        result.limitSkipped = validFiles.length
+        if (!silent) {
+          notify(`最多只能添加 ${maxImages} 张图片，请先删除一些图片后再添加。`, "error")
+        }
+        return result
+      }
+
+      const filesToProcess = validFiles.slice(0, remainingSlots)
+      result.limitSkipped = validFiles.length - filesToProcess.length
+      result.limitReached = result.limitSkipped > 0
+
+      let totalPixels = 0
+
+      const decoded = await mapWithConcurrency(
+        filesToProcess,
+        DECODE_CONCURRENCY,
+        async (file, index) => {
+          const objectUrl = URL.createObjectURL(file)
+          const dimensions = await loadImageDimensions(objectUrl)
+
+          if (!dimensions) {
+            URL.revokeObjectURL(objectUrl)
+            result.rejected += 1
+            result.reasons.decode = (result.reasons.decode || 0) + 1
+            return null
           }
-          img.onerror = () => {
-            // 如果加载失败，使用默认值
-            const objectUrl = URL.createObjectURL(file)
-            resolve({
-              id: `img_${Date.now()}_${index}_${Math.random().toString(36).substr(2, 9)}`,
-              url: objectUrl,
-              originalUrl: objectUrl,
-              name: file.name,
-              pixelWidth: 0,
-              pixelHeight: 0,
-            })
+
+          const { width, height } = dimensions
+          const tooLarge =
+            width > MAX_IMAGE_SIDE ||
+            height > MAX_IMAGE_SIDE ||
+            width * height > MAX_IMAGE_PIXELS
+
+          if (tooLarge) {
+            URL.revokeObjectURL(objectUrl)
+            result.rejected += 1
+            result.reasons.dimensions = (result.reasons.dimensions || 0) + 1
+            return null
           }
-          img.src = URL.createObjectURL(file)
+
+          totalPixels += width * height
+
+          return {
+            id: `img_${Date.now()}_${index}_${Math.random().toString(36).slice(2, 11)}`,
+            url: objectUrl,
+            originalUrl: objectUrl,
+            name: file.name,
+            pixelWidth: width,
+            pixelHeight: height,
+          }
+        }
+      )
+
+      const accepted = decoded.filter(Boolean)
+
+      if (accepted.length > 0) {
+        result.added = accepted.length
+        result.memoryWarning = totalPixels > MEMORY_WARNING_PIXELS
+
+        setImages((prevImages) => [...prevImages, ...accepted])
+        setSelectedImageIds((prevIds) => {
+          const existing = new Set(prevIds)
+          const newIds = accepted
+            .map((image) => image.id)
+            .filter((id) => !existing.has(id))
+          return newIds.length > 0 ? [...prevIds, ...newIds] : prevIds
         })
-      })
 
-      // 等待所有图片加载完成后再更新状态（避免重复添加）
-      Promise.all(imagePromises).then((newImages) => {
-        // 使用函数式更新，确保获取最新的图片列表
-        setImages((prev) => {
-          // 检查新图片是否已经存在（通过ID去重，防止重复添加）
-          const existingIds = new Set(prev.map(img => img.id))
-          const uniqueNewImages = newImages.filter(img => !existingIds.has(img.id))
+        // 立即更新 ref，确保下一次串行任务能拿到最新数量
+        imagesRef.current = [...imagesRef.current, ...accepted]
+      }
 
-          if (uniqueNewImages.length === 0) {
-            // 如果所有图片都已存在，不更新状态
-            return prev
-          }
+      if (!silent) {
+        const message = buildImageRejectMessage(
+          result.reasons,
+          maxImages,
+          result.limitSkipped
+        )
 
-          // 如果选择的文件数量超过剩余槽位，提示用户
-          if (files.length > remainingSlots) {
-            alertRef.current = {
-              shouldShow: true,
-              message: `最多只能上传 ${maxImages} 张图片。已添加 ${uniqueNewImages.length} 张，还有 ${files.length - remainingSlots} 张未添加。`
-            }
-          }
+        if (message) {
+          notify(message, result.added > 0 ? "warning" : "error")
+        }
 
-          // 自动选中新上传的图片
-          const newImageIds = uniqueNewImages.map(img => img.id)
-          setSelectedImageIds(prev => {
-            // 过滤掉已存在的ID，避免重复
-            const existing = new Set(prev)
-            const toAdd = newImageIds.filter(id => !existing.has(id))
-            return [...prev, ...toAdd]
-          })
+        if (result.memoryWarning) {
+          notify("本次添加的图片像素总量较大，编辑和导出时可能占用较多内存。", "info")
+        }
+      }
 
-          return [...prev, ...uniqueNewImages]
-        })
+      return result
+    }
 
-        // 重置文件输入框（延迟执行，确保状态更新完成）
-        setTimeout(() => {
-          if (event.target) {
-            event.target.value = ''
-          }
-          if (fileInputRef.current) {
-            fileInputRef.current.value = ''
-          }
-        }, 0)
-      })
+    const task = processingRef.current.then(run, run)
+    processingRef.current = task.then(
+      () => undefined,
+      () => undefined
+    )
+    return task
+  }, [maxImages, notify, setImages, setSelectedImageIds])
 
-      // 立即返回，不等待异步操作
-      return prevImages
-    })
+  // 点击上传：保持原有 input change 行为
+  const handleImageUpload = useCallback((event) => {
+    const input = event?.target
+    const files = input?.files
 
-    // 在状态更新外部显示提示（只显示一次，避免重复弹窗）
+    if (!files || files.length === 0) return
+
+    const fileArray = Array.from(files)
+
+    // 立即清空 input，避免解码期间重复选择同一批文件
     setTimeout(() => {
-      if (alertRef.current.shouldShow && alertRef.current.message) {
-        alert(alertRef.current.message)
-        // 显示后重置，避免重复
-        alertRef.current = { shouldShow: false, message: '' }
-      }
-    }, 50)
-  }, [maxImages, setImages])
+      if (input) input.value = ""
+      if (fileInputRef.current) fileInputRef.current.value = ""
+    }, 0)
+
+    addFiles(fileArray)
+  }, [addFiles])
 
   // 选择图片处理函数
   const handleImageSelect = useCallback((id) => {
@@ -191,9 +275,7 @@ export function useImageUpload({
     }
 
     // ========== 步骤2：检查是否是取消选中操作 ==========
-    // 直接使用 selectedImageIds，保证实时性
     if (selectedImageIds.includes(id)) {
-      // 图片已经在选中列表中，执行取消选中操作
       lastLimitAlertTimeRef.current = 0
       setSelectedImageIds((prevIds) => prevIds.filter((prevId) => prevId !== id))
       return
@@ -203,10 +285,8 @@ export function useImageUpload({
     const shouldCheckLimit = autoArrange && rows !== null && rows > 0 && columns > 0
 
     if (!shouldCheckLimit) {
-      // 未启用自动排列或未设置行列，直接允许添加
       lastLimitAlertTimeRef.current = 0
       setSelectedImageIds((prevIds) => {
-        // 再次检查避免重复添加
         if (prevIds.includes(id)) return prevIds
         return [...prevIds, id]
       })
@@ -217,36 +297,43 @@ export function useImageUpload({
     const maxImagesToDisplay = rows * columns
     const currentSelectedCount = selectedImageIds.length
 
-    // 如果画布还有空间，允许添加
     if (currentSelectedCount < maxImagesToDisplay) {
       lastLimitAlertTimeRef.current = 0
       setSelectedImageIds((prevIds) => {
-        // 再次检查避免重复添加
         if (prevIds.includes(id)) return prevIds
         return [...prevIds, id]
       })
       return
     }
 
-    // 画布已满，阻止添加并弹窗提示
+    // 画布已满，阻止添加并提示
     const now = Date.now()
     const timeSinceLastAlert = now - lastLimitAlertTimeRef.current
 
     if (timeSinceLastAlert >= 2000) {
       lastLimitAlertTimeRef.current = now
       setTimeout(() => {
-        const message = `当前行列设置（${rows}行 × ${columns}列）最多只能显示 ${maxImagesToDisplay} 张图片。请先取消选中一些图片后再添加新图片。`
-        alert(message)
+        notify(
+          `当前行列设置（${rows}行 × ${columns}列）最多只能显示 ${maxImagesToDisplay} 张图片。请先取消选中一些图片后再添加新图片。`,
+          "error"
+        )
       }, 50)
     }
-  }, [rows, columns, autoArrange, selectedImageIds, libraryImageIdsRef, setSelectedImageIds])
+  }, [
+    rows,
+    columns,
+    autoArrange,
+    selectedImageIds,
+    libraryImageIdsRef,
+    setSelectedImageIds,
+    notify,
+  ])
 
   // 删除图片处理函数
   const handleDeleteImage = useCallback((id, event) => {
     if (event && event.stopPropagation) {
       event.stopPropagation()
     }
-    // 同时从选中列表中移除
     setSelectedImageIds((prevIds) => prevIds.filter((selectedId) => selectedId !== id))
     setImages((prevImages) => prevImages.filter((img) => img.id !== id))
   }, [setImages, setSelectedImageIds])
@@ -255,9 +342,7 @@ export function useImageUpload({
   const handleDeleteImageByUrl = useCallback((imageUrl) => {
     const image = images.find((img) => img.url === imageUrl)
     if (image) {
-      // 同时从选中列表中移除
       setSelectedImageIds((prevIds) => prevIds.filter((id) => id !== image.id))
-      // 删除图片
       handleDeleteImage(image.id, { stopPropagation: () => { } })
     }
   }, [images, handleDeleteImage, setSelectedImageIds])
@@ -268,16 +353,12 @@ export function useImageUpload({
       console.warn('handleDeleteImageById: imageIdOrUrl is null or undefined')
       return
     }
-    // 先尝试通过 URL 查找（因为 selectedImageId 实际上是 URL）
     let image = images.find((img) => img.url === imageIdOrUrl)
-    // 如果找不到，再尝试通过 ID 查找
     if (!image) {
       image = images.find((img) => img.id === imageIdOrUrl)
     }
     if (image) {
-      // 同时从选中列表中移除
       setSelectedImageIds((prevIds) => prevIds.filter((id) => id !== image.id))
-      // 删除图片
       handleDeleteImage(image.id, { stopPropagation: () => { } })
     } else {
       console.warn('handleDeleteImageById: image not found for id/url:', imageIdOrUrl)
@@ -295,6 +376,7 @@ export function useImageUpload({
   }, [setImages])
 
   return {
+    addFiles,
     handleImageUpload,
     handleImageSelect,
     handleDeleteImage,
@@ -306,4 +388,3 @@ export function useImageUpload({
     lastLimitAlertTimeRef,
   }
 }
-

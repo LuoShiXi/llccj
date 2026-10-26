@@ -12,5 +12,8 @@
 /dist/
 /build/
 
+# TypeScript
+*.tsbuildinfo
+
 # React Router
 /.react-router/

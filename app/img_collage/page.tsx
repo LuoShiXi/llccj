@@ -14,6 +14,8 @@ import ControlSidebar from "~/components/ControlSidebar"
 import GlobalHeader from "~/components/GlobalHeader"
 import LoadingOverlay from "~/components/LoadingOverlay"
 import DownloadModal from "~/components/DownloadModal"
+import FileDropOverlay from "~/components/FileDropOverlay"
+import ToastViewport from "~/components/ui/ToastViewport"
 
 // 导入 SEO 配置（Next.js 中不需要导出 meta 和 links）
 import { SEO_CONFIG } from "./seo"
@@ -21,6 +23,8 @@ import { SEO_CONFIG } from "./seo"
 // 导入自定义 hooks
 import { useImageUpload } from "~/hooks/useImageUpload"
 import { useCanvasPosition } from "~/hooks/useCanvasPosition"
+import { useFileDrop } from "~/hooks/useFileDrop"
+import { useToast } from "~/hooks/useToast"
 
 const { TITLE_CN, TITLE_EN, DESCRIPTION_CN, DESCRIPTION_EN, PAGE_URL, IMAGE_URL } = SEO_CONFIG
 
@@ -273,8 +277,12 @@ export default function ImageCollagePage() {
     imageIndex: null,
   })
 
+  // 全局消息提示
+  const { toasts, show: showToast, dismiss: dismissToast } = useToast()
+
   // 使用图片上传和管理 hook
   const {
+    addFiles,
     handleImageUpload: _handleImageUpload,
     handleImageSelect,
     handleDeleteImage: _handleDeleteImage,
@@ -295,7 +303,16 @@ export default function ImageCollagePage() {
     rows: rows as any,
     columns,
     autoArrange,
+    onNotify: showToast,
   }) as {
+    addFiles: (files: File[] | FileList) => Promise<{
+      added: number
+      rejected: number
+      limitSkipped: number
+      limitReached: boolean
+      memoryWarning: boolean
+      reasons: Record<string, number>
+    }>
     handleImageUpload: (event: React.ChangeEvent<HTMLInputElement>) => void
     handleImageSelect: (imageId: string) => void
     handleDeleteImage: (imageId: string) => void
@@ -309,6 +326,31 @@ export default function ImageCollagePage() {
 
   // 直接使用原始的 handleImageUpload
   const handleImageUpload = _handleImageUpload
+
+  // 文件拖拽提示层是否被弹窗 / 导出流程阻塞
+  const isFileDropBlocked =
+    cropperState.isOpen ||
+    mosaicState.isOpen ||
+    isDownloadModalOpen ||
+    downloading
+
+  const { isDragging: isFileDragging, fileCount: draggedFileCount } = useFileDrop({
+    enabled: isMounted && !isFileDropBlocked,
+    onFiles: async (files) => {
+      const result = await addFiles(files)
+
+      if (result.added > 0) {
+        showToast(`已添加 ${result.added} 张图片`, "success")
+      }
+    },
+    onDisabledDrop: () => {
+      if (downloading) {
+        showToast("正在导出图片，请稍后再添加", "info")
+      } else {
+        showToast("请先关闭当前弹窗再添加图片", "info")
+      }
+    },
+  })
 
 
   // 使用 ref 跟踪上一次处理的图片URL，避免重复弹窗
@@ -1011,6 +1053,16 @@ export default function ImageCollagePage() {
           resourceType="collage"
         />
 
+        {/* 文件拖拽提示层 */}
+        <FileDropOverlay
+          visible={isFileDragging}
+          count={draggedFileCount}
+          maxImages={maxImages}
+        />
+
+        {/* 全局消息提示 */}
+        <ToastViewport toasts={toasts} onDismiss={dismissToast} />
+
         {/* SEO: H1 标题 - 对屏幕阅读器可见，视觉上隐藏 */}
         <h1 className="sr-only">{TITLE_CN}</h1>
         {/* SEO: H2 子标题 - 描述主要功能区域 */}
@@ -1074,7 +1126,25 @@ export default function ImageCollagePage() {
                 onSelectionChange={handleSelectionChange}
               />
 
-              {/* 图片操作按钮容器 - 画布内右侧悬浮，仅在选中图片时显示 */}
+              {/* 空状态提示：让拖拽上传更容易被发现 */}
+              {images.length === 0 && (
+                <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center px-6">
+                  <div className="rounded-2xl border-2 border-dashed border-blue-300/80 bg-white/85 px-8 py-6 text-center shadow-lg backdrop-blur-sm dark:border-blue-700 dark:bg-zinc-900/85">
+                    <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-blue-500/10 text-blue-500">
+                      <Upload size={24} aria-hidden="true" />
+                    </div>
+                    <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">
+                      上传图片开始创作
+                    </p>
+                    <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                      点击右侧「选择图片」，或直接拖拽图片到页面任意位置
+                    </p>
+                    <p className="mt-1 text-[11px] text-slate-400 dark:text-slate-500">
+                      支持 JPG / PNG / WebP / GIF / AVIF / BMP
+                    </p>
+                  </div>
+                </div>
+              )}
               {selectedImageIdFromCanvas && (
                 <div
                   className="absolute right-0 top-32 flex flex-col items-center gap-2 p-2 bg-transparent"
@@ -1511,6 +1581,7 @@ export default function ImageCollagePage() {
                   pointerEvents: images.length >= maxImages ? 'none' : 'auto'
                 }}
                 aria-label="上传图片"
+                title="点击上传图片"
               >
                 <input
                   type="file"
@@ -1596,6 +1667,7 @@ export default function ImageCollagePage() {
                     initialImage={mosaicState.imageSrc}
                     onApply={handleMosaicComplete}
                     onCancel={handleCloseMosaic}
+                    onNotify={showToast}
                   />
                 </Suspense>
               </div>

@@ -231,6 +231,7 @@ export default function ControlSidebar({
                       <button
                         onClick={() => imageUploadFileInputRef.current?.click()}
                         disabled={currentImageCount >= maxImages}
+                        title="点击选择图片，或拖拽图片到页面任意位置"
                         className={`w-full py-2.5 px-4 mt-2 rounded-lg transition-all flex items-center justify-center gap-2 text-sm font-medium ${currentImageCount >= maxImages
                           ? 'bg-gray-100 dark:bg-gray-800 text-gray-400 dark:text-gray-500 cursor-not-allowed'
                           : 'bg-blue-500 hover:bg-blue-600 text-white shadow-sm hover:shadow-md'
@@ -242,7 +243,12 @@ export default function ControlSidebar({
 
                       {currentImageCount === 0 && (
                         <p className="text-xs text-gray-500 dark:text-gray-400 bg-gray-50 dark:bg-gray-800/50 rounded px-2.5 py-1.5 text-center">
-                          💡 上传图片开始创作
+                          💡 点击选择图片，或直接拖拽图片到页面任意位置
+                        </p>
+                      )}
+                      {currentImageCount > 0 && currentImageCount < maxImages && (
+                        <p className="text-[11px] leading-4 text-gray-500 dark:text-gray-400 text-center">
+                          也可以直接把图片拖拽到页面任意位置
                         </p>
                       )}
                       {currentImageCount >= maxImages && (

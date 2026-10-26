@@ -53,6 +53,7 @@ function ImageThumbnailList({
         <div className="text-center">
           <ImageIcon size={24} className="text-gray-300 dark:text-gray-600 mx-auto mb-1" aria-label="空状态图标" aria-hidden="true" />
           <p className="text-xs text-gray-500 dark:text-gray-400 font-medium">还没有上传图片</p>
+          <p className="mt-0.5 text-[10px] text-gray-400 dark:text-gray-500">也可以直接拖拽图片到页面</p>
         </div>
       </div>
     );
