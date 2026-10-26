@@ -106,7 +106,7 @@ export default function ImageLibrary({
             </p>
             {dragDropHint && !isMobile && images.length < maxImages && (
               <span className="mt-0.5 text-[10px] text-gray-400 dark:text-gray-500">
-                也可拖拽到页面任意位置
+                也可拖拽到此页面
               </span>
             )}
           </label>
@@ -224,7 +224,7 @@ export default function ImageLibrary({
               <p className="text-xs text-gray-500 dark:text-gray-400 font-medium">还没有上传图片</p>
               {dragDropHint && !isMobile && (
                 <p className="mt-1 text-[10px] text-gray-400 dark:text-gray-500">
-                  也可以直接拖拽图片到页面
+                  也可以直接拖拽图片到此页面
                 </p>
               )}
             </div>

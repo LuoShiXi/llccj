@@ -1137,7 +1137,7 @@ export default function ImageCollagePage() {
                       上传图片开始创作
                     </p>
                     <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                      点击右侧「选择图片」，或直接拖拽图片到页面任意位置
+                      点击右侧「选择图片」，或直接拖拽图片到此页面
                     </p>
                     <p className="mt-1 text-[11px] text-slate-400 dark:text-slate-500">
                       支持 JPG / PNG / WebP / GIF / AVIF / BMP

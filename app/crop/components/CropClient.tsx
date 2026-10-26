@@ -780,7 +780,7 @@ export default function CropClient() {
           <div
             onClick={() => fileInputRef.current?.click()}
             className="relative bg-white dark:bg-zinc-900 border-2 border-dashed border-zinc-200 dark:border-white/10 rounded-[40px] p-12 lg:p-20 flex flex-col items-center justify-center gap-8 cursor-pointer hover:border-blue-500/50 hover:shadow-2xl transition-all duration-500 group"
-            title="点击上传，或拖拽图片到页面任意位置"
+            title="点击上传，或拖拽图片到此页面"
           >
             <input type="file" ref={fileInputRef} onChange={handleFileChange} accept="image/*" className="hidden" />
 
@@ -800,7 +800,7 @@ export default function CropClient() {
                 <span className="h-px w-8 bg-zinc-200 dark:bg-zinc-700" />
               </div>
               <p className="text-zinc-400 font-bold tracking-wide text-xs mt-4 flex items-center justify-center gap-2">
-                <MousePointerClick size={14} /> {isMobile ? '点击上传图片开始裁剪' : '点击上传，或直接把图片拖拽到页面任意位置'}
+                <MousePointerClick size={14} /> {isMobile ? '点击上传图片开始裁剪' : '点击上传，或直接把图片拖拽到此页面'}
               </p>
             </div>
           </div>

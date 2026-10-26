@@ -819,8 +819,8 @@ function FloatingToolbar({
                 ? 'cursor-not-allowed opacity-50'
                 : 'cursor-pointer'
             }`}
-            aria-label="上传图片，也可以直接拖拽图片到页面任意位置"
-            title="点击上传，或拖拽图片到页面任意位置"
+            aria-label="上传图片，也可以直接拖拽图片到此页面"
+            title="点击上传，或拖拽图片到此页面"
           >
             <input
               type="file"

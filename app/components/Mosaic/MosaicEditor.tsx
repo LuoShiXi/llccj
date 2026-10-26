@@ -16,7 +16,7 @@ interface MosaicEditorProps {
   onCancel?: () => void
   /** 点击上传时的消息提示，不传则回退到 alert */
   onNotify?: (message: string, type?: "success" | "error" | "warning" | "info") => void
-  /** 是否在空状态显示“可拖拽到页面”的提示（独立页面开启，弹窗内关闭） */
+  /** 是否在空状态显示“可拖拽到此页面”的提示（独立页面开启，弹窗内关闭） */
   showDragHint?: boolean
 }
 
@@ -161,12 +161,12 @@ export default function MosaicEditor({
             </p>
             {showDragHint && (
               <p className="hidden sm:block text-xs text-gray-400 dark:text-gray-500 mb-6">
-                点击选择图片，或直接把图片拖拽到页面任意位置
+                点击选择图片，或直接把图片拖拽到此页面
               </p>
             )}
             <button
               onClick={() => document.getElementById('mosaic-upload')?.click()}
-              title="点击选择图片，或拖拽图片到页面任意位置"
+              title="点击选择图片，或拖拽图片到此页面"
               className="cursor-pointer bg-blue-600 hover:bg-blue-700 text-white px-6 py-2.5 rounded-full font-medium transition-colors"
             >
               选择图片

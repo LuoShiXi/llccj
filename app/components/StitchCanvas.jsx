@@ -720,7 +720,7 @@ const StitchCanvas = React.forwardRef(({
                 </svg>
               </div>
               <p className="text-gray-400 text-lg font-medium">请从左侧图片库选择或上传图片开始拼接</p>
-              <p className="text-gray-400 text-sm mt-2">也可以直接把图片拖拽到页面任意位置</p>
+              <p className="text-gray-400 text-sm mt-2">也可以直接把图片拖拽到此页面</p>
             </div>
           )}
         </div>
