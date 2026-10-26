@@ -1,6 +1,6 @@
 'use client'
 
-import { Calendar, Sparkles, BookOpen, ImageIcon, Scissors, Grid3x3, Download, Palette, Zap, Layers, Shield, Type, QrCode } from "lucide-react";
+import { Calendar, Sparkles, BookOpen, ImageIcon, Scissors, Grid3x3, Download, Palette, Zap, Layers, Shield, Type, Upload, QrCode } from "lucide-react";
 const logo = '/img/LOGO.png';
 import { lightTheme } from "~/theme/homeTheme";
 import Footer from "~/components/Footer";
@@ -17,10 +17,29 @@ interface ChangelogItem {
 
 const changelog: ChangelogItem[] = [
   {
+    version: "2.5.0",
+    date: "2026-10-26",
+    icon: Upload,
+    highlight: true,
+    features: [
+      "所有图片上传页面支持拖拽上传：图片自由编辑、长图拼接、图片裁剪、图片马赛克均可直接把图片拖拽到当前页面",
+      "新增全屏拖拽提示层：拖入图片时显示即将添加的文件数量，松开即可导入",
+      "统一上传校验：单文件最大 30MB，单边最大 16384px，总像素不超过 1 亿；HEIC/HEIF 会提示先转换格式",
+      "新增 Toast 消息反馈：上传成功、格式不支持、数量达到上限、像素内存偏大都会给出明确提示"
+    ],
+    improvements: [
+      "修正拖拽上传提示文案，统一为“拖拽图片到此页面”",
+      "图片库、裁剪/马赛克上传区和长图拼接空状态补充拖拽提示，提升功能可发现性",
+      "上传校验逻辑抽离为共享模块，多图与单图上传行为保持一致",
+      "保留图片数量限制：图片自由编辑 36 张、长图拼接 50 张",
+      "替换或清除图片时释放对象 URL，减少内存占用"
+    ]
+  },
+  {
     version: "2.4.0",
     date: "2026-01-20",
     icon: Scissors,
-    highlight: true,
+    highlight: false,
     features: [
       "上线'不规则形状'裁剪模式：内置心形、圆形、五角星、云朵、钻石、六/八边形等 9 种不规则蒙版",
       "支持 PNG 透明导出：不规则裁剪模式自动适配透明背景，一键制作个性头像、贴图与海报素材",
