@@ -17,10 +17,25 @@ interface ChangelogItem {
 
 const changelog: ChangelogItem[] = [
   {
+    version: "2.5.1",
+    date: "2026-10-28",
+    icon: Upload,
+    highlight: true,
+    features: [
+      "图片自由编辑空状态卡片支持直接点击上传，无需再移动到右侧面板点击“选择图片”",
+      "空状态卡片支持键盘操作，按 Enter 或空格即可打开图片选择器"
+    ],
+    improvements: [
+      "空状态卡片增加 hover / focus 状态和更明确的上传文案",
+      "空状态上传入口与右侧面板解耦，右侧面板收起时也能直接上传",
+      "文案统一为“点击这里上传，或直接拖拽图片到此页面”"
+    ]
+  },
+  {
     version: "2.5.0",
     date: "2026-10-26",
     icon: Upload,
-    highlight: true,
+    highlight: false,
     features: [
       "所有图片上传页面支持拖拽上传：图片自由编辑、长图拼接、图片裁剪、图片马赛克均可直接把图片拖拽到当前页面",
       "新增全屏拖拽提示层：拖入图片时显示即将添加的文件数量，松开即可导入",
