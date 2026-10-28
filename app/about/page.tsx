@@ -284,7 +284,7 @@ export default function About() {
             {/* 版本信息 */}
             <div className="text-center pt-4">
               <p className="text-xs sm:text-sm" style={{ color: theme.text.tertiary }}>
-                版本 2.2.0 | 最后更新：{new Date().getFullYear()}年
+                版本 2.5.1 | 最后更新：{new Date().getFullYear()}年
               </p>
             </div>
           </div>

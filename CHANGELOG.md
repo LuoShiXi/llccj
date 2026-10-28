@@ -15,6 +15,7 @@ All notable changes to this project will be documented in this file.
 - 空状态上传入口与右侧面板解耦，右侧面板收起时也能直接上传
 - 空状态卡片增加 hover / focus 状态
 - 文案统一为“点击这里上传，或直接拖拽图片到此页面”
+- 首页与关于页版本号同步更新为 2.5.1
 
 ## [2.5.0] - 2026-10-26
 

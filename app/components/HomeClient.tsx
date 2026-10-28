@@ -230,7 +230,7 @@ export default function HomeClient() {
             <div className="space-y-6">
               <nav className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/80 backdrop-blur-sm border border-gray-100 shadow-sm mb-2">
                 <span className="flex h-2 w-2 rounded-full bg-blue-500 animate-pulse"></span>
-                <span className="text-xs font-bold text-gray-500 uppercase tracking-widest">Version 2.2.0 现已发布</span>
+                <span className="text-xs font-bold text-gray-500 uppercase tracking-widest">Version 2.5.1 现已发布</span>
               </nav>
               <h1 className="text-5xl sm:text-7xl md:text-8xl font-black leading-[1.1] tracking-tight" style={{ color: theme.text.primary }}>
                 {/* <span className="block italic">随心图片拼接</span> */}
