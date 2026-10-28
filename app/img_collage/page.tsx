@@ -327,6 +327,9 @@ export default function ImageCollagePage() {
   // 直接使用原始的 handleImageUpload
   const handleImageUpload = _handleImageUpload
 
+  // 空状态卡片自己的上传入口，避免依赖右侧面板是否展开
+  const emptyStateFileInputRef = useRef<HTMLInputElement>(null)
+
   // 文件拖拽提示层是否被弹窗 / 导出流程阻塞
   const isFileDropBlocked =
     cropperState.isOpen ||
@@ -1126,10 +1129,31 @@ export default function ImageCollagePage() {
                 onSelectionChange={handleSelectionChange}
               />
 
-              {/* 空状态提示：让拖拽上传更容易被发现 */}
+              {/* 空状态提示：点击空白状态区域即可上传，也支持直接拖拽 */}
               {images.length === 0 && (
                 <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center px-6">
-                  <div className="rounded-2xl border-2 border-dashed border-blue-300/80 bg-white/85 px-8 py-6 text-center shadow-lg backdrop-blur-sm dark:border-blue-700 dark:bg-zinc-900/85">
+                  <input
+                    ref={emptyStateFileInputRef}
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    onChange={handleImageUpload}
+                    className="hidden"
+                  />
+                  <div
+                    role="button"
+                    tabIndex={0}
+                    aria-label="点击上传图片"
+                    title="点击上传图片，或拖拽图片到此页面"
+                    onClick={() => emptyStateFileInputRef.current?.click()}
+                    onKeyDown={(e: React.KeyboardEvent<HTMLDivElement>) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault()
+                        emptyStateFileInputRef.current?.click()
+                      }
+                    }}
+                    className="pointer-events-auto cursor-pointer rounded-2xl border-2 border-dashed border-blue-300/80 bg-white/85 px-8 py-6 text-center shadow-lg backdrop-blur-sm transition-all hover:-translate-y-0.5 hover:border-blue-400 hover:shadow-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 dark:border-blue-700 dark:bg-zinc-900/85 dark:hover:border-blue-500 dark:focus-visible:ring-offset-zinc-900"
+                  >
                     <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-blue-500/10 text-blue-500">
                       <Upload size={24} aria-hidden="true" />
                     </div>
@@ -1137,7 +1161,7 @@ export default function ImageCollagePage() {
                       上传图片开始创作
                     </p>
                     <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                      点击右侧「选择图片」，或直接拖拽图片到此页面
+                      点击这里上传，或直接拖拽图片到此页面
                     </p>
                     <p className="mt-1 text-[11px] text-slate-400 dark:text-slate-500">
                       支持 JPG / PNG / WebP / GIF / AVIF / BMP
