@@ -92,4 +92,11 @@ md/                          # 文档
 
 ## License
 
-MIT
+[PolyForm Noncommercial License 1.0.0](LICENSE)
+
+- 个人学习、研究及其他非商业用途：可以自由使用、修改和分享，但需保留许可文件和版权声明。
+- 商业使用：需事先获得作者书面授权，请到 [llccj_issues](https://github.com/LuoShiXi/llccj_issues) 提 issue 联系。
+
+Commercial use requires prior written permission from the author.
+
+Copyright (c) 2025-2026 LuoShiXi
