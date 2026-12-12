@@ -60,6 +60,8 @@ export const metadata: Metadata = {
     "theme-color": "#3b82f6",
     // 移动端格式检测：禁止自动识别电话号码和邮箱，提升用户体验
     "format-detection": "telephone=no,email=no",
+    // Google AdSense 站点关联（审核用）
+    "google-adsense-account": "ca-pub-5810376141023926",
   },
 }
 
