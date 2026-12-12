@@ -9,8 +9,6 @@
 
 今天，我们要安利一个**真正好用、纯净、且完全免费**的图片编辑宝藏工具——**llccj** ([llccj.cn](https://llccj.cn))。
 
-![llccj 封面展示图](/Users/luoxi/.gemini/antigravity/brain/f5793751-ad25-4bf4-a124-1fde4a62f618/article_hero_cover_1767160617962.png)
-
 ---
 
 ## ✨ 它是什么？
@@ -29,12 +27,12 @@
 - **叠放层级调整**：想让哪张图在上，哪张图在下？点点鼠标/手指就能搞定。
 - **磁性对齐**：强迫症福音！移动图片时会自动吸附对齐边缘，轻松做出整齐美观的排版。
 
-![自由拼图界面示例](/Users/luoxi/L/work/projects/llccj/public/img/shangchuan1.png)
+![自由拼图界面示例](../public/img/shangchuan1.png)
 
 ### 2️⃣ 智能裁剪与比例
 双击图片即可进入裁剪模式。预设了 **1:1、4:3、16:9** 等常用比例，满足朋友圈、小红书、视频封面等各种尺寸需求。
 
-![双击裁剪示意图](/Users/luoxi/L/work/projects/llccj/public/img/caijian1.png)
+![双击裁剪示意图](../public/img/caijian1.png)
 
 ### 3️⃣ 万能背景与滤镜
 你可以为你的拼图设置纯色背景，也可以上传一张美图作为“背景大图”。支持调整背景的**透明度**和**缩放**，瞬间让你的作品充满设计感。
@@ -45,7 +43,7 @@
 - **间距自由控制**。
 - **超清导出**：支持最高 **4 倍** 导出倍率，哪怕是打印成大幅海报，画质依旧清晰锐利！
 
-![拼接工具展示](/Users/luoxi/L/work/projects/llccj/public/demo.png)
+![拼接工具展示](../public/demo.png)
 
 ---
 
