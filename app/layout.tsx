@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next'
 import BaiduAnalytics from '~/components/BaiduAnalytics'
 import BaiduAutoPush from '~/components/BaiduAutoPush'
 import CloudflareAnalytics from '~/components/CloudflareAnalytics'
+import GoogleAdSense from '~/components/GoogleAdSense'
 import GoogleAnalytics from '~/components/GoogleAnalytics'
 import './globals.css'
 const logo = '/img/LOGO.png'
@@ -95,6 +96,7 @@ export default function RootLayout({
         <BaiduAutoPush />
         <CloudflareAnalytics />
         <GoogleAnalytics />
+        <GoogleAdSense />
       </body>
     </html>
   )
