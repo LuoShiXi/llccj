@@ -132,6 +132,19 @@ export default function Footer() {
                   >
                     免责声明
                   </a>
+                  <a
+                    href="/privacy"
+                    className="text-sm sm:text-base transition-colors duration-200 touch-manipulation"
+                    style={{ color: theme.text.tertiary }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.color = theme.gradient.from;
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.color = theme.text.tertiary;
+                    }}
+                  >
+                    隐私政策
+                  </a>
                 </div>
               </div>
 

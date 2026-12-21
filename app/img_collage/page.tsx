@@ -12,6 +12,7 @@ import FloatingToolbar from "~/components/FloatingToolbar"
 import FilterPanel from "~/components/FilterPanel"
 import ControlSidebar from "~/components/ControlSidebar"
 import GlobalHeader from "~/components/GlobalHeader"
+import Footer from "~/components/Footer"
 import LoadingOverlay from "~/components/LoadingOverlay"
 import DownloadModal from "~/components/DownloadModal"
 import FileDropOverlay from "~/components/FileDropOverlay"
@@ -19,6 +20,7 @@ import ToastViewport from "~/components/ui/ToastViewport"
 
 // 导入 SEO 配置（Next.js 中不需要导出 meta 和 links）
 import { SEO_CONFIG } from "./seo"
+import ToolGuide, { type ToolGuideData } from "~/components/ToolGuide"
 
 // 导入自定义 hooks
 import { useImageUpload } from "~/hooks/useImageUpload"
@@ -27,6 +29,78 @@ import { useFileDrop } from "~/hooks/useFileDrop"
 import { useToast } from "~/hooks/useToast"
 
 const { TITLE_CN, TITLE_EN, DESCRIPTION_CN, DESCRIPTION_EN, PAGE_URL, IMAGE_URL } = SEO_CONFIG
+
+// 本页正文：在线图片编辑器专属内容（与其余工具页不重复）
+const collageGuide: ToolGuideData = {
+  lead: '把多张零散照片，排成一张你想要的图。',
+  problem: '做朋友圈九宫格、电商主图、长图，或者把几张截图并在一起时，多数人要么打开复杂的修图软件，要么一张张手动对齐，既费时间又容易出错。这个工具把「上传、排版、修饰、导出」放进同一个页面：你可以自由拖拽摆放，也可以让图片自动排列；可以给单张图片裁剪、套滤镜、打马赛克，还可以调整背景、边框和间距。所有处理都在浏览器本地完成，图片不会上传到服务器。',
+  steps: [
+    {
+      title: '上传图片',
+      content: '点击上传或把图片直接拖进页面，支持 JPG、PNG、WebP、GIF、AVIF、BMP 等格式，一次最多 36 张。上传后图片进入底部图片库，拖动缩略图即可调整顺序。',
+    },
+    {
+      title: '选择画布比例与排版方式',
+      content: '在右侧面板选择 1:1、16:9、16:10、3:2、4:3、9:16 等画布比例，或勾选「不限制比例」让画布随内容伸缩。想快速对齐就开启「自动排列」并设置行列数——做九宫格设为 3 列 3 行；想自由摆放就用「磁性吸附」，图片拖到相近位置时会自动贴齐。',
+    },
+    {
+      title: '修饰单张图片',
+      content: '在画布上双击任意图片可进入裁剪模式，拖动 8 个控制点精准裁切；用「滤镜」给图片套用 12 种风格；用「马赛克」遮盖人脸、车牌或证件信息。选中图片后还能旋转、缩放，或添加文字说明。',
+    },
+    {
+      title: '微调间距、背景与边框',
+      content: '图片间距可在 0–20px 之间调节，让排列更整齐；背景支持纯色或自定义图片，并可调整缩放与透明度；边框可设置宽度、颜色和位置（画布边界或图片区域边界），做出统一的视觉风格。',
+    },
+    {
+      title: '选择清晰度并导出',
+      content: '点击下载，选择 1x、2x、3x 或 4x 清晰度，并决定按「画布尺寸」（含背景与边框）还是「图片区域」（仅图片内容）导出。选择 PNG 格式可保留透明背景，适合做设计素材。',
+    },
+  ],
+  params: [
+    {
+      name: '画布比例',
+      desc: '1:1 正方形、16:9 与 16:10 宽屏、3:2 与 4:3 标准、9:16 竖屏；移动端提供 1:1 与 9:16。选择「不限制比例」时画布会随图片内容自动伸缩。',
+    },
+    {
+      name: '磁性吸附 / 图片间距',
+      desc: '磁性吸附让图片拖到相近位置时自动对齐，吸附距离可调；图片间距设为 0–20px 可让排列更均匀。两者互斥，设置了间距就相当于关闭吸附。',
+    },
+    {
+      name: '自动排列',
+      desc: '按指定的行数和列数自动排布图片，PC 端最多 10 列，移动端最多 6 列。做九宫格时设为 3 列 3 行、间距 0，即可一键对齐。',
+    },
+    {
+      name: '背景与边框',
+      desc: '背景可为纯色或自定义图片，支持缩放与透明度调节；边框可设宽度（0–50px）、颜色，并决定加在画布边界还是图片区域边界。',
+    },
+    {
+      name: '导出清晰度 / 下载方式',
+      desc: '清晰度 1x–4x，做印刷或大屏展示建议 2x 以上；「画布尺寸」保留背景边框，「图片区域」只导出内容，配合透明背景可得到干净素材。',
+    },
+  ],
+  faqs: [
+    {
+      q: '为什么导出的图片有点模糊？',
+      a: '先在下载时选择 2x 以上的清晰度。另外，清晰度上限取决于原图分辨率，工具不会对不存在的细节凭空放大，建议尽量使用高清原图。',
+    },
+    {
+      q: '一次最多能处理多少张图片？',
+      a: '一次最多 36 张。超出数量的图片会被忽略，建议分批完成后再合成。图片在浏览器本地处理，数量较多时流畅度取决于设备内存。',
+    },
+    {
+      q: '图片顺序乱了怎么调整？',
+      a: '在底部图片库中直接拖动缩略图即可重新排序，画布会实时更新。做九宫格时建议先排好顺序再开启自动排列。',
+    },
+    {
+      q: '怎么做出透明背景的拼图？',
+      a: '把背景设置为「透明」，下载方式选「图片区域」，并以 PNG 格式导出，即可得到透明背景的拼图素材。',
+    },
+    {
+      q: '图片会被上传到服务器吗？',
+      a: '不会。所有上传、排版、修饰和导出都在你的浏览器本地完成，图片不会离开设备，也不需要注册账号。',
+    },
+  ],
+}
 
 // 类型定义
 interface ImageItem {
@@ -1700,6 +1774,9 @@ export default function ImageCollagePage() {
         )}
 
       </main>
+
+      <ToolGuide data={collageGuide} />
+      <Footer />
     </>
   )
 }

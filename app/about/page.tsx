@@ -24,6 +24,7 @@ export default function About() {
       "contactPoint": {
         "@type": "ContactPoint",
         "email": "95xiluo@gmail.com",
+        "url": "https://github.com/LuoShiXi/llccj_issues",
         "contactType": "技术支持"
       }
     }
@@ -175,7 +176,7 @@ export default function About() {
                     </li>
                     <li className="flex items-start gap-2">
                       <span className="mt-1.5 w-1.5 h-1.5 rounded-full" style={{ backgroundColor: theme.gradient.to }}></span>
-                      <span>不收集任何用户数据或个人信息</span>
+                      <span>图片仅在浏览器本地处理、不上传服务器；访问统计与广告 cookie 说明见隐私政策</span>
                     </li>
                     <li className="flex items-start gap-2">
                       <span className="mt-1.5 w-1.5 h-1.5 rounded-full" style={{ backgroundColor: theme.gradient.to }}></span>
@@ -276,9 +277,18 @@ export default function About() {
                   aria-label="GitHub问题反馈"
                 >
                   <Github size={20} aria-hidden="true" />
-                  <span className="text-sm sm:text-base">问题反馈</span>
+                  <span className="text-sm sm:text-base">GitHub 问题反馈</span>
                 </a>
               </div>
+              <p className="text-sm break-all" style={{ color: theme.text.tertiary }}>
+                反馈地址：<a
+                  href="https://github.com/LuoShiXi/llccj_issues"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="underline"
+                  style={{ color: theme.gradient.to }}
+                >https://github.com/LuoShiXi/llccj_issues</a>
+              </p>
             </div>
 
             {/* 版本信息 */}

@@ -16,7 +16,7 @@
   <!-- 图片拼接工具页 - 核心功能页，优先级仅次于首页 -->
   <url>
     <loc>https://llccj.cn/img_collage</loc>
-    <lastmod>2025-12-09</lastmod>
+    <lastmod>2026-12-21</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
@@ -24,9 +24,17 @@
   <!-- 关于页面 -->
   <url>
     <loc>https://llccj.cn/about</loc>
-    <lastmod>2025-12-09</lastmod>
+    <lastmod>2026-12-21</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
+  </url>
+
+  <!-- 隐私政策页面 -->
+  <url>
+    <loc>https://llccj.cn/privacy</loc>
+    <lastmod>2026-12-21</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
   </url>
 
   <!-- 更新日志页面 -->
@@ -63,8 +71,24 @@
 
   <!-- 长图拼接教程 -->
   <url>
+    <loc>https://llccj.cn/tutorial/stitch</loc>
+    <lastmod>2026-12-21</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+
+  <!-- 图片马赛克教程 -->
+  <url>
+    <loc>https://llccj.cn/tutorial/mosaic</loc>
+    <lastmod>2026-12-21</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+
+  <!-- 长图拼接工具页 -->
+  <url>
     <loc>https://llccj.cn/stitch</loc>
-    <lastmod>2025-12-31</lastmod>
+    <lastmod>2026-12-21</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1</priority>
   </url>
@@ -72,7 +96,7 @@
   <!-- 马赛克工具 -->
   <url>
     <loc>https://llccj.cn/mosaic</loc>
-    <lastmod>2026-01-13</lastmod>
+    <lastmod>2026-12-21</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -80,7 +104,7 @@
   <!-- 图片裁剪工具 -->
   <url>
     <loc>https://llccj.cn/crop</loc>
-    <lastmod>2026-01-20</lastmod>
+    <lastmod>2026-12-21</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
